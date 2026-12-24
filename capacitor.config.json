@@ -1,0 +1,17 @@
+{
+  "appId": "com.heroesworld.game",
+  "appName": "أرض الأبطال",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#111c16",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#111c16",
+    "contentInset": "never"
+  }
+}

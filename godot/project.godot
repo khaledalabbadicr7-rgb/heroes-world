@@ -1,0 +1,39 @@
+; Engine configuration file.
+; Project: أرض الأبطال (Land of Heroes) — Godot 4 Starter Architecture
+; Open this folder directly in Godot 4.3+ (Free & Open Source)
+
+config_version=5
+
+[application]
+
+config/name="أرض الأبطال"
+config/description="لعبة أكشن RPG عربية للجوال (Android & iOS) مع 8 أبطال و3 أزياء ومراحل وزعماء وعالم مفتوح."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.3", "Mobile")
+config/icon="res://assets/icon.jpg"
+
+[autoload]
+
+GameData="*res://scripts/autoload/game_data.gd"
+SaveManager="*res://scripts/autoload/save_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[gui]
+
+common/default_theme=""
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

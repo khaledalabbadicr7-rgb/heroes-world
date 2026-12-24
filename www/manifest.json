@@ -1,0 +1,28 @@
+{
+  "name": "أرض الأبطال — لعبة مغامرات عربية",
+  "short_name": "أرض الأبطال",
+  "description": "اختر بطلك (لوسي، بوسي، لوليتا، ميسا، تيومان، بيدرومين، نويان، سيزن أكروبات) بزي ريفي أو متمدن أو قروي، واجه الوحوش والزعماء في المراحل أو تجول بحرية في العالم المفتوح!",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#111c16",
+  "theme_color": "#132018",
+  "categories": ["games", "action", "role-playing"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
