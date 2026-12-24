@@ -51,11 +51,11 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v2.0.0
+      - name: Publish APK to GitHub Release v3.0.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: أرض الأبطال v2.0.0 — النسخة المصوّرة (رسومات أنمي وفانتازيا)
+          tag_name: v3.0.0
+          name: أرض الأبطال v3.0.0 — نسخة 3D الكاملة (عالم مفتوح ثلاثي الأبعاد + 8 أبطال 3D)
           body: |
             أول إصدار رسمي للتجربة من لعبة **أرض الأبطال (Land of Heroes)**!
             - **أندرويد:** حمّل ملف `app-debug.apk` أدناه وثبّته على جوالك مباشرة.

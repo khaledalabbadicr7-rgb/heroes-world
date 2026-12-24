@@ -7,24 +7,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#0e1419" />
-<meta name="description" content="أرض الأبطال — لعبة أكشن RPG عربية برسومات فانتازيا أنمي مرسومة للجوال والكمبيوتر: 8 أبطال × 3 أزياء، مراحل وزعماء، وعالم مفتوح." />
-<title>أرض الأبطال — Land of Heroes</title>
+<meta name="description" content="أرض الأبطال 3D — لعبة أكشن RPG ثلاثية الأبعاد للجوال والكمبيوتر: 8 أبطال × 3 أزياء، كاميرا حرة، عالم مفتوح 3D، مراحل وزعماء!" />
+<title>أرض الأبطال 3D — Land of Heroes</title>
 <link rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 <style>
   :root {
-    --obsidian: rgba(12, 16, 22, 0.78);
-    --obsidian-solid: #10151d;
-    --card: rgba(20, 26, 36, 0.76);
-    --card-active: rgba(38, 44, 54, 0.9);
+    --obsidian: rgba(11, 16, 24, 0.72);
+    --obsidian-solid: #0f151e;
+    --card: rgba(19, 26, 38, 0.78);
     --gold: #f0ca75;
     --gold-bright: #ffe6a3;
-    --gold-deep: #b8842c;
-    --gold-line: rgba(240, 202, 117, 0.36);
+    --gold-line: rgba(240, 202, 117, 0.38);
     --emerald: #34d399;
     --sky: #56ccf2;
-    --crimson: #ef4444;
     --text: #fbf6ea;
     --muted: #c2c8d2;
     --safe-top: env(safe-area-inset-top, 0px);
@@ -32,890 +29,283 @@
     --safe-left: env(safe-area-inset-left, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
   }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #0b0f14;
-    color: var(--text);
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #101722; color: var(--text);
     font-family: 'Segoe UI', 'Tahoma', 'SF Pro Arabic', 'Geeza Pro', 'Noto Sans Arabic', system-ui, sans-serif;
     touch-action: none;
   }
-
-  button {
-    font-family: inherit;
-    cursor: pointer;
-    border: none;
-    outline: none;
-    color: var(--text);
-    background: transparent;
-  }
-
-  button:active { transform: scale(0.96); }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; color: var(--text); background: transparent; }
+  button:active { transform: scale(0.95); }
   .hidden { display: none !important; }
 
-  #gameCanvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    touch-action: none;
+  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; z-index: 1; }
+  #floatLayer { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+  .float-num {
+    position: absolute; left: 0; top: 0; font-weight: 900; white-space: nowrap;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.9), 0 0 2px #000;
   }
 
-  /* ===== MENU / CHARACTER SELECT (GENSHIN × ELDEN RING GLASS UI) ===== */
+  /* ===== MENU OVERLAY (TRANSPARENT CENTER FOR LIVE 3D HERO!) ===== */
   .screen {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(12px + var(--safe-left));
-    background:
-      linear-gradient(180deg, rgba(10, 14, 22, 0.56) 0%, rgba(10, 14, 22, 0.44) 45%, rgba(9, 12, 18, 0.86) 100%),
-      url('./assets/bg_menu.jpg') center center / cover no-repeat;
+    position: fixed; inset: 0; z-index: 20; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
   }
-
-  .menu-shell {
-    width: 100%;
-    max-width: 1120px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 100%;
-  }
+  .screen button, .screen .panel { pointer-events: auto; }
 
   .brand-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 8px 14px;
-    border-radius: 16px;
-    background: rgba(11, 15, 22, 0.68);
-    border: 1px solid var(--gold-line);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 7px 13px; border-radius: 15px; background: var(--obsidian);
+    border: 1px solid var(--gold-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
-
-  .brand-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .brand-logo {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    object-fit: cover;
-    border: 1.5px solid var(--gold);
-    box-shadow: 0 0 18px rgba(240, 202, 117, 0.4);
-  }
-
-  .brand-title h1 {
-    margin: 0;
-    font-size: clamp(19px, 3.6vw, 26px);
-    font-weight: 900;
-    color: var(--gold-bright);
-    text-shadow: 0 2px 14px rgba(0,0,0,0.85);
-  }
-
-  .brand-title p {
-    margin: 1px 0 0;
-    font-size: 11.5px;
-    color: #dbe1ea;
-  }
-
-  .top-stats {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
+  .brand-title { display: flex; align-items: center; gap: 9px; }
+  .brand-logo { width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--gold); object-fit: cover; }
+  .brand-title h1 { margin: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 900; color: var(--gold-bright); }
+  .brand-title p { margin: 0; font-size: 11px; color: #d5dce6; }
+  .top-stats { display: flex; align-items: center; gap: 7px; }
   .stat-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(10, 14, 20, 0.8);
-    border: 1px solid var(--gold-line);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--gold-bright);
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px;
+    background: rgba(10, 14, 20, 0.85); border: 1px solid var(--gold-line); font-size: 12.5px; font-weight: 800; color: var(--gold-bright);
   }
-
   .icon-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: rgba(15, 20, 29, 0.84);
-    border: 1px solid var(--gold-line);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 17px;
+    width: 34px; height: 34px; border-radius: 10px; background: rgba(14, 19, 28, 0.85);
+    border: 1px solid var(--gold-line); display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
   }
 
-  .select-layout {
-    display: grid;
-    grid-template-columns: minmax(290px, 380px) 1fr;
-    gap: 12px;
-    flex: 1;
-    align-items: stretch;
+  .menu-mid {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    flex: 1; padding: 8px 0; min-height: 0;
   }
+  .info-panel {
+    width: 245px; border-radius: 16px; padding: 11px 12px; background: var(--obsidian);
+    border: 1px solid var(--gold-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  @media (max-width: 680px) {
+    .menu-mid { flex-direction: column; justify-content: flex-end; align-items: stretch; }
+    .info-panel { width: 100%; }
+  }
+  .hero-badge-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; }
+  .badge { padding: 3px 8px; border-radius: 999px; background: rgba(240,202,117,0.16); border: 1px solid var(--gold-line); color: var(--gold-bright); font-weight: 700; }
+  .info-panel h2 { margin: 0; font-size: 20px; font-weight: 900; color: var(--gold-bright); }
+  .info-role { font-size: 11.5px; color: #8ce9c7; font-weight: 700; margin-top: -5px; }
 
-  @media (max-width: 820px) {
-    .select-layout { grid-template-columns: 1fr; }
-  }
-
-  /* Hero Showcase Column */
-  .showcase-panel {
-    position: relative;
-    border-radius: 20px;
-    padding: 12px 14px 14px;
-    background: linear-gradient(180deg, rgba(12, 16, 24, 0.42) 0%, rgba(11, 15, 22, 0.84) 72%);
-    border: 1px solid var(--gold-line);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-    box-shadow: 0 18px 44px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,235,180,0.18);
-  }
-
-  .showcase-stage {
-    position: relative;
-    width: 100%;
-    height: 290px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    overflow: hidden;
-    border-radius: 16px;
-    background: radial-gradient(circle at 50% 58%, rgba(240, 202, 117, 0.28), rgba(14, 22, 34, 0.35) 56%, transparent 78%);
-  }
-
-  @media (max-width: 820px) {
-    .showcase-stage { height: 240px; }
-  }
-
-  .showcase-ring {
-    position: absolute;
-    bottom: 6px;
-    width: 190px;
-    height: 44px;
-    border-radius: 50%;
-    border: 2px solid rgba(240, 202, 117, 0.6);
-    background: radial-gradient(ellipse, rgba(240, 202, 117, 0.35), transparent 72%);
-    box-shadow: 0 0 28px rgba(240, 202, 117, 0.35);
-    transition: all 0.28s ease;
-  }
-
-  #previewHeroImg {
-    position: relative;
-    z-index: 2;
-    max-height: 100%;
-    max-width: 100%;
-    object-fit: contain;
-    filter: drop-shadow(0 14px 22px rgba(0,0,0,0.68));
-    animation: heroFloat 3.4s ease-in-out infinite;
-    transition: filter 0.28s ease;
-  }
-
-  @keyframes heroFloat {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-7px); }
-  }
-
-  .preview-badge {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 3;
-    padding: 4px 11px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    background: rgba(12, 16, 22, 0.86);
-    border: 1px solid var(--gold-line);
-    color: var(--gold-bright);
-  }
-
-  .preview-weapon-tag {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 3;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    background: rgba(12, 16, 22, 0.82);
-    border: 1px solid rgba(255,255,255,0.18);
-  }
-
-  .preview-name { text-align: center; }
-  .preview-name h2 {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 900;
-    color: var(--gold-bright);
-    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
-  }
-  .preview-name span {
-    display: block;
-    font-size: 12px;
-    color: #8ce9c7;
-    font-weight: 700;
-    margin-top: 2px;
-  }
-
-  .style-picker {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-
+  .style-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .style-btn {
-    padding: 7px 6px;
-    border-radius: 12px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.14);
-    font-size: 12px;
-    font-weight: 800;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    transition: all 0.16s ease;
+    padding: 6px 4px; border-radius: 10px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14); font-size: 11.5px; font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
   }
+  .style-btn.active { background: linear-gradient(135deg, rgba(240,202,117,0.34), rgba(160,106,26,0.34)); border-color: var(--gold); color: #fff6dc; }
 
-  .style-btn.active {
-    background: linear-gradient(135deg, rgba(240, 202, 117, 0.34), rgba(160, 106, 26, 0.34));
-    border-color: var(--gold);
-    color: #fff6dc;
-    box-shadow: 0 0 14px rgba(240, 202, 117, 0.28);
-  }
-
-  .stat-list { width: 100%; display: flex; flex-direction: column; gap: 5px; }
-  .stat-row {
-    display: grid;
-    grid-template-columns: 58px 1fr 34px;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-  }
+  .stat-list { display: flex; flex-direction: column; gap: 4px; }
+  .stat-row { display: grid; grid-template-columns: 48px 1fr 30px; align-items: center; gap: 6px; font-size: 11.5px; }
   .stat-row span:first-child { color: var(--muted); font-weight: 700; }
-  .stat-row span:last-child { text-align: left; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .bar-track {
-    height: 7px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.55);
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.1);
-  }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+  .stat-row span:last-child { text-align: left; font-weight: 800; }
+  .bar-track { height: 6px; border-radius: 999px; background: rgba(0,0,0,0.55); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
 
-  /* Roster Panel */
-  .roster-panel {
-    border-radius: 20px;
-    padding: 14px;
-    background: var(--obsidian);
-    border: 1px solid var(--gold-line);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-    box-shadow: 0 18px 44px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,235,180,0.12);
+  .menu-bottom {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 9px 12px; border-radius: 16px; background: var(--obsidian);
+    border: 1px solid var(--gold-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
-
-  .roster-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .roster-header h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--gold-bright); }
-
-  .filter-tabs { display: flex; gap: 6px; }
+  .roster-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .filter-tabs { display: flex; gap: 5px; }
   .tab-btn {
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    color: var(--muted);
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--muted);
   }
-  .tab-btn.active {
-    background: linear-gradient(135deg, #f3d282, #c98f2c);
-    color: #1c1304;
-    border-color: var(--gold);
-  }
+  .tab-btn.active { background: linear-gradient(135deg, #f3d282, #c98f2c); color: #1c1304; border-color: var(--gold); }
 
-  .hero-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 9px;
+  .hero-strip {
+    display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; touch-action: pan-x;
   }
-  @media (max-width: 600px) {
-    .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
   .hero-card {
-    position: relative;
-    border-radius: 14px;
-    overflow: hidden;
-    background: linear-gradient(180deg, rgba(28, 38, 52, 0.72), rgba(14, 18, 26, 0.94));
-    border: 1px solid rgba(255,255,255,0.14);
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    flex: 0 0 74px; border-radius: 11px; overflow: hidden; padding: 0;
+    background: rgba(20, 28, 40, 0.85); border: 1.5px solid rgba(255,255,255,0.14);
+    display: flex; flex-direction: column; align-items: center;
   }
-  .hero-card:hover { transform: translateY(-2px); border-color: rgba(240, 202, 117, 0.55); }
-  .hero-card.active {
-    border-color: var(--gold-bright);
-    box-shadow: 0 0 0 1px var(--gold), 0 8px 24px rgba(240, 202, 117, 0.28);
-  }
+  .hero-card.active { border-color: var(--gold-bright); box-shadow: 0 0 12px rgba(240,202,117,0.4); }
+  .hero-card img { width: 100%; height: 58px; object-fit: cover; object-position: center top; display: block; }
+  .hero-card span { font-size: 10.5px; font-weight: 800; padding: 3px 2px; color: #fff6dc; white-space: nowrap; }
 
-  .hero-thumb-wrap {
-    position: relative;
-    width: 100%;
-    height: 112px;
-    overflow: hidden;
-    background: radial-gradient(circle at 50% 42%, rgba(240, 202, 117, 0.18), rgba(14, 20, 30, 0.92) 78%);
-  }
-  .hero-thumb-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center top;
-    transform: scale(1.18);
-    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.5));
-  }
-  .gender-dot {
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 10px;
-    padding: 2px 5px;
-    border-radius: 999px;
-    background: rgba(10, 14, 20, 0.78);
-    border: 1px solid rgba(255,255,255,0.18);
-  }
-  .hero-card-info {
-    padding: 6px 6px 7px;
-    text-align: center;
-    background: rgba(9, 13, 19, 0.9);
-    border-top: 1px solid rgba(240, 202, 117, 0.18);
-  }
-  .hero-card-name { font-size: 13px; font-weight: 800; color: #fff6dc; line-height: 1.2; }
-  .hero-card-role { font-size: 10.5px; color: var(--muted); line-height: 1.25; margin-top: 1px; }
-
-  .launch-bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 9px;
-    margin-top: auto;
-  }
-  @media (max-width: 600px) {
-    .launch-bar { grid-template-columns: 1fr 1fr; }
-    .launch-bar .btn-shop-launch { grid-column: 1 / -1; }
-  }
-
+  .launch-bar { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
   .btn-primary, .btn-emerald, .btn-secondary {
-    padding: 12px 16px;
-    border-radius: 13px;
-    font-size: 14.5px;
-    font-weight: 900;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    text-align: center;
-    letter-spacing: 0.01em;
+    padding: 10px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
   }
-  .btn-primary {
-    background: linear-gradient(135deg, #f8d784, #c98622);
-    color: #1c1203;
-    border: 1px solid #ffeab0;
-    box-shadow: 0 6px 22px rgba(240, 185, 70, 0.36);
-  }
-  .btn-emerald {
-    background: linear-gradient(135deg, #43d9a8, #0f766e);
-    color: #031e18;
-    border: 1px solid #86efac;
-    box-shadow: 0 6px 22px rgba(52, 211, 153, 0.3);
-  }
-  .btn-secondary {
-    background: rgba(24, 31, 44, 0.92);
-    border: 1px solid var(--gold-line);
-    color: var(--text);
-  }
+  .btn-primary { background: linear-gradient(135deg, #f8d784, #c98622); color: #1c1203; border: 1px solid #ffeab0; }
+  .btn-emerald { background: linear-gradient(135deg, #43d9a8, #0f766e); color: #031e18; border: 1px solid #86efac; }
+  .btn-secondary { background: rgba(24, 31, 44, 0.94); border: 1px solid var(--gold-line); color: var(--text); }
 
-  .mini-hint {
-    font-size: 11.5px;
-    color: #b8c0cd;
-    text-align: center;
-  }
-
-  /* ===== IN-GAME HUD ===== */
+  /* ===== HUD ===== */
   #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
   .hud-top {
-    position: absolute;
-    top: calc(10px + var(--safe-top));
-    left: calc(10px + var(--safe-left));
-    right: calc(10px + var(--safe-right));
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
+    position: absolute; top: calc(10px + var(--safe-top)); left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right));
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
   }
-
   .hud-player {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(11, 15, 22, 0.8);
-    border: 1px solid var(--gold-line);
-    border-radius: 14px;
-    padding: 6px 9px;
-    min-width: 196px;
-    max-width: 265px;
-    backdrop-filter: blur(8px);
-    pointer-events: auto;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    display: flex; align-items: center; gap: 8px; background: var(--obsidian);
+    border: 1px solid var(--gold-line); border-radius: 14px; padding: 6px 9px;
+    min-width: 190px; max-width: 255px; backdrop-filter: blur(8px); pointer-events: auto;
   }
-
-  .hud-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
-    object-fit: cover;
-    object-position: center top;
-    border: 1.5px solid var(--gold);
-    background: #17202c;
-    flex-shrink: 0;
-  }
-
+  .hud-avatar { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; object-position: center top; border: 1.5px solid var(--gold); flex-shrink: 0; }
   .hud-player-info { flex: 1; min-width: 0; }
-  .hud-name-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 800;
-    margin-bottom: 4px;
-  }
-  .hud-lv {
-    color: var(--gold-bright);
-    background: rgba(240, 202, 117, 0.16);
-    border-radius: 6px;
-    padding: 1px 6px;
-    font-size: 10.5px;
-    white-space: nowrap;
-  }
-  .hp-track {
-    position: relative;
-    height: 11px;
-    border-radius: 999px;
-    background: rgba(0,0,0,0.6);
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.12);
-    margin-bottom: 3px;
-  }
-  .hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); width: 100%; transition: width 0.15s; }
-  .hp-text {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 9px;
-    font-weight: 800;
-    text-shadow: 0 1px 2px #000;
-    font-variant-numeric: tabular-nums;
-  }
+  .hud-name-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 12px; font-weight: 800; margin-bottom: 3px; }
+  .hud-lv { color: var(--gold-bright); background: rgba(240,202,117,0.16); border-radius: 6px; padding: 1px 6px; font-size: 10px; }
+  .hp-track { position: relative; height: 11px; border-radius: 999px; background: rgba(0,0,0,0.62); overflow: hidden; margin-bottom: 3px; }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); width: 100%; transition: width 0.14s; }
+  .hp-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; text-shadow: 0 1px 2px #000; }
   .xp-track { height: 4px; border-radius: 999px; background: rgba(0,0,0,0.55); overflow: hidden; }
-  .xp-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #a78bfa); width: 0%; transition: width 0.2s; }
-  .hud-meta-row { display: flex; align-items: center; gap: 9px; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--gold-bright); }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #a78bfa); width: 0%; }
+  .hud-meta-row { display: flex; align-items: center; gap: 9px; margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--gold-bright); }
 
-  .hud-center {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    max-width: 360px;
-    margin: 0 auto;
-  }
-  .stage-pill {
-    background: rgba(11, 15, 22, 0.84);
-    border: 1px solid var(--gold-line);
-    border-radius: 999px;
-    padding: 5px 14px;
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--gold-bright);
-    white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-  }
-  .boss-bar-wrap {
-    width: 100%;
-    background: rgba(24, 9, 12, 0.92);
-    border: 1.5px solid rgba(248, 113, 113, 0.78);
-    border-radius: 12px;
-    padding: 5px 10px;
-    box-shadow: 0 0 26px rgba(239, 68, 68, 0.42);
-  }
-  .boss-bar-label { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #fecaca; margin-bottom: 3px; }
-  .boss-hp-track { height: 10px; border-radius: 999px; background: rgba(0,0,0,0.7); overflow: hidden; }
-  .boss-hp-fill { height: 100%; background: linear-gradient(90deg, #991b1b, #f97316, #fde047); width: 100%; transition: width 0.1s; }
+  .hud-center { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 340px; margin: 0 auto; }
+  .stage-pill { background: var(--obsidian); border: 1px solid var(--gold-line); border-radius: 999px; padding: 5px 13px; font-size: 11.5px; font-weight: 800; color: var(--gold-bright); white-space: nowrap; }
+  .boss-bar-wrap { width: 100%; background: rgba(24,9,12,0.9); border: 1.5px solid rgba(248,113,113,0.8); border-radius: 11px; padding: 5px 9px; }
+  .boss-bar-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fecaca; margin-bottom: 3px; }
+  .boss-hp-track { height: 9px; border-radius: 999px; background: rgba(0,0,0,0.7); overflow: hidden; }
+  .boss-hp-fill { height: 100%; background: linear-gradient(90deg, #991b1b, #f97316, #fde047); width: 100%; }
 
   .hud-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
   .hud-btn-row { display: flex; gap: 6px; }
-  .hud-btn {
-    padding: 7px 10px;
-    border-radius: 11px;
-    background: rgba(11, 15, 22, 0.84);
-    border: 1px solid var(--gold-line);
-    font-size: 12px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    backdrop-filter: blur(6px);
-  }
-  .hud-btn.gold { background: rgba(240, 202, 117, 0.2); border-color: var(--gold); color: var(--gold-bright); }
-
-  #minimapCanvas {
-    width: 96px;
-    height: 96px;
-    border-radius: 14px;
-    border: 1.5px solid var(--gold-line);
-    background: rgba(10, 14, 20, 0.86);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-  }
+  .hud-btn { padding: 7px 10px; border-radius: 10px; background: var(--obsidian); border: 1px solid var(--gold-line); font-size: 12px; font-weight: 800; }
+  .hud-btn.gold { background: rgba(12, 17, 26, 0.9); border-color: var(--gold); color: var(--gold-bright); box-shadow: 0 2px 12px rgba(0,0,0,0.45); }
+  #minimapCanvas { width: 88px; height: 88px; border-radius: 13px; border: 1.5px solid var(--gold-line); background: rgba(10,14,20,0.82); }
 
   #interactPrompt {
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(116px + var(--safe-bottom));
-    z-index: 14;
-    padding: 9px 18px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #f8d784, #c98622);
-    color: #1c1203;
-    border: 1px solid #fff3c7;
-    font-size: 13px;
-    font-weight: 900;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-    pointer-events: auto;
-    white-space: nowrap;
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(114px + var(--safe-bottom)); z-index: 14;
+    padding: 9px 18px; border-radius: 999px; background: linear-gradient(135deg, #f8d784, #c98622);
+    color: #1c1203; border: 1px solid #fff3c7; font-size: 13px; font-weight: 900; pointer-events: auto; white-space: nowrap;
   }
-
   #bannerAlert {
-    position: fixed;
-    top: 17%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 18;
-    padding: 11px 24px;
-    border-radius: 14px;
-    background: rgba(24, 9, 12, 0.92);
-    border: 1.5px solid #ef4444;
-    color: #fee2e2;
-    font-size: clamp(16px, 4vw, 24px);
-    font-weight: 900;
-    text-align: center;
-    box-shadow: 0 0 36px rgba(239, 68, 68, 0.52);
-    pointer-events: none;
-    animation: popIn 0.25s ease;
+    position: fixed; top: 18%; left: 50%; transform: translate(-50%, -50%); z-index: 18;
+    padding: 10px 22px; border-radius: 14px; background: rgba(24,9,12,0.92); border: 1.5px solid #ef4444;
+    color: #fee2e2; font-size: clamp(15px, 3.8vw, 22px); font-weight: 900; text-align: center; pointer-events: none;
   }
-  #bannerAlert.good {
-    background: rgba(12, 18, 28, 0.9);
-    border-color: var(--gold);
-    color: var(--gold-bright);
-    box-shadow: 0 0 34px rgba(240, 202, 117, 0.36);
-  }
-  @keyframes popIn {
-    from { opacity: 0; transform: translate(-50%, -40%) scale(0.88); }
-    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  }
-
+  #bannerAlert.good { background: rgba(12,18,28,0.9); border-color: var(--gold); color: var(--gold-bright); }
   #toast {
-    position: fixed;
-    top: calc(14px + var(--safe-top));
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 40;
-    padding: 8px 16px;
-    border-radius: 999px;
-    background: rgba(12, 16, 24, 0.96);
-    border: 1px solid var(--gold);
-    color: var(--gold-bright);
-    font-size: 13px;
-    font-weight: 800;
-    pointer-events: none;
-    box-shadow: 0 6px 22px rgba(0,0,0,0.55);
-    white-space: nowrap;
+    position: fixed; top: calc(14px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 40;
+    padding: 7px 15px; border-radius: 999px; background: rgba(12,16,24,0.96); border: 1px solid var(--gold);
+    color: var(--gold-bright); font-size: 12.5px; font-weight: 800; pointer-events: none; white-space: nowrap;
   }
 
-  /* ===== MOBILE TOUCH CONTROLS ===== */
+  /* ===== TOUCH CONTROLS ===== */
   #touchControls { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
-  #joystickZone {
-    position: absolute;
-    left: calc(16px + var(--safe-left));
-    bottom: calc(18px + var(--safe-bottom));
-    width: 150px;
-    height: 150px;
-    pointer-events: auto;
-    touch-action: none;
-  }
-  .joy-base {
-    position: absolute; left: 15px; top: 15px; width: 120px; height: 120px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,0.08), rgba(0,0,0,0.18));
-    border: 2px solid rgba(240, 202, 117, 0.4);
-    box-shadow: inset 0 0 18px rgba(0,0,0,0.45);
-  }
-  .joy-knob {
-    position: absolute; left: 47px; top: 47px; width: 56px; height: 56px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 230, 163, 0.9), rgba(184, 132, 44, 0.85));
-    border: 2px solid #fff4d2;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-    pointer-events: none;
-  }
-
-  .action-pad {
-    position: absolute; right: calc(18px + var(--safe-right)); bottom: calc(22px + var(--safe-bottom));
-    width: 176px; height: 150px; pointer-events: none;
-  }
+  #joystickZone { position: absolute; left: calc(14px + var(--safe-left)); bottom: calc(16px + var(--safe-bottom)); width: 150px; height: 150px; pointer-events: auto; touch-action: none; }
+  .joy-base { position: absolute; left: 15px; top: 15px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.08), rgba(0,0,0,0.22)); border: 2px solid rgba(240,202,117,0.45); }
+  .joy-knob { position: absolute; left: 47px; top: 47px; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,230,163,0.92), rgba(184,132,44,0.86)); border: 2px solid #fff4d2; pointer-events: none; }
+  .action-pad { position: absolute; right: calc(16px + var(--safe-right)); bottom: calc(18px + var(--safe-bottom)); width: 176px; height: 150px; pointer-events: none; }
   .pad-btn {
     position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-weight: 800; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-    border: 2px solid rgba(255, 235, 190, 0.55);
-    backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800;
+    border: 2px solid rgba(255,235,190,0.58); box-shadow: 0 8px 20px rgba(0,0,0,0.5);
   }
   .pad-btn:active, .pad-btn.pressed { transform: scale(0.91); filter: brightness(1.2); }
-  #btnAttack {
-    right: 4px; bottom: 6px; width: 84px; height: 84px;
-    background: radial-gradient(circle at 35% 30%, rgba(248, 113, 113, 0.94), rgba(127, 29, 29, 0.9));
-    font-size: 28px;
-  }
+  #btnAttack { right: 4px; bottom: 6px; width: 84px; height: 84px; background: radial-gradient(circle at 35% 30%, rgba(248,113,113,0.95), rgba(127,29,29,0.9)); font-size: 28px; }
   #btnAttack span { font-size: 11px; margin-top: -2px; }
-  #btnDash {
-    right: 98px; bottom: 14px; width: 62px; height: 62px;
-    background: radial-gradient(circle at 35% 30%, rgba(86, 204, 242, 0.94), rgba(3, 105, 161, 0.9));
-    font-size: 22px;
-  }
+  #btnDash { right: 98px; bottom: 14px; width: 62px; height: 62px; background: radial-gradient(circle at 35% 30%, rgba(86,204,242,0.95), rgba(3,105,161,0.9)); font-size: 22px; }
   #btnDash span { font-size: 10px; margin-top: -1px; }
-  #btnHeal {
-    right: 20px; bottom: 100px; width: 56px; height: 56px;
-    background: radial-gradient(circle at 35% 30%, rgba(52, 211, 153, 0.94), rgba(5, 120, 87, 0.9));
-    font-size: 20px;
-  }
-  #btnHeal .qty {
-    position: absolute; top: -4px; left: -4px; min-width: 20px; height: 20px; border-radius: 999px;
-    background: #10151d; border: 1.5px solid var(--gold); color: var(--gold-bright);
-    font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 4px;
-  }
-  .cd-overlay {
-    position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,0.62);
-    display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #fff;
-  }
-
-  @media (max-width: 600px) {
-    .hud-player { min-width: 162px; padding: 5px 7px; }
-    .hud-avatar { width: 38px; height: 38px; }
-    .stage-pill { font-size: 11px; padding: 4px 10px; }
-    #minimapCanvas { width: 74px; height: 74px; }
-    #joystickZone { left: calc(8px + var(--safe-left)); bottom: calc(10px + var(--safe-bottom)); }
-    .action-pad { right: calc(8px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
-  }
+  #btnHeal { right: 20px; bottom: 100px; width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, rgba(52,211,153,0.95), rgba(5,120,87,0.9)); font-size: 20px; }
+  #btnHeal .qty { position: absolute; top: -4px; left: -4px; min-width: 20px; height: 20px; border-radius: 999px; background: #10151d; border: 1.5px solid var(--gold); color: var(--gold-bright); font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+  .cd-overlay { position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,0.62); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #fff; }
 
   /* ===== MODALS ===== */
-  .modal-backdrop {
-    position: fixed; inset: 0; z-index: 30;
-    background: rgba(5, 8, 12, 0.78);
-    backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center;
-    padding: calc(14px + var(--safe-top)) 12px calc(14px + var(--safe-bottom));
-    touch-action: pan-y;
-  }
-  .modal-box {
-    width: 100%; max-width: 640px; max-height: 88vh;
-    background: var(--obsidian-solid);
-    border: 1.5px solid var(--gold-line);
-    border-radius: 20px; display: flex; flex-direction: column; overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.7);
-  }
-  .modal-head {
-    padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,0.09);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(5,8,12,0.78); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: calc(14px + var(--safe-top)) 12px calc(14px + var(--safe-bottom)); touch-action: pan-y; }
+  .modal-box { width: 100%; max-width: 620px; max-height: 88vh; background: var(--obsidian-solid); border: 1.5px solid var(--gold-line); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.09); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .modal-head h2 { margin: 0; font-size: 17px; font-weight: 900; color: var(--gold-bright); }
-  .modal-body { padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: flex; flex-direction: column; gap: 10px; }
+  .modal-body { padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: flex; flex-direction: column; gap: 9px; }
   .modal-tabs { display: flex; gap: 6px; padding: 10px 16px 0; }
   .shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   @media (max-width: 480px) { .shop-grid { grid-template-columns: 1fr; } }
-  .shop-card {
-    background: var(--card); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px;
-  }
-  .shop-card.equipped { border-color: var(--emerald); background: rgba(16, 62, 46, 0.45); }
-  .shop-card-top { display: flex; align-items: center; gap: 9px; }
-  .shop-icon {
-    width: 42px; height: 42px; border-radius: 12px; background: rgba(0,0,0,0.4);
-    border: 1px solid var(--gold-line); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
-  }
-  .shop-card-title { font-size: 14px; font-weight: 800; color: #fff6dc; }
-  .shop-card-sub { font-size: 11.5px; color: var(--muted); }
-  .shop-stats { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; color: #ebe1c5; }
+  .shop-card { background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 13px; padding: 10px; display: flex; flex-direction: column; gap: 5px; }
+  .shop-card.equipped { border-color: var(--emerald); background: rgba(16,62,46,0.45); }
+  .shop-card-top { display: flex; align-items: center; gap: 8px; }
+  .shop-icon { width: 40px; height: 40px; border-radius: 11px; background: rgba(0,0,0,0.4); border: 1px solid var(--gold-line); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .shop-card-title { font-size: 13.5px; font-weight: 800; color: #fff6dc; }
+  .shop-card-sub { font-size: 11px; color: var(--muted); }
+  .shop-stats { display: flex; gap: 5px; flex-wrap: wrap; font-size: 11px; color: #ebe1c5; }
   .shop-tag { background: rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 6px; }
-  .shop-btn {
-    margin-top: auto; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
-    background: linear-gradient(135deg, #f8d784, #c98622); color: #1c1203;
-  }
+  .shop-btn { margin-top: auto; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; background: linear-gradient(135deg, #f8d784, #c98622); color: #1c1203; }
   .shop-btn.equip { background: linear-gradient(135deg, #56ccf2, #0284c7); color: #031926; }
-  .shop-btn.done { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5); }
+  .shop-btn.done { background: rgba(52,211,153,0.2); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.5); }
   .shop-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  .stage-card {
-    position: relative; overflow: hidden;
-    background: var(--card); border: 1px solid var(--gold-line);
-    border-radius: 14px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    background-size: cover; background-position: center;
-  }
-  .stage-card::before {
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(90deg, rgba(10,14,22,0.88), rgba(10,14,22,0.68));
-  }
+  .stage-card { position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--gold-line); border-radius: 13px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background-size: cover; background-position: center; }
+  .stage-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,14,22,0.88), rgba(10,14,22,0.68)); }
   .stage-card > * { position: relative; z-index: 1; }
   .stage-card.locked { opacity: 0.52; }
-  .stage-info h4 { margin: 0 0 3px; font-size: 15px; font-weight: 900; color: var(--gold-bright); }
-  .stage-info p { margin: 0; font-size: 12px; color: #dbe2ed; }
-
+  .stage-info h4 { margin: 0 0 3px; font-size: 14.5px; font-weight: 900; color: var(--gold-bright); }
+  .stage-info p { margin: 0; font-size: 11.5px; color: #dbe2ed; }
   .result-hero { text-align: center; padding: 8px 0; }
-  .result-hero .big-icon { font-size: 48px; line-height: 1.1; }
-  .result-hero h3 { margin: 6px 0 4px; font-size: 22px; font-weight: 900; color: var(--gold-bright); }
-  .result-rewards { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
-  .reward-chip { background: rgba(255,255,255,0.08); border: 1px solid var(--gold-line); border-radius: 12px; padding: 8px 14px; font-size: 14px; font-weight: 800; }
+  .result-hero .big-icon { font-size: 46px; }
+  .result-hero h3 { margin: 6px 0 4px; font-size: 21px; font-weight: 900; color: var(--gold-bright); }
+  .result-rewards { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .reward-chip { background: rgba(255,255,255,0.08); border: 1px solid var(--gold-line); border-radius: 11px; padding: 7px 12px; font-size: 13px; font-weight: 800; }
 </style>
 </head>
 <body>
 
 <canvas id="gameCanvas"></canvas>
+<div id="floatLayer"></div>
 
-<!-- ===== MENU / CHARACTER SELECT ===== -->
+<!-- ===== 3D CHARACTER SELECT OVERLAY ===== -->
 <section id="menuScreen" class="screen">
-  <div class="menu-shell">
-    <header class="brand-bar">
-      <div class="brand-title">
-        <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
-        <div>
-          <h1>أرض الأبطال</h1>
-          <p>نسخة الفانتازيا المصوّرة — اختر بطلك وانطلق في المراحل أو العالم المفتوح</p>
-        </div>
-      </div>
-      <div class="top-stats">
-        <div class="stat-pill"><span>🪙</span><span id="menuCoins">140</span></div>
-        <div class="stat-pill"><span>⚡</span><span>المستوى <b id="menuLevel">1</b></span></div>
-        <button class="icon-btn" id="menuMuteBtn" title="الصوت">🔊</button>
-      </div>
-    </header>
-
-    <div class="select-layout">
-      <!-- Illustrated Hero Showcase -->
-      <div class="showcase-panel">
-        <div class="showcase-stage">
-          <div class="showcase-ring" id="showcaseRing"></div>
-          <img id="previewHeroImg" src="./assets/hero_lucy.png" alt="البطل" />
-          <span class="preview-badge" id="previewStyleBadge">🌾 زي ريفي</span>
-          <span class="preview-weapon-tag" id="previewWeaponTag">🗡️ خنجر البداية</span>
-        </div>
-
-        <div class="preview-name">
-          <h2 id="previewHeroName">لوسي</h2>
-          <span id="previewHeroRole">مبارزة رشيقة</span>
-        </div>
-
-        <div class="style-picker" aria-label="اختيار المظهر">
-          <button class="style-btn active" data-style="rural"><span>🌾</span><span>ريفي</span></button>
-          <button class="style-btn" data-style="urban"><span>🏙️</span><span>متمدن</span></button>
-          <button class="style-btn" data-style="villager"><span>🏡</span><span>قروي</span></button>
-        </div>
-
-        <div class="stat-list">
-          <div class="stat-row">
-            <span>القوة</span>
-            <div class="bar-track"><div class="bar-fill" id="statAtk" style="background:linear-gradient(90deg,#f59e0b,#ef4444)"></div></div>
-            <span id="statAtkNum">36</span>
-          </div>
-          <div class="stat-row">
-            <span>الصحة</span>
-            <div class="bar-track"><div class="bar-fill" id="statHp" style="background:linear-gradient(90deg,#22c55e,#10b981)"></div></div>
-            <span id="statHpNum">125</span>
-          </div>
-          <div class="stat-row">
-            <span>السرعة</span>
-            <div class="bar-track"><div class="bar-fill" id="statSpd" style="background:linear-gradient(90deg,#38bdf8,#6366f1)"></div></div>
-            <span id="statSpdNum">225</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Roster Selection -->
-      <div class="roster-panel">
-        <div class="roster-header">
-          <h3>اختر البطل أو البطلة</h3>
-          <div class="filter-tabs">
-            <button class="tab-btn active" data-filter="all">الكل (8)</button>
-            <button class="tab-btn" data-filter="female">بطلات (4)</button>
-            <button class="tab-btn" data-filter="male">أبطال (4)</button>
-          </div>
-        </div>
-
-        <div class="hero-grid" id="heroGrid"></div>
-
-        <div class="launch-bar">
-          <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
-          <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
-          <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-        </div>
-
-        <div class="mini-hint">
-          للجوال: عصا التحكم وأزرار اللمس • للكمبيوتر: WASD أو الأسهم، مسافة للهجوم، Shift للمهارة، Q للشفاء
-        </div>
+  <header class="brand-bar panel">
+    <div class="brand-title">
+      <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال 3D" />
+      <div>
+        <h1>أرض الأبطال 3D</h1>
+        <p>اسحب الشاشة لتدوير البطل 360° • عالم مفتوح ثلاثي الأبعاد</p>
       </div>
     </div>
+    <div class="top-stats">
+      <div class="stat-pill"><span>🪙</span><span id="menuCoins">140</span></div>
+      <div class="stat-pill"><span>⚡</span><span>مستوى <b id="menuLevel">1</b></span></div>
+      <button class="icon-btn" id="menuMuteBtn" title="الصوت">🔊</button>
+    </div>
+  </header>
+
+  <div class="menu-mid">
+    <aside class="info-panel panel">
+      <div class="hero-badge-row">
+        <span class="badge" id="previewStyleBadge">🌾 زي ريفي</span>
+        <span class="badge" id="previewWeaponTag">🗡️ خنجر البداية</span>
+      </div>
+      <h2 id="previewHeroName">لوسي</h2>
+      <div class="info-role" id="previewHeroRole">مبارزة رشيقة</div>
+      <div class="style-picker">
+        <button class="style-btn active" data-style="rural"><span>🌾</span><span>ريفي</span></button>
+        <button class="style-btn" data-style="urban"><span>🏙️</span><span>متمدن</span></button>
+        <button class="style-btn" data-style="villager"><span>🏡</span><span>قروي</span></button>
+      </div>
+      <div class="stat-list">
+        <div class="stat-row"><span>القوة</span><div class="bar-track"><div class="bar-fill" id="statAtk" style="background:linear-gradient(90deg,#f59e0b,#ef4444)"></div></div><span id="statAtkNum">36</span></div>
+        <div class="stat-row"><span>الصحة</span><div class="bar-track"><div class="bar-fill" id="statHp" style="background:linear-gradient(90deg,#22c55e,#10b981)"></div></div><span id="statHpNum">125</span></div>
+        <div class="stat-row"><span>السرعة</span><div class="bar-track"><div class="bar-fill" id="statSpd" style="background:linear-gradient(90deg,#38bdf8,#6366f1)"></div></div><span id="statSpdNum">212</span></div>
+      </div>
+    </aside>
   </div>
+
+  <footer class="menu-bottom panel">
+    <div class="roster-top">
+      <div class="filter-tabs">
+        <button class="tab-btn active" data-filter="all">الكل (8)</button>
+        <button class="tab-btn" data-filter="female">بطلات (4)</button>
+        <button class="tab-btn" data-filter="male">أبطال (4)</button>
+      </div>
+      <span style="font-size:11px;color:var(--muted);">اختر بطلك 3D</span>
+    </div>
+    <div class="hero-strip" id="heroGrid"></div>
+    <div class="launch-bar">
+      <button class="btn-primary" id="btnStartStages">🏆 المراحل</button>
+      <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح 3D</button>
+      <button class="btn-secondary" id="btnMenuShop">🛒 المتجر</button>
+    </div>
+  </footer>
 </section>
 
 <!-- ===== IN-GAME HUD ===== -->
@@ -928,36 +318,21 @@
           <span id="hudHeroName">لوسي</span>
           <span class="hud-lv">مستوى <b id="hudLevel">1</b></span>
         </div>
-        <div class="hp-track">
-          <div class="hp-fill" id="hudHpFill"></div>
-          <div class="hp-text" id="hudHpText" dir="ltr">125 / 125</div>
-        </div>
+        <div class="hp-track"><div class="hp-fill" id="hudHpFill"></div><div class="hp-text" id="hudHpText" dir="ltr">125 / 125</div></div>
         <div class="xp-track"><div class="xp-fill" id="hudXpFill"></div></div>
-        <div class="hud-meta-row">
-          <span>🪙 <b id="hudCoins">0</b></span>
-          <span id="hudWeaponIcon">🗡️</span>
-          <span>⚡ <b id="hudPower">0</b></span>
-        </div>
+        <div class="hud-meta-row"><span>🪙 <b id="hudCoins">0</b></span><span id="hudWeaponIcon">🗡️</span><span>⚡ <b id="hudPower">0</b></span></div>
       </div>
     </div>
-
     <div class="hud-center">
-      <div class="stage-pill" id="hudStagePill">المرحلة 1</div>
+      <div class="stage-pill" id="hudStagePill">🏡 القرية الآمنة</div>
       <div class="boss-bar-wrap hidden" id="bossBarWrap">
-        <div class="boss-bar-label">
-          <span id="bossNameLabel">الزعيم</span>
-          <span id="bossHpText" dir="ltr">500/500</span>
-        </div>
+        <div class="boss-bar-label"><span id="bossNameLabel">الزعيم</span><span id="bossHpText" dir="ltr">500/500</span></div>
         <div class="boss-hp-track"><div class="boss-hp-fill" id="bossHpFill"></div></div>
       </div>
     </div>
-
     <div class="hud-actions">
-      <div class="hud-btn-row">
-        <button class="hud-btn gold" id="hudShopBtn">🛒 المتجر</button>
-        <button class="hud-btn" id="hudMenuBtn">☰</button>
-      </div>
-      <canvas id="minimapCanvas" width="96" height="96"></canvas>
+      <div class="hud-btn-row"><button class="hud-btn gold" id="hudShopBtn">🛒 المتجر</button><button class="hud-btn" id="hudMenuBtn">☰</button></div>
+      <canvas id="minimapCanvas" width="88" height="88"></canvas>
     </div>
   </div>
 </div>
@@ -968,53 +343,30 @@
 
 <!-- ===== TOUCH CONTROLS ===== -->
 <div id="touchControls" class="hidden">
-  <div id="joystickZone">
-    <div class="joy-base"></div>
-    <div class="joy-knob" id="joyKnob"></div>
-  </div>
+  <div id="joystickZone"><div class="joy-base"></div><div class="joy-knob" id="joyKnob"></div></div>
   <div class="action-pad">
-    <button class="pad-btn" id="btnHeal" aria-label="جرعة شفاء">🧪<div class="qty" id="healQty">2</div></button>
-    <button class="pad-btn" id="btnDash" aria-label="دحرجة ومهارة">💨<span>مهارة</span><div class="cd-overlay hidden" id="dashCdOverlay"></div></button>
+    <button class="pad-btn" id="btnHeal" aria-label="شفاء">🧪<div class="qty" id="healQty">2</div></button>
+    <button class="pad-btn" id="btnDash" aria-label="مهارة">💨<span>مهارة</span><div class="cd-overlay hidden" id="dashCdOverlay"></div></button>
     <button class="pad-btn" id="btnAttack" aria-label="هجوم">⚔️<span>هجوم</span></button>
   </div>
 </div>
 
-<!-- ===== SHOP MODAL ===== -->
+<!-- ===== MODALS ===== -->
 <div id="shopModal" class="modal-backdrop hidden">
   <div class="modal-box">
-    <div class="modal-head">
-      <h2>🛒 متجر الأسلحة والتطوير</h2>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div class="stat-pill"><span>🪙</span><span id="shopCoins">0</span></div>
-        <button class="icon-btn" id="closeShopBtn">✕</button>
-      </div>
-    </div>
-    <div class="modal-tabs">
-      <button class="tab-btn active" data-shoptab="weapons">⚔️ الأسلحة</button>
-      <button class="tab-btn" data-shoptab="upgrades">✨ الجرعات والترقيات</button>
-    </div>
+    <div class="modal-head"><h2>🛒 متجر الأسلحة 3D والتطوير</h2><div style="display:flex;align-items:center;gap:8px;"><div class="stat-pill"><span>🪙</span><span id="shopCoins">0</span></div><button class="icon-btn" id="closeShopBtn">✕</button></div></div>
+    <div class="modal-tabs"><button class="tab-btn active" data-shoptab="weapons">⚔️ الأسلحة</button><button class="tab-btn" data-shoptab="upgrades">✨ الجرعات والترقيات</button></div>
     <div class="modal-body"><div class="shop-grid" id="shopGrid"></div></div>
   </div>
 </div>
 
-<!-- ===== STAGE SELECT MODAL ===== -->
 <div id="stageModal" class="modal-backdrop hidden">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h2>🏆 اختيار المرحلة</h2>
-      <button class="icon-btn" id="closeStageBtn">✕</button>
-    </div>
-    <div class="modal-body" id="stageList"></div>
-  </div>
+  <div class="modal-box"><div class="modal-head"><h2>🏆 اختيار المرحلة 3D</h2><button class="icon-btn" id="closeStageBtn">✕</button></div><div class="modal-body" id="stageList"></div></div>
 </div>
 
-<!-- ===== PAUSE MODAL ===== -->
 <div id="pauseModal" class="modal-backdrop hidden">
-  <div class="modal-box" style="max-width:420px;">
-    <div class="modal-head">
-      <h2>⏸️ القائمة السريعة</h2>
-      <button class="icon-btn" id="closePauseBtn">✕</button>
-    </div>
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-head"><h2>⏸️ القائمة السريعة</h2><button class="icon-btn" id="closePauseBtn">✕</button></div>
     <div class="modal-body">
       <button class="btn-primary" id="btnResume">▶️ متابعة اللعب</button>
       <button class="btn-emerald" id="btnPauseShop">🛒 فتح متجر الأسلحة</button>
@@ -1026,16 +378,10 @@
   </div>
 </div>
 
-<!-- ===== RESULT MODAL ===== -->
 <div id="resultModal" class="modal-backdrop hidden">
-  <div class="modal-box" style="max-width:430px;">
+  <div class="modal-box" style="max-width:420px;">
     <div class="modal-body">
-      <div class="result-hero">
-        <div class="big-icon" id="resultIcon">🏆</div>
-        <h3 id="resultTitle">انتصار رائع!</h3>
-        <p id="resultSub" style="margin:0;color:var(--muted);font-size:13px;"></p>
-        <div class="result-rewards" id="resultRewards"></div>
-      </div>
+      <div class="result-hero"><div class="big-icon" id="resultIcon">🏆</div><h3 id="resultTitle">انتصار رائع!</h3><p id="resultSub" style="margin:0;color:var(--muted);font-size:13px;"></p><div class="result-rewards" id="resultRewards"></div></div>
       <button class="btn-primary" id="btnResultPrimary">المرحلة التالية</button>
       <button class="btn-emerald" id="btnResultOpenWorld">🗺️ استكشاف العالم المفتوح</button>
       <button class="btn-secondary" id="btnResultHome">العودة لاختيار البطل</button>
@@ -1043,1456 +389,6 @@
   </div>
 </div>
 
-<script>
-(() => {
-  'use strict';
-
-  // =========================================================
-  // 1. AUDIO SYNTHESIZER (iOS-safe Web Audio)
-  // =========================================================
-  const AudioFX = {
-    ctx: null,
-    enabled: true,
-    unlock() {
-      if (!this.ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
-      }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    },
-    tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
-      if (!this.enabled || !this.ctx) return;
-      const now = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(now); osc.stop(now + dur + 0.02);
-    },
-    play(name) {
-      if (!this.enabled || !this.ctx) return;
-      switch (name) {
-        case 'click': this.tone(540, 720, 0.06, 'triangle', 0.06); break;
-        case 'slash': this.tone(320, 95, 0.11, 'sawtooth', 0.06); break;
-        case 'heavy': this.tone(175, 55, 0.18, 'square', 0.08); break;
-        case 'bow': this.tone(640, 260, 0.1, 'triangle', 0.07); break;
-        case 'magic': this.tone(520, 900, 0.14, 'sine', 0.07); this.tone(760, 1180, 0.12, 'triangle', 0.05, 0.03); break;
-        case 'cannon': this.tone(140, 38, 0.28, 'sawtooth', 0.12); this.tone(420, 120, 0.14, 'triangle', 0.07); break;
-        case 'hit': this.tone(240, 85, 0.08, 'square', 0.05); break;
-        case 'crit': this.tone(560, 880, 0.1, 'sawtooth', 0.07); this.tone(880, 1160, 0.11, 'triangle', 0.06, 0.04); break;
-        case 'coin': this.tone(940, 1260, 0.08, 'sine', 0.06); this.tone(1260, 1540, 0.12, 'sine', 0.05, 0.05); break;
-        case 'power': this.tone(440, 680, 0.12, 'triangle', 0.08); this.tone(680, 920, 0.16, 'sine', 0.07, 0.08); break;
-        case 'heal': this.tone(380, 580, 0.14, 'sine', 0.08); this.tone(580, 780, 0.2, 'sine', 0.07, 0.09); break;
-        case 'dash': this.tone(280, 660, 0.13, 'triangle', 0.06); break;
-        case 'buy': this.tone(523, 659, 0.1, 'triangle', 0.08); this.tone(659, 784, 0.12, 'triangle', 0.08, 0.07); this.tone(1046, 1046, 0.18, 'sine', 0.07, 0.14); break;
-        case 'levelup': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f * 1.02, 0.18, 'triangle', 0.08, i * 0.07)); break;
-        case 'boss': this.tone(120, 48, 0.45, 'sawtooth', 0.14); this.tone(92, 42, 0.55, 'square', 0.08, 0.15); break;
-        case 'victory': [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, f, 0.24, 'triangle', 0.09, i * 0.09)); break;
-        case 'defeat': [320, 270, 210, 145].forEach((f, i) => this.tone(f, f * 0.9, 0.22, 'sawtooth', 0.07, i * 0.12)); break;
-        case 'chest': [587, 740, 880, 1175].forEach((f, i) => this.tone(f, f, 0.14, 'sine', 0.08, i * 0.06)); break;
-      }
-    }
-  };
-
-  // =========================================================
-  // 2. DATA & IMAGE ASSET LOADER
-  // =========================================================
-  const STYLES = {
-    rural: {
-      id: 'rural', label: 'ريفي', icon: '🌾', badge: '🌾 زي ريفي',
-      aura: '#4ade80', ringBg: 'rgba(74, 222, 128, 0.3)',
-      filter: 'saturate(1.06) contrast(1.02)'
-    },
-    urban: {
-      id: 'urban', label: 'متمدن', icon: '🏙️', badge: '🏙️ زي متمدن',
-      aura: '#38bdf8', ringBg: 'rgba(56, 189, 248, 0.32)',
-      filter: 'hue-rotate(12deg) saturate(1.12) contrast(1.05)'
-    },
-    villager: {
-      id: 'villager', label: 'قروي', icon: '🏡', badge: '🏡 زي قروي',
-      aura: '#f59e0b', ringBg: 'rgba(245, 158, 11, 0.32)',
-      filter: 'sepia(0.18) saturate(1.16) contrast(1.04)'
-    }
-  };
-
-  const HEROES = [
-    { id: 'lucy',     name: 'لوسي',        gender: 'female', role: 'مبارزة رشيقة',         img: './assets/hero_lucy.png',     accentTint: '#34d399', baseHp: 125, baseAtk: 22, baseSpeed: 228, crit: 0.15, dashCd: 2.2 },
-    { id: 'bousy',    name: 'بوسي',        gender: 'female', role: 'صيادة سريعة الضربات',  img: './assets/hero_bousy.png',    accentTint: '#a3e635', baseHp: 118, baseAtk: 21, baseSpeed: 240, crit: 0.25, dashCd: 2.0 },
-    { id: 'lolita',   name: 'لوليتا',      gender: 'female', role: 'ساحرة الطاقة النجمية', img: './assets/hero_lolita.png',   accentTint: '#c084fc', baseHp: 116, baseAtk: 26, baseSpeed: 218, crit: 0.18, dashCd: 2.1 },
-    { id: 'misa',     name: 'ميسا',        gender: 'female', role: 'حارسة الفجر المدرعة',  img: './assets/hero_misa.png',     accentTint: '#fde047', baseHp: 162, baseAtk: 20, baseSpeed: 208, crit: 0.12, dashCd: 2.4 },
-    { id: 'teoman',   name: 'تيومان',      gender: 'male',   role: 'محارب السيف الذهبي',   img: './assets/hero_teoman.png',   accentTint: '#f97316', baseHp: 148, baseAtk: 29, baseSpeed: 210, crit: 0.16, dashCd: 2.4 },
-    { id: 'bedromen', name: 'بيدرومين',    gender: 'male',   role: 'عملاق الفأس الأسطوري', img: './assets/hero_bedromen.png', accentTint: '#fb923c', baseHp: 185, baseAtk: 25, baseSpeed: 196, crit: 0.12, dashCd: 2.6 },
-    { id: 'noyan',    name: 'نويان',       gender: 'male',   role: 'قناص رمح البرق',       img: './assets/hero_noyan.png',    accentTint: '#38bdf8', baseHp: 134, baseAtk: 25, baseSpeed: 224, crit: 0.21, dashCd: 2.0 },
-    { id: 'sezen',    name: 'سيزن أكروبات',gender: 'male',   role: 'بهلوان الخناجر الذهبية',img: './assets/hero_sezen.png',   accentTint: '#eab308', baseHp: 122, baseAtk: 23, baseSpeed: 260, crit: 0.23, dashCd: 1.4, acrobat: true }
-  ];
-
-  const WEAPONS = [
-    { id: 'wood_blade',      name: 'خنجر البداية',        icon: '🗡️', price: 0,    type: 'melee',  dmg: 14, range: 76,  arc: 1.8, cd: 0.33, knock: 165, color: '#dbeafe', desc: 'سلاح خفيف لبدء المغامرة.' },
-    { id: 'steel_sword',     name: 'السيف الفولاذي',      icon: '⚔️', price: 120,  type: 'melee',  dmg: 26, range: 92,  arc: 2.2, cd: 0.35, knock: 220, color: '#93c5fd', desc: 'شفرة مضيئة بمدى أوسع وضربات أقوى.' },
-    { id: 'battle_axe',      name: 'فأس المحارب',         icon: '🪓', price: 260,  type: 'melee',  dmg: 44, range: 100, arc: 2.6, cd: 0.52, knock: 340, color: '#fb923c', desc: 'ضربة ثقيلة تبعثر الوحوش للخلف.' },
-    { id: 'hunter_bow',      name: 'قوس الصياد',          icon: '🏹', price: 380,  type: 'ranged', dmg: 26, range: 410, projSpeed: 620, cd: 0.31, knock: 135, color: '#fde047', projType: 'arrow', desc: 'سهام طاقة سريعة تصيب عن بُعد.' },
-    { id: 'lightning_spear', name: 'رمح البرق',           icon: '🔱', price: 560,  type: 'melee',  dmg: 52, range: 126, arc: 1.35, cd: 0.39, knock: 245, color: '#38bdf8', spark: true, desc: 'صاعقة برق تقفز بين الأعداء.' },
-    { id: 'magic_staff',     name: 'عصا النور السحرية',   icon: '🪄', price: 780,  type: 'ranged', dmg: 46, range: 400, projSpeed: 460, cd: 0.43, knock: 155, color: '#c084fc', projType: 'orb', homing: true, desc: 'كرات نور نجمية تتبع الوحوش تلقائياً.' },
-    { id: 'golden_blades',   name: 'السيف الذهبي المزدوج',icon: '✨', price: 1100, type: 'melee',  dmg: 64, range: 108, arc: Math.PI * 2, cd: 0.28, knock: 260, color: '#facc15', desc: 'دوران ذهبي كامل 360° حول البطل.' },
-    { id: 'star_cannon',     name: 'مدفع النجوم',         icon: '🌟', price: 1550, type: 'ranged', dmg: 98, range: 420, projSpeed: 500, cd: 0.58, knock: 320, color: '#fbbf24', projType: 'star', explodeRadius: 102, desc: 'قذيفة نجمية تنفجر في مساحة واسعة!' }
-  ];
-
-  const UPGRADES = [
-    { id: 'potion', name: 'جرعة شفاء',   icon: '🧪', basePrice: 40, desc: 'تستعيد 55% من صحتك فوراً أثناء المعركة.', consumable: true },
-    { id: 'armor',  name: 'درع الحماية', icon: '🛡️', basePrice: 90, step: 85, max: 6, desc: '+22 صحة قصوى وتقليل الضرر القادم.' },
-    { id: 'boots',  name: 'حذاء السرعة', icon: '🥾', basePrice: 85, step: 80, max: 6, desc: '+14 سرعة حركة وتقليل وقت المهارة.' },
-    { id: 'charm',  name: 'تعويذة القوة',icon: '🔥', basePrice: 110, step: 95, max: 6, desc: '+8 ضرر إضافي لجميع الأسلحة.' }
-  ];
-
-  const STAGES = [
-    {
-      id: 1, name: 'وادي السهول الخضراء', icon: '🌿', bgImg: './assets/arena_plains.jpg', particleColor: '#fde047',
-      waves: [{ type: 'slime', count: 5 }, { type: 'slime', count: 3, type2: 'boar', count2: 3 }, { type: 'goblin', count: 4, type2: 'boar', count2: 3 }],
-      boss: { key: 'ogre', name: 'غول الغابة الأكبر', img: './assets/boss_ogre.png', hp: 560, dmg: 18, speed: 120, radius: 44, aura: '#4ade80', rewardCoins: 180, rewardXp: 120 }
-    },
-    {
-      id: 2, name: 'القرية المهجورة', icon: '🏚️', bgImg: './assets/arena_village.jpg', particleColor: '#f5c451',
-      waves: [{ type: 'bandit', count: 5 }, { type: 'crow', count: 4, type2: 'skeleton', count2: 3 }, { type: 'bandit', count: 4, type2: 'skeleton', count2: 4 }],
-      boss: { key: 'warlord', name: 'قائد قطاع الطرق', img: './assets/boss_warlord.png', hp: 880, dmg: 24, speed: 138, radius: 44, aura: '#f59e0b', rewardCoins: 290, rewardXp: 180 }
-    },
-    {
-      id: 3, name: 'كثبان الصحراء الذهبية', icon: '🏜️', bgImg: './assets/arena_desert.jpg', particleColor: '#fde68a',
-      waves: [{ type: 'scorpion', count: 5 }, { type: 'sandmage', count: 3, type2: 'scorpion', count2: 4 }, { type: 'bandit', count: 4, type2: 'sandmage', count2: 4 }],
-      boss: { key: 'scorpion', name: 'عقرب الرمال العملاق', img: './assets/boss_scorpion.png', hp: 1280, dmg: 30, speed: 132, radius: 48, aura: '#facc15', rewardCoins: 430, rewardXp: 250 }
-    },
-    {
-      id: 4, name: 'أطلال المدينة القديمة', icon: '🏛️', bgImg: './assets/arena_ruins.jpg', particleColor: '#7dd3fc',
-      waves: [{ type: 'skeleton', count: 5, type2: 'golem', count2: 2 }, { type: 'golem', count: 3, type2: 'shadow', count2: 4 }, { type: 'shadow', count: 5, type2: 'golem', count2: 3 }],
-      boss: { key: 'colossus', name: 'حارس الحجر الأسطوري', img: './assets/boss_colossus.png', hp: 1780, dmg: 36, speed: 115, radius: 50, aura: '#38bdf8', rewardCoins: 620, rewardXp: 340 }
-    },
-    {
-      id: 5, name: 'قلعة البركان المظلم', icon: '🌋', bgImg: './assets/arena_volcano.jpg', particleColor: '#fb923c',
-      waves: [{ type: 'imp', count: 6, type2: 'knight', count2: 2 }, { type: 'knight', count: 4, type2: 'imp', count2: 5 }, { type: 'lava_beast', count: 3, type2: 'knight', count2: 4 }],
-      boss: { key: 'dragon', name: 'ملك التنانين القرمزي', img: './assets/boss_dragon.png', hp: 2500, dmg: 44, speed: 138, radius: 54, aura: '#ef4444', rewardCoins: 950, rewardXp: 500 }
-    }
-  ];
-
-  const ENEMY_TYPES = {
-    slime:      { name: 'سلايم بلوري', hp: 46, dmg: 9, speed: 92, radius: 19, color: '#34d399', rim: '#a7f3d0', coins: 9, xp: 10 },
-    boar:       { name: 'خنزير بري',   hp: 70, dmg: 13, speed: 124, radius: 21, color: '#92400e', rim: '#fbbf24', coins: 13, xp: 14 },
-    goblin:     { name: 'عفريت الغابة',hp: 76, dmg: 14, speed: 115, radius: 19, color: '#65a30d', rim: '#bef264', coins: 16, xp: 16 },
-    bandit:     { name: 'قاطع طريق',   hp: 102, dmg: 17, speed: 128, radius: 20, color: '#b45309', rim: '#fde68a', coins: 20, xp: 20 },
-    crow:       { name: 'غراب مقاتل',  hp: 68, dmg: 15, speed: 154, radius: 17, color: '#312e81', rim: '#a5b4fc', coins: 18, xp: 18 },
-    skeleton:   { name: 'هيكل عظمي',   hp: 118, dmg: 19, speed: 112, radius: 20, color: '#cbd5e1', rim: '#f8fafc', coins: 24, xp: 24 },
-    scorpion:   { name: 'عقرب الرمال', hp: 138, dmg: 22, speed: 130, radius: 21, color: '#ca8a04', rim: '#fef08a', coins: 28, xp: 28 },
-    sandmage:   { name: 'ساحر الرمل',  hp: 110, dmg: 24, speed: 98, radius: 20, color: '#ea580c', rim: '#fed7aa', coins: 32, xp: 32, ranged: true },
-    golem:      { name: 'حارس حجري',   hp: 230, dmg: 28, speed: 82, radius: 26, color: '#475569', rim: '#7dd3fc', coins: 40, xp: 38 },
-    shadow:     { name: 'شبح الظل',    hp: 142, dmg: 30, speed: 162, radius: 19, color: '#3730a3', rim: '#c4b5fd', coins: 42, xp: 40 },
-    imp:        { name: 'عفريت النار', hp: 150, dmg: 28, speed: 148, radius: 19, color: '#dc2626', rim: '#fdba74', coins: 44, xp: 42, ranged: true },
-    knight:     { name: 'فارس مظلم',   hp: 270, dmg: 34, speed: 112, radius: 24, color: '#1e293b', rim: '#f59e0b', coins: 56, xp: 52 },
-    lava_beast: { name: 'وحش الحمم',   hp: 330, dmg: 38, speed: 105, radius: 27, color: '#991b1b', rim: '#fb923c', coins: 68, xp: 64 }
-  };
-
-  // Preload all illustrated art
-  const IMAGES = {};
-  function preloadImage(src) {
-    if (!IMAGES[src]) {
-      const img = new Image();
-      img.src = src;
-      IMAGES[src] = img;
-    }
-    return IMAGES[src];
-  }
-  HEROES.forEach(h => preloadImage(h.img));
-  STAGES.forEach(s => { preloadImage(s.bgImg); preloadImage(s.boss.img); });
-  preloadImage('./assets/bg_menu.jpg');
-
-  // =========================================================
-  // 3. SAVE STATE
-  // =========================================================
-  const DEFAULT_SAVE = {
-    coins: 140, xp: 0, level: 1, powerCollected: 0,
-    selectedHeroId: 'lucy', selectedStyleId: 'rural',
-    ownedWeapons: ['wood_blade'], equippedWeapon: 'wood_blade',
-    potions: 2, armor: 0, boots: 0, charm: 0, unlockedStage: 1, muted: false
-  };
-  function loadSave() {
-    try {
-      const raw = localStorage.getItem('heroes_world_save_v1');
-      if (raw) return { ...DEFAULT_SAVE, ...JSON.parse(raw) };
-    } catch (e) {}
-    return { ...DEFAULT_SAVE };
-  }
-  function persistSave() {
-    try { localStorage.setItem('heroes_world_save_v1', JSON.stringify(save)); } catch (e) {}
-  }
-  const save = loadSave();
-  AudioFX.enabled = !save.muted;
-
-  const getHeroById = id => HEROES.find(h => h.id === id) || HEROES[0];
-  const getWeaponById = id => WEAPONS.find(w => w.id === id) || WEAPONS[0];
-  const xpNeeded = lv => Math.round(70 + (lv - 1) * 45);
-
-  function getComputedStats(heroId = save.selectedHeroId) {
-    const h = getHeroById(heroId);
-    const w = getWeaponById(save.equippedWeapon);
-    return {
-      maxHp: h.baseHp + (save.level - 1) * 14 + save.armor * 22,
-      atk: h.baseAtk + w.dmg + (save.level - 1) * 4 + save.charm * 8,
-      speed: h.baseSpeed + save.boots * 14,
-      dashCd: Math.max(0.85, h.dashCd - save.boots * 0.12),
-      dmgReduction: Math.min(0.45, save.armor * 0.06),
-      crit: h.crit
-    };
-  }
-
-  // =========================================================
-  // 4. CANVAS & STATE
-  // =========================================================
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-  const minimapCanvas = document.getElementById('minimapCanvas');
-  const mctx = minimapCanvas.getContext('2d');
-  const el = id => document.getElementById(id);
-
-  let viewW = window.innerWidth, viewH = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-  function resize() {
-    viewW = window.innerWidth; viewH = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(viewW * dpr);
-    canvas.height = Math.floor(viewH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  const state = {
-    mode: 'menu', paused: false, time: 0, shake: 0,
-    worldW: 1500, worldH: 1100, stageId: 1,
-    waveIndex: 0, totalWaves: 3, bossSpawned: false, stageRewardDone: false,
-    player: {
-      x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
-      atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
-      swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false
-    },
-    cam: { x: 0, y: 0 },
-    enemies: [], projectiles: [], pickups: [], chests: [],
-    obstacles: [], particles: [], ambient: [], floatTexts: [], slashArcs: [], afterimages: [],
-    interactTarget: null, respawnTimer: 0, bannerTimer: 0
-  };
-
-  const input = { keys: {}, joyActive: false, joyId: null, joyX: 0, joyY: 0, attackHeld: false, mouseAim: false, mouseX: 0, mouseY: 0 };
-  const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
-
-  let toastTimer = null;
-  function showToast(msg) {
-    const t = el('toast');
-    t.textContent = msg; t.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
-  }
-  function showBanner(msg, isGood = false, dur = 2.4) {
-    const b = el('bannerAlert');
-    b.textContent = msg; b.classList.toggle('good', isGood); b.classList.remove('hidden');
-    state.bannerTimer = dur;
-  }
-  function addFloatText(x, y, text, color = '#fff', size = 15) {
-    state.floatTexts.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9, vy: -64 });
-  }
-  function burst(x, y, color, count = 10, speed = 170) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, sp = rand(speed * 0.25, speed);
-      state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(2.5, 6), color, life: rand(0.3, 0.62), maxLife: 0.62 });
-    }
-  }
-  function gainXp(amount) {
-    save.xp += amount; save.powerCollected += amount;
-    let leveled = false;
-    while (save.xp >= xpNeeded(save.level)) { save.xp -= xpNeeded(save.level); save.level += 1; leveled = true; }
-    if (leveled) {
-      const st = getComputedStats();
-      state.player.maxHp = st.maxHp; state.player.hp = st.maxHp;
-      AudioFX.play('levelup');
-      burst(state.player.x, state.player.y, '#ffe6a3', 32, 240);
-      addFloatText(state.player.x, state.player.y - 54, `🎉 مستوى ${save.level}!`, '#ffe6a3', 21);
-      showToast(`ترقية! وصلت إلى مستوى القوة ${save.level}`);
-      persistSave(); updateMenuStats();
-    }
-  }
-
-  // =========================================================
-  // 5. ILLUSTRATED MONSTER & BOSS RENDERING
-  // =========================================================
-  function drawRichMonster(g, e, t) {
-    const bob = Math.sin(t * 5.2 + e.seed) * (e.isBoss ? 5 : 3);
-    g.save();
-    g.translate(e.x, e.y);
-
-    // Boss telegraphed attacks
-    if (e.isBoss && e.telegraph === 'slam') {
-      g.strokeStyle = `rgba(248, 113, 113, ${0.45 + 0.5 * Math.sin(t * 20)})`;
-      g.lineWidth = 5;
-      g.beginPath(); g.arc(0, 0, 150 * (1 - Math.max(0, e.telegraphTimer) / 0.9), 0, Math.PI * 2); g.stroke();
-      g.fillStyle = 'rgba(239, 68, 68, 0.18)';
-      g.beginPath(); g.arc(0, 0, 150, 0, Math.PI * 2); g.fill();
-    }
-    if (e.isBoss && e.telegraph === 'charge') {
-      g.save(); g.rotate(e.chargeAngle);
-      g.strokeStyle = 'rgba(252, 165, 165, 0.9)'; g.lineWidth = 6; g.setLineDash([14, 9]);
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(300, 0); g.stroke(); g.setLineDash([]);
-      g.restore();
-    }
-
-    // Ground aura / shadow
-    g.fillStyle = 'rgba(0,0,0,0.46)';
-    g.beginPath(); g.ellipse(0, e.isBoss ? 22 : e.radius * 0.78, e.isBoss ? 58 : e.radius * 0.95, e.isBoss ? 20 : e.radius * 0.36, 0, 0, Math.PI * 2); g.fill();
-
-    if (e.isBoss) {
-      // Dramatic glowing Elden Ring aura ring under boss
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      g.strokeStyle = e.aura || '#ef4444';
-      g.globalAlpha = 0.45 + 0.25 * Math.sin(t * 4);
-      g.lineWidth = 3.5;
-      g.beginPath(); g.ellipse(0, 20, 62 + Math.sin(t * 3) * 4, 23, 0, 0, Math.PI * 2); g.stroke();
-      g.restore();
-
-      const img = IMAGES[e.img];
-      if (img && img.complete && img.naturalWidth > 0) {
-        const targetH = 162;
-        const targetW = targetH * (img.naturalWidth / img.naturalHeight);
-        g.save();
-        g.translate(0, 26 - bob);
-        if (state.player.x < e.x) g.scale(-1, 1);
-        if (e.hitFlash > 0) g.filter = 'brightness(2.8) saturate(0.2)';
-        g.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
-        g.restore();
-      }
-      g.restore();
-      return;
-    }
-
-    // Cohesive cel-shaded fantasy small monsters with glow + highlights
-    g.translate(0, -bob);
-    const r = e.radius;
-    const flash = e.hitFlash > 0;
-
-    // Soft elemental glow behind monster
-    g.save();
-    g.globalCompositeOperation = 'lighter';
-    const rg = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.45);
-    rg.addColorStop(0, flash ? 'rgba(255,255,255,0.6)' : (e.rim + '55'));
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg;
-    g.beginPath(); g.arc(0, 0, r * 1.45, 0, Math.PI * 2); g.fill();
-    g.restore();
-
-    const grad = g.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.12, 0, 0, r * 1.05);
-    grad.addColorStop(0, flash ? '#ffffff' : e.rim);
-    grad.addColorStop(0.55, flash ? '#ffffff' : e.color);
-    grad.addColorStop(1, flash ? '#e2e8f0' : '#0f172a');
-
-    if (e.type === 'slime') {
-      g.fillStyle = grad;
-      g.beginPath();
-      g.moveTo(-r, r * 0.48);
-      g.bezierCurveTo(-r * 1.05, -r * 1.1, r * 1.05, -r * 1.1, r, r * 0.48);
-      g.quadraticCurveTo(0, r * 0.85, -r, r * 0.48);
-      g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.6; g.stroke();
-      // Crystal highlight + leaf crown
-      g.fillStyle = 'rgba(255,255,255,0.55)';
-      g.beginPath(); g.ellipse(-r * 0.32, -r * 0.32, r * 0.22, r * 0.13, -0.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fde047';
-      g.beginPath(); g.moveTo(0, -r * 0.72); g.lineTo(5, -r * 1.12); g.lineTo(10, -r * 0.66); g.closePath(); g.fill();
-    } else if (e.type === 'crow') {
-      const flap = Math.sin(t * 15 + e.seed) * 9;
-      g.fillStyle = flash ? '#fff' : '#1e1b4b';
-      g.beginPath(); g.moveTo(-8, 0); g.lineTo(-r * 1.6, -8 + flap); g.lineTo(-r * 0.7, 10); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(8, 0); g.lineTo(r * 1.6, -8 + flap); g.lineTo(r * 0.7, 10); g.closePath(); g.fill();
-      g.fillStyle = grad; g.beginPath(); g.arc(0, 0, r * 0.85, 0, Math.PI * 2); g.fill();
-    } else if (e.type === 'golem' || e.type === 'knight' || e.type === 'lava_beast') {
-      g.fillStyle = grad;
-      g.beginPath(); g.roundRect(-r * 0.88, -r * 0.9, r * 1.76, r * 1.72, 9); g.fill();
-      g.strokeStyle = e.rim; g.lineWidth = 1.8; g.stroke();
-      // Glowing rune core
-      g.fillStyle = e.rim;
-      g.beginPath(); g.moveTo(0, -4); g.lineTo(7, 4); g.lineTo(0, 12); g.lineTo(-7, 4); g.closePath(); g.fill();
-      // Horns
-      g.fillStyle = '#0f172a';
-      g.beginPath(); g.moveTo(-r * 0.55, -r * 0.85); g.lineTo(-r * 0.85, -r * 1.35); g.lineTo(-r * 0.15, -r * 0.88); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(r * 0.55, -r * 0.85); g.lineTo(r * 0.85, -r * 1.35); g.lineTo(r * 0.15, -r * 0.88); g.closePath(); g.fill();
-    } else {
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(0, 0, r * 0.88, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.8; g.stroke();
-      // Hood / horns accent
-      g.fillStyle = e.rim;
-      g.beginPath(); g.moveTo(-r * 0.45, -r * 0.7); g.lineTo(-r * 0.65, -r * 1.15); g.lineTo(-r * 0.1, -r * 0.82); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(r * 0.45, -r * 0.7); g.lineTo(r * 0.65, -r * 1.15); g.lineTo(r * 0.1, -r * 0.82); g.closePath(); g.fill();
-    }
-
-    // Luminous anime monster eyes
-    g.fillStyle = '#fef08a';
-    g.beginPath(); g.ellipse(-r * 0.3, -r * 0.12, 3.6, 2.8, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(r * 0.3, -r * 0.12, 3.6, 2.8, 0, 0, Math.PI * 2); g.fill();
-
-    // Damage HP bar
-    if (e.hp < e.maxHp) {
-      const bw = 38, pct = Math.max(0, e.hp / e.maxHp);
-      g.fillStyle = 'rgba(0,0,0,0.72)'; g.fillRect(-bw / 2, -r - 15, bw, 5.5);
-      g.fillStyle = pct > 0.45 ? '#34d399' : '#f87171';
-      g.fillRect(-bw / 2 + 1, -r - 14, (bw - 2) * pct, 3.5);
-    }
-
-    g.restore();
-  }
-
-  // =========================================================
-  // 6. MAP & ENTITY SPAWNING
-  // =========================================================
-  function generateDecorAndObstacles() {
-    state.obstacles = [];
-    state.ambient = [];
-    if (state.mode === 'openworld') {
-      state.worldW = 2800; state.worldH = 2000;
-      const cx = 1400, cy = 1000;
-      // Central Sanctuary Fountain + Merchant & Portal Shrines
-      state.obstacles.push({ x: cx, y: cy, r: 42, kind: 'fountain' });
-      state.obstacles.push({ x: cx - 190, y: cy - 110, r: 34, kind: 'merchant' });
-      state.obstacles.push({ x: cx + 190, y: cy - 110, r: 34, kind: 'portal' });
-      // Subtle crystals/boulders along biome edges
-      for (let i = 0; i < 34; i++) {
-        const x = rand(100, state.worldW - 100), y = rand(100, state.worldH - 100);
-        if (dist(x, y, cx, cy) < 310) continue;
-        state.obstacles.push({ x, y, r: rand(20, 28), kind: (x > cx && y > cy) ? 'ember_crystal' : 'crystal' });
-      }
-    } else {
-      state.worldW = 1440; state.worldH = 840;
-      // Keep arena clearing open to showcase the stunning painted floor runes!
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.35;
-        state.obstacles.push({
-          x: state.worldW / 2 + Math.cos(a) * 510,
-          y: state.worldH / 2 + Math.sin(a) * 290,
-          r: 22, kind: state.stageId === 5 ? 'ember_crystal' : 'crystal'
-        });
-      }
-    }
-    // Atmospheric drifting petals / embers / fireflies
-    const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-    for (let i = 0; i < 42; i++) {
-      state.ambient.push({
-        x: Math.random() * viewW, y: Math.random() * viewH,
-        r: rand(1.6, 3.8), vx: rand(-16, 16), vy: state.stageId === 5 ? rand(-36, -12) : rand(8, 24),
-        a: rand(0.25, 0.72), color: state.mode === 'openworld' ? '#ffe6a3' : st.particleColor,
-        phase: Math.random() * 6
-      });
-    }
-  }
-
-  function spawnEnemy(type, x, y, isBoss = false, bossDef = null) {
-    if (isBoss && bossDef) {
-      state.enemies.push({
-        type, name: bossDef.name, isBoss: true, img: bossDef.img, aura: bossDef.aura,
-        x, y, vx: 0, vy: 0, radius: bossDef.radius,
-        hp: bossDef.hp, maxHp: bossDef.hp, dmg: bossDef.dmg, speed: bossDef.speed,
-        coins: bossDef.rewardCoins, xp: bossDef.rewardXp,
-        hitFlash: 0, seed: Math.random() * 10, atkCd: 0.9,
-        aiTimer: 2.2, telegraph: null, telegraphTimer: 0, chargeAngle: 0, chargeTimer: 0, summonedHalf: false
-      });
-      return;
-    }
-    const base = ENEMY_TYPES[type] || ENEMY_TYPES.slime;
-    state.enemies.push({
-      type, name: base.name, isBoss: false,
-      x, y, vx: 0, vy: 0, radius: base.radius,
-      hp: base.hp, maxHp: base.hp, dmg: base.dmg, speed: base.speed, color: base.color, rim: base.rim,
-      coins: base.coins, xp: base.xp, ranged: !!base.ranged,
-      hitFlash: 0, seed: Math.random() * 10, atkCd: rand(0.4, 1.1)
-    });
-  }
-
-  function findOpenSpawn(minD = 240, maxD = 480, avoidVillage = false) {
-    for (let tries = 0; tries < 25; tries++) {
-      let x, y;
-      if (state.mode === 'openworld') {
-        x = rand(120, state.worldW - 120); y = rand(120, state.worldH - 120);
-        if (avoidVillage && dist(x, y, 1400, 1000) < 340) continue;
-      } else {
-        const a = Math.random() * Math.PI * 2, d = rand(minD, maxD);
-        x = clamp(state.player.x + Math.cos(a) * d, 90, state.worldW - 90);
-        y = clamp(state.player.y + Math.sin(a) * d, 90, state.worldH - 90);
-      }
-      if (dist(x, y, state.player.x, state.player.y) > 150) return { x, y };
-    }
-    return { x: state.worldW - 160, y: 180 };
-  }
-
-  function spawnStageWave() {
-    const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-    const wave = st.waves[state.waveIndex];
-    if (!wave) return;
-    for (let i = 0; i < wave.count; i++) { const p = findOpenSpawn(); spawnEnemy(wave.type, p.x, p.y); }
-    if (wave.type2 && wave.count2) {
-      for (let i = 0; i < wave.count2; i++) { const p = findOpenSpawn(); spawnEnemy(wave.type2, p.x, p.y); }
-    }
-    showBanner(`⚔️ الموجة ${state.waveIndex + 1} من ${st.waves.length}`, true, 1.6);
-  }
-
-  function populateOpenWorld() {
-    state.enemies = []; state.pickups = []; state.chests = [];
-    for (let i = 0; i < 20; i++) { const p = findOpenSpawn(0, 0, true); state.pickups.push({ x: p.x, y: p.y, kind: 'power', val: 18 + Math.floor(Math.random() * 14), bob: Math.random() * 6 }); }
-    for (let i = 0; i < 24; i++) { const p = findOpenSpawn(0, 0, true); state.pickups.push({ x: p.x, y: p.y, kind: 'coin', val: 15 + Math.floor(Math.random() * 18), bob: Math.random() * 6 }); }
-    for (let i = 0; i < 10; i++) { const p = findOpenSpawn(0, 0, true); state.pickups.push({ x: p.x, y: p.y, kind: 'heart', val: 45, bob: Math.random() * 6 }); }
-    for (let i = 0; i < 8; i++) { const p = findOpenSpawn(0, 0, true); state.chests.push({ x: p.x, y: p.y, opened: false, coins: (p.x > 1400 && p.y > 1000) ? 140 : 80, xp: (p.x > 1400 && p.y > 1000) ? 65 : 35 }); }
-    for (let i = 0; i < 22; i++) spawnOpenWorldMonster();
-    spawnEnemy('ogre', 660, 460, true, { ...STAGES[0].boss, name: 'زعيم الغابة المتجول', hp: 700, rewardCoins: 240, rewardXp: 150 });
-    spawnEnemy('dragon', 2160, 1540, true, { ...STAGES[4].boss, name: 'ملك التنانين المتجول', hp: 1600, rewardCoins: 580, rewardXp: 320 });
-  }
-
-  function spawnOpenWorldMonster() {
-    const p = findOpenSpawn(0, 0, true);
-    let pool = ['slime', 'boar', 'goblin'];
-    if (p.x >= 1400 && p.y < 1000) pool = ['bandit', 'scorpion', 'sandmage'];
-    else if (p.x < 1400 && p.y >= 1000) pool = ['skeleton', 'crow', 'golem'];
-    else if (p.x >= 1400 && p.y >= 1000) pool = ['imp', 'knight', 'lava_beast'];
-    spawnEnemy(pool[Math.floor(Math.random() * pool.length)], p.x, p.y);
-  }
-
-  // =========================================================
-  // 7. MODES, COMBAT & UPDATE
-  // =========================================================
-  function resetPlayerAt(x, y) {
-    const st = getComputedStats();
-    Object.assign(state.player, {
-      x, y, maxHp: st.maxHp, hp: st.maxHp, atkCd: 0, dashCd: 0, dashTimer: 0,
-      invuln: 0.8, hitFlash: 0, swingTimer: 0, flipAngle: 0, lungeX: 0, lungeY: 0
-    });
-    state.projectiles = []; state.particles = []; state.floatTexts = [];
-    state.slashArcs = []; state.afterimages = []; state.enemies = []; state.pickups = []; state.chests = [];
-  }
-
-  function enterStage(stageId) {
-    AudioFX.unlock();
-    state.stageId = stageId; state.mode = 'stage'; state.paused = false;
-    state.waveIndex = 0; state.bossSpawned = false; state.stageRewardDone = false;
-    const st = STAGES.find(s => s.id === stageId) || STAGES[0];
-    state.totalWaves = st.waves.length;
-    generateDecorAndObstacles();
-    resetPlayerAt(state.worldW / 2, state.worldH / 2 + 20);
-    for (let i = 0; i < 4; i++) { const p = findOpenSpawn(150, 380); state.pickups.push({ x: p.x, y: p.y, kind: 'power', val: 16, bob: Math.random() * 6 }); }
-    spawnStageWave();
-    switchToGameUI();
-    showBanner(`${st.icon} ${st.name}`, true, 2.0);
-  }
-
-  function enterOpenWorld() {
-    AudioFX.unlock();
-    state.mode = 'openworld'; state.paused = false;
-    generateDecorAndObstacles();
-    resetPlayerAt(1400, 1110);
-    populateOpenWorld();
-    switchToGameUI();
-    showBanner('🗺️ العالم المفتوح — تجول واجمع القوة!', true, 2.2);
-  }
-
-  function switchToGameUI() {
-    const hero = getHeroById(save.selectedHeroId);
-    el('menuScreen').classList.add('hidden');
-    el('shopModal').classList.add('hidden');
-    el('stageModal').classList.add('hidden');
-    el('pauseModal').classList.add('hidden');
-    el('resultModal').classList.add('hidden');
-    el('hud').classList.remove('hidden');
-    el('touchControls').classList.remove('hidden');
-    el('hudHeroName').textContent = hero.name;
-    el('hudAvatar').src = hero.img;
-    el('hudWeaponIcon').textContent = getWeaponById(save.equippedWeapon).icon;
-    updateHud();
-  }
-
-  function goToMenu() {
-    state.mode = 'menu'; state.paused = false;
-    input.attackHeld = false; input.joyActive = false; input.joyX = 0; input.joyY = 0;
-    ['hud', 'touchControls', 'interactPrompt', 'bannerAlert', 'shopModal', 'stageModal', 'pauseModal', 'resultModal'].forEach(id => el(id).classList.add('hidden'));
-    el('menuScreen').classList.remove('hidden');
-    updateMenuStats(); renderHeroGrid();
-  }
-
-  function findNearestEnemy(maxRange = 460) {
-    let best = null, bestD = maxRange;
-    for (const e of state.enemies) {
-      const d = dist(state.player.x, state.player.y, e.x, e.y);
-      if (d < bestD) { bestD = d; best = e; }
-    }
-    return best;
-  }
-
-  function performAttack() {
-    const p = state.player;
-    if (p.atkCd > 0) return;
-    const w = getWeaponById(save.equippedWeapon);
-    const st = getComputedStats();
-    p.atkCd = w.cd;
-    p.swingDur = Math.min(0.24, w.cd * 0.72);
-    p.swingTimer = p.swingDur;
-    p.swingDir *= -1;
-
-    const target = findNearestEnemy(w.type === 'ranged' ? w.range + 90 : w.range + 130);
-    if (target && !input.mouseAim) p.aim = Math.atan2(target.y - p.y, target.x - p.x);
-    p.face = Math.cos(p.aim) >= 0 ? 1 : -1;
-    p.lungeX = Math.cos(p.aim) * (w.type === 'melee' ? 14 : -4);
-    p.lungeY = Math.sin(p.aim) * (w.type === 'melee' ? 14 : -4);
-
-    const isCrit = Math.random() < st.crit;
-    const dmg = Math.round(st.atk * (isCrit ? 1.75 : 1));
-
-    if (w.type === 'melee') {
-      AudioFX.play(w.id === 'battle_axe' ? 'heavy' : 'slash');
-      state.slashArcs.push({ x: p.x, y: p.y - 12, angle: p.aim, arc: w.arc, range: w.range, color: w.color, life: 0.24, maxLife: 0.24 });
-      let hitCount = 0;
-      for (const e of state.enemies) {
-        const d = dist(p.x, p.y, e.x, e.y);
-        if (d <= w.range + e.radius) {
-          const angDiff = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - p.y, e.x - p.x) - p.aim), Math.cos(Math.atan2(e.y - p.y, e.x - p.x) - p.aim)));
-          if (w.arc >= Math.PI * 1.9 || angDiff <= w.arc / 2 + 0.3) {
-            damageEnemy(e, dmg, isCrit, p.aim, w.knock);
-            hitCount++;
-            if (w.spark && hitCount <= 2) {
-              for (const other of state.enemies) {
-                if (other !== e && dist(e.x, e.y, other.x, other.y) < 140) {
-                  damageEnemy(other, Math.round(dmg * 0.55), false, Math.atan2(other.y - e.y, other.x - e.x), 90);
-                  burst(other.x, other.y, '#38bdf8', 8, 130);
-                  break;
-                }
-              }
-            }
-          }
-        }
-      }
-      if (hitCount > 0) state.shake = Math.max(state.shake, isCrit ? 8 : 4);
-    } else {
-      AudioFX.play(w.projType === 'arrow' ? 'bow' : (w.projType === 'star' ? 'cannon' : 'magic'));
-      state.projectiles.push({
-        fromPlayer: true, x: p.x + Math.cos(p.aim) * 24, y: p.y - 14 + Math.sin(p.aim) * 24,
-        vx: Math.cos(p.aim) * w.projSpeed, vy: Math.sin(p.aim) * w.projSpeed,
-        dmg, isCrit, knock: w.knock, color: w.color,
-        radius: w.projType === 'star' ? 12 : (w.projType === 'orb' ? 10 : 7),
-        life: w.range / w.projSpeed + 0.18, projType: w.projType, homing: !!w.homing, explodeRadius: w.explodeRadius || 0
-      });
-    }
-  }
-
-  function performDash() {
-    const p = state.player;
-    if (p.dashCd > 0) return;
-    const st = getComputedStats(), hero = getHeroById(save.selectedHeroId);
-    let dx = input.joyX, dy = input.joyY;
-    if (input.keys['KeyW'] || input.keys['ArrowUp']) dy -= 1;
-    if (input.keys['KeyS'] || input.keys['ArrowDown']) dy += 1;
-    if (input.keys['KeyA'] || input.keys['ArrowLeft']) dx -= 1;
-    if (input.keys['KeyD'] || input.keys['ArrowRight']) dx += 1;
-    const ang = Math.hypot(dx, dy) > 0.1 ? Math.atan2(dy, dx) : p.aim;
-    p.dashVx = Math.cos(ang) * (hero.acrobat ? 650 : 550);
-    p.dashVy = Math.sin(ang) * (hero.acrobat ? 650 : 550);
-    p.dashTimer = hero.acrobat ? 0.25 : 0.21;
-    p.invuln = 0.36; p.dashCd = st.dashCd;
-    AudioFX.play('dash');
-    burst(p.x, p.y, hero.accentTint, 12, 160);
-    if (hero.id === 'lolita' || hero.id === 'sezen') {
-      for (const e of state.enemies) {
-        if (dist(p.x, p.y, e.x, e.y) < 115 + e.radius) damageEnemy(e, Math.round(st.atk * 0.85), true, Math.atan2(e.y - p.y, e.x - p.x), 210);
-      }
-      burst(p.x, p.y, '#ffe6a3', 16, 200);
-    }
-  }
-
-  function usePotion() {
-    if (save.potions <= 0) { showToast('لا تملك جرعات شفاء! اشترها من المتجر'); return; }
-    const p = state.player;
-    if (p.hp >= p.maxHp) { showToast('صحتك ممتلئة بالفعل!'); return; }
-    save.potions -= 1;
-    const heal = Math.round(p.maxHp * 0.55);
-    p.hp = Math.min(p.maxHp, p.hp + heal);
-    AudioFX.play('heal'); burst(p.x, p.y, '#34d399', 18, 170);
-    addFloatText(p.x, p.y - 44, `+${heal} ❤️`, '#4ade80', 18);
-    persistSave(); updateHud();
-  }
-
-  function damageEnemy(e, dmg, isCrit, angle, knock) {
-    e.hp -= dmg; e.hitFlash = 0.13;
-    const km = e.isBoss ? 0.16 : 1;
-    e.vx += Math.cos(angle) * knock * km; e.vy += Math.sin(angle) * knock * km;
-    AudioFX.play(isCrit ? 'crit' : 'hit');
-    burst(e.x, e.y - 10, isCrit ? '#ffe6a3' : '#fff', isCrit ? 10 : 6, 145);
-    addFloatText(e.x + rand(-12, 12), e.y - (e.isBoss ? 88 : e.radius + 14), isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffe6a3' : '#ffffff', isCrit ? 22 : 15);
-  }
-
-  function damagePlayer(amount) {
-    const p = state.player;
-    if (p.invuln > 0 || state.mode === 'menu' || state.paused) return;
-    const st = getComputedStats();
-    const real = Math.max(2, Math.round(amount * (1 - st.dmgReduction)));
-    p.hp -= real; p.invuln = 0.65; p.hitFlash = 0.18; state.shake = Math.max(state.shake, 8);
-    AudioFX.play('hit'); burst(p.x, p.y - 10, '#ef4444', 12, 150);
-    addFloatText(p.x, p.y - 44, `-${real}`, '#fca5a5', 17);
-    if (p.hp <= 0) { p.hp = 0; handleDefeat(); }
-  }
-
-  function handleEnemyDeath(e) {
-    burst(e.x, e.y, e.isBoss ? '#ffe6a3' : (e.rim || '#34d399'), e.isBoss ? 44 : 15, e.isBoss ? 290 : 160);
-    state.shake = Math.max(state.shake, e.isBoss ? 15 : 4.5);
-    const drops = e.isBoss ? 8 : 1;
-    const each = Math.max(1, Math.round(e.coins / drops));
-    for (let i = 0; i < drops; i++) state.pickups.push({ x: e.x + rand(-26, 26), y: e.y + rand(-26, 26), kind: 'coin', val: each, bob: Math.random() * 6 });
-    if (e.isBoss || Math.random() < 0.28) state.pickups.push({ x: e.x + rand(-18, 18), y: e.y + rand(-18, 18), kind: 'power', val: e.isBoss ? 50 : 14, bob: Math.random() * 6 });
-    if (e.isBoss || Math.random() < 0.18) state.pickups.push({ x: e.x + rand(-18, 18), y: e.y + rand(-18, 18), kind: 'heart', val: e.isBoss ? 90 : 32, bob: Math.random() * 6 });
-    gainXp(e.xp);
-
-    if (state.mode === 'stage' && e.isBoss && !state.stageRewardDone) {
-      state.stageRewardDone = true; handleStageVictory();
-    } else if (state.mode === 'openworld' && e.isBoss) {
-      showBanner(`👑 هزمت ${e.name}!`, true, 2.8); save.coins += 120; persistSave(); AudioFX.play('victory');
-    }
-  }
-
-  function handleStageVictory() {
-    const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-    save.coins += st.boss.rewardCoins;
-    if (state.stageId >= save.unlockedStage && state.stageId < STAGES.length) save.unlockedStage = state.stageId + 1;
-    persistSave(); AudioFX.play('victory'); state.paused = true;
-    el('resultIcon').textContent = state.stageId === STAGES.length ? '👑' : '🏆';
-    el('resultTitle').textContent = state.stageId === STAGES.length ? 'بطل الأساطير! أنهيت كل المراحل!' : `انتصرت في ${st.name}!`;
-    el('resultSub').textContent = `هزمت ${st.boss.name} بنجاح`;
-    el('resultRewards').innerHTML = `<div class="reward-chip">🪙 +${st.boss.rewardCoins} عملة</div><div class="reward-chip">⚡ مستوى ${save.level}</div>`;
-    const btn = el('btnResultPrimary');
-    if (state.stageId < STAGES.length) { btn.textContent = `▶️ المرحلة ${state.stageId + 1}`; btn.onclick = () => enterStage(state.stageId + 1); }
-    else { btn.textContent = '🔁 إعادة المرحلة الأخيرة'; btn.onclick = () => enterStage(state.stageId); }
-    el('resultModal').classList.remove('hidden');
-  }
-
-  function handleDefeat() {
-    AudioFX.play('defeat'); state.paused = true; persistSave();
-    el('resultIcon').textContent = '💔';
-    el('resultTitle').textContent = 'انتهت المحاولة!';
-    el('resultSub').textContent = state.mode === 'openworld' ? 'تمت إعادتك إلى القرية الآمنة — كل عملاتك وأسلحتك محفوظة!' : 'يمكنك شراء سلاح أقوى أو ترقية درعك والمحاولة مجدداً.';
-    el('resultRewards').innerHTML = `<div class="reward-chip">🪙 ${save.coins} عملة</div><div class="reward-chip">⚡ مستوى ${save.level}</div>`;
-    const btn = el('btnResultPrimary');
-    btn.textContent = state.mode === 'openworld' ? '🏡 العودة للقرية' : '🔁 إعادة المرحلة';
-    btn.onclick = () => { if (state.mode === 'openworld') enterOpenWorld(); else enterStage(state.stageId); };
-    el('resultModal').classList.remove('hidden');
-  }
-
-  function resolveObstacles(ent) {
-    ent.x = clamp(ent.x, ent.radius + 26, state.worldW - ent.radius - 26);
-    ent.y = clamp(ent.y, ent.radius + 26, state.worldH - ent.radius - 26);
-    for (const o of state.obstacles) {
-      const dx = ent.x - o.x, dy = ent.y - o.y, d = Math.hypot(dx, dy), minD = ent.radius + o.r;
-      if (d < minD && d > 0.001) { ent.x += (dx / d) * (minD - d); ent.y += (dy / d) * (minD - d); }
-    }
-  }
-
-  function update(dt) {
-    state.time += dt;
-    // Ambient particles always drift
-    for (const ap of state.ambient) {
-      ap.x += (ap.vx + Math.sin(state.time * 0.8 + ap.phase) * 10) * dt;
-      ap.y += ap.vy * dt;
-      if (ap.y > viewH + 10) ap.y = -10;
-      if (ap.y < -10) ap.y = viewH + 10;
-      if (ap.x > viewW + 10) ap.x = -10;
-      if (ap.x < -10) ap.x = viewW + 10;
-    }
-
-    if (state.bannerTimer > 0) { state.bannerTimer -= dt; if (state.bannerTimer <= 0) el('bannerAlert').classList.add('hidden'); }
-    if (state.mode === 'menu' || state.paused) return;
-
-    const p = state.player, st = getComputedStats(), hero = getHeroById(save.selectedHeroId);
-    p.atkCd = Math.max(0, p.atkCd - dt);
-    p.dashCd = Math.max(0, p.dashCd - dt);
-    p.invuln = Math.max(0, p.invuln - dt);
-    p.hitFlash = Math.max(0, p.hitFlash - dt);
-    p.lungeX *= Math.pow(0.001, dt); p.lungeY *= Math.pow(0.001, dt);
-    if (p.swingTimer > 0) p.swingTimer = Math.max(0, p.swingTimer - dt);
-    state.shake = Math.max(0, state.shake - dt * 28);
-
-    let mx = input.joyX, my = input.joyY;
-    if (input.keys['KeyW'] || input.keys['ArrowUp']) my -= 1;
-    if (input.keys['KeyS'] || input.keys['ArrowDown']) my += 1;
-    if (input.keys['KeyA'] || input.keys['ArrowLeft']) mx -= 1;
-    if (input.keys['KeyD'] || input.keys['ArrowRight']) mx += 1;
-    const mLen = Math.hypot(mx, my);
-    if (mLen > 1) { mx /= mLen; my /= mLen; }
-
-    if (p.dashTimer > 0) {
-      p.dashTimer -= dt; p.x += p.dashVx * dt; p.y += p.dashVy * dt;
-      p.flipAngle = hero.acrobat ? (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
-      if (Math.random() < 0.85) state.afterimages.push({ x: p.x, y: p.y, life: 0.2, color: hero.accentTint });
-    } else {
-      p.flipAngle = 0; p.x += mx * st.speed * dt; p.y += my * st.speed * dt; p.moving = mLen > 0.08;
-      if (p.moving && !input.mouseAim) { p.aim = Math.atan2(my, mx); if (Math.abs(mx) > 0.08) p.face = mx >= 0 ? 1 : -1; }
-      else if (input.mouseAim) { p.aim = Math.atan2(input.mouseY + state.cam.y - p.y, input.mouseX + state.cam.x - p.x); p.face = Math.cos(p.aim) >= 0 ? 1 : -1; }
-    }
-    resolveObstacles(p);
-    if (input.attackHeld || input.keys['Space']) performAttack();
-
-    const tcx = state.worldW <= viewW ? (state.worldW - viewW) / 2 : clamp(p.x - viewW / 2, 0, state.worldW - viewW);
-    const tcy = state.worldH <= viewH ? (state.worldH - viewH) / 2 : clamp(p.y - viewH / 2, 0, state.worldH - viewH);
-    state.cam.x += (tcx - state.cam.x) * Math.min(1, dt * 8);
-    state.cam.y += (tcy - state.cam.y) * Math.min(1, dt * 8);
-
-    // Open World Village interactions
-    state.interactTarget = null;
-    if (state.mode === 'openworld') {
-      if (dist(p.x, p.y, 1400, 1000) < 125 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 22 * dt);
-      if (dist(p.x, p.y, 1210, 910) < 88) state.interactTarget = { label: '🛒 فتح متجر الأسلحة', action: openShopModal };
-      else if (dist(p.x, p.y, 1590, 910) < 88) state.interactTarget = { label: '🏆 دخول بوابة المراحل', action: openStageModal };
-      state.respawnTimer += dt;
-      if (state.respawnTimer > 3.2) {
-        state.respawnTimer = 0;
-        if (state.enemies.filter(e => !e.isBoss).length < 22) spawnOpenWorldMonster();
-        if (state.pickups.length < 40) {
-          const pos = findOpenSpawn(0, 0, true), r = Math.random();
-          state.pickups.push({ x: pos.x, y: pos.y, kind: r < 0.48 ? 'coin' : (r < 0.84 ? 'power' : 'heart'), val: r < 0.48 ? 18 : (r < 0.84 ? 22 : 40), bob: Math.random() * 6 });
-        }
-      }
-    }
-    const promptEl = el('interactPrompt');
-    if (state.interactTarget) { promptEl.textContent = state.interactTarget.label; promptEl.classList.remove('hidden'); }
-    else promptEl.classList.add('hidden');
-
-    // Chests
-    for (const c of state.chests) {
-      if (!c.opened && dist(p.x, p.y, c.x, c.y) < 44) {
-        c.opened = true; save.coins += c.coins; gainXp(c.xp);
-        AudioFX.play('chest'); burst(c.x, c.y, '#ffe6a3', 24, 210);
-        addFloatText(c.x, c.y - 26, `🎁 +${c.coins} عملة`, '#ffe6a3', 18);
-        showToast(`فتحت صندوق كنز! +${c.coins} عملة و +${c.xp} قوة`); persistSave();
-      }
-    }
-
-    // Pickups
-    for (let i = state.pickups.length - 1; i >= 0; i--) {
-      const pk = state.pickups[i], d = dist(p.x, p.y, pk.x, pk.y);
-      if (d < 130) { const pull = 330 * dt; pk.x += ((p.x - pk.x) / Math.max(1, d)) * pull; pk.y += ((p.y - pk.y) / Math.max(1, d)) * pull; }
-      if (d < 30) {
-        if (pk.kind === 'coin') { save.coins += pk.val; AudioFX.play('coin'); addFloatText(p.x - 20, p.y - 38, `+${pk.val}🪙`, '#fde047', 14); }
-        else if (pk.kind === 'power') { AudioFX.play('power'); addFloatText(p.x + 20, p.y - 54, `+${pk.val}⚡`, '#56ccf2', 15); gainXp(pk.val); }
-        else { p.hp = Math.min(p.maxHp, p.hp + pk.val); AudioFX.play('heal'); addFloatText(p.x, p.y - 68, `+${pk.val}❤️`, '#4ade80', 14); }
-        state.pickups.splice(i, 1);
-      }
-    }
-
-    // Enemies AI
-    for (let i = state.enemies.length - 1; i >= 0; i--) {
-      const e = state.enemies[i];
-      if (e.hp <= 0) { state.enemies.splice(i, 1); handleEnemyDeath(e); continue; }
-      e.hitFlash = Math.max(0, e.hitFlash - dt); e.atkCd = Math.max(0, e.atkCd - dt);
-      e.vx *= Math.pow(0.06, dt); e.vy *= Math.pow(0.06, dt);
-      const dP = dist(e.x, e.y, p.x, p.y), ang = Math.atan2(p.y - e.y, p.x - e.x);
-
-      if (state.mode === 'openworld' && dist(e.x, e.y, 1400, 1000) < 280 && !e.isBoss) {
-        const away = Math.atan2(e.y - 1000, e.x - 1400);
-        e.x += Math.cos(away) * 150 * dt; e.y += Math.sin(away) * 150 * dt;
-      }
-
-      if (e.isBoss) {
-        if (e.telegraph) {
-          e.telegraphTimer -= dt;
-          if (e.telegraphTimer <= 0) {
-            if (e.telegraph === 'charge') { e.chargeTimer = 0.45; AudioFX.play('heavy'); }
-            else if (e.telegraph === 'slam') {
-              AudioFX.play('cannon'); burst(e.x, e.y, e.aura || '#ef4444', 28, 260); state.shake = Math.max(state.shake, 12);
-              if (dP < 150 + p.radius) damagePlayer(e.dmg * 1.25);
-            }
-            e.telegraph = null;
-          }
-        } else if (e.chargeTimer > 0) {
-          e.chargeTimer -= dt; e.x += Math.cos(e.chargeAngle) * 440 * dt; e.y += Math.sin(e.chargeAngle) * 440 * dt;
-        } else {
-          const chase = dP < 700 || state.mode === 'stage';
-          if (chase && dP > 54) { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
-          e.aiTimer -= dt;
-          if (e.aiTimer <= 0 && chase) {
-            const roll = Math.random();
-            if (roll < 0.36) { e.telegraph = 'charge'; e.telegraphTimer = 0.75; e.chargeAngle = ang; e.aiTimer = 3.2; }
-            else if (roll < 0.7) {
-              AudioFX.play('magic');
-              for (let k = 0; k < 8; k++) {
-                const a = ang + (k * Math.PI * 2) / 8;
-                state.projectiles.push({ fromPlayer: false, x: e.x, y: e.y - 12, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, dmg: Math.round(e.dmg * 0.72), color: e.aura || '#f97316', radius: 9, life: 2.2 });
-              }
-              e.aiTimer = 3.0;
-            } else { e.telegraph = 'slam'; e.telegraphTimer = 0.9; e.aiTimer = 3.4; }
-          }
-          if (!e.summonedHalf && e.hp < e.maxHp * 0.5 && state.mode === 'stage') {
-            e.summonedHalf = true;
-            const mt = STAGES[state.stageId - 1].waves[0].type;
-            spawnEnemy(mt, e.x - 60, e.y); spawnEnemy(mt, e.x + 60, e.y);
-            showBanner('⚠️ الزعيم استدعى أعوانه!', false, 1.5);
-          }
-        }
-      } else {
-        const aggro = state.mode === 'stage' ? 9999 : 380;
-        if (dP < aggro) {
-          if (e.ranged && dP < 270 && dP > 140) {
-            if (e.atkCd <= 0) {
-              e.atkCd = 2.0;
-              state.projectiles.push({ fromPlayer: false, x: e.x, y: e.y, vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240, dmg: e.dmg, color: e.rim, radius: 7, life: 1.9 });
-            }
-          } else { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
-        }
-      }
-      e.x += e.vx * dt; e.y += e.vy * dt;
-      for (let j = i - 1; j >= 0; j--) {
-        const o = state.enemies[j], dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), minD = e.radius + o.radius - 4;
-        if (d < minD && d > 0.01) { const push = (minD - d) * 0.3; e.x += (dx / d) * push; e.y += (dy / d) * push; o.x -= (dx / d) * push; o.y -= (dy / d) * push; }
-      }
-      resolveObstacles(e);
-      if (dP < e.radius + p.radius - 3 && e.atkCd <= 0) { e.atkCd = e.isBoss ? 1.0 : 0.95; damagePlayer(e.dmg); }
-    }
-
-    // Stage Progression
-    if (state.mode === 'stage' && state.enemies.length === 0) {
-      if (state.waveIndex + 1 < state.totalWaves) { state.waveIndex += 1; spawnStageWave(); }
-      else if (!state.bossSpawned) {
-        state.bossSpawned = true;
-        const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-        const pos = findOpenSpawn(240, 420);
-        spawnEnemy('boss', pos.x, pos.y, true, st.boss);
-        AudioFX.play('boss'); state.shake = 14;
-        showBanner(`⚠️ ظهر الزعيم: ${st.boss.name}!`, false, 2.8);
-      }
-    }
-
-    // Projectiles
-    for (let i = state.projectiles.length - 1; i >= 0; i--) {
-      const pr = state.projectiles[i]; pr.life -= dt;
-      if (pr.life <= 0) { state.projectiles.splice(i, 1); continue; }
-      if (pr.homing && pr.fromPlayer) {
-        const tgt = findNearestEnemy(400);
-        if (tgt) {
-          const cur = Math.atan2(pr.vy, pr.vx), des = Math.atan2(tgt.y - pr.y, tgt.x - pr.x);
-          const diff = Math.atan2(Math.sin(des - cur), Math.cos(des - cur)), sp = Math.hypot(pr.vx, pr.vy);
-          const na = cur + clamp(diff, -5.8 * dt, 5.8 * dt);
-          pr.vx = Math.cos(na) * sp; pr.vy = Math.sin(na) * sp;
-        }
-      }
-      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
-      if (pr.x < 10 || pr.y < 10 || pr.x > state.worldW - 10 || pr.y > state.worldH - 10) {
-        if (pr.explodeRadius) triggerExplosion(pr);
-        state.projectiles.splice(i, 1); continue;
-      }
-      if (pr.fromPlayer) {
-        let hit = false;
-        for (const e of state.enemies) {
-          if (dist(pr.x, pr.y, e.x, e.y) < e.radius + pr.radius) {
-            if (pr.explodeRadius) triggerExplosion(pr);
-            else damageEnemy(e, pr.dmg, pr.isCrit, Math.atan2(pr.vy, pr.vx), pr.knock);
-            hit = true; break;
-          }
-        }
-        if (hit) state.projectiles.splice(i, 1);
-      } else if (dist(pr.x, pr.y, p.x, p.y) < p.radius + pr.radius) {
-        damagePlayer(pr.dmg); state.projectiles.splice(i, 1);
-      }
-    }
-
-    for (let i = state.particles.length - 1; i >= 0; i--) { const pt = state.particles[i]; pt.life -= dt; if (pt.life <= 0) state.particles.splice(i, 1); else { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= Math.pow(0.15, dt); pt.vy *= Math.pow(0.15, dt); } }
-    for (let i = state.floatTexts.length - 1; i >= 0; i--) { const ft = state.floatTexts[i]; ft.life -= dt; if (ft.life <= 0) state.floatTexts.splice(i, 1); else { ft.y += ft.vy * dt; ft.vy *= Math.pow(0.2, dt); } }
-    for (let i = state.slashArcs.length - 1; i >= 0; i--) { state.slashArcs[i].life -= dt; if (state.slashArcs[i].life <= 0) state.slashArcs.splice(i, 1); }
-    for (let i = state.afterimages.length - 1; i >= 0; i--) { state.afterimages[i].life -= dt; if (state.afterimages[i].life <= 0) state.afterimages.splice(i, 1); }
-    updateHud();
-  }
-
-  function triggerExplosion(pr) {
-    AudioFX.play('cannon'); burst(pr.x, pr.y, '#ffe6a3', 24, 240); burst(pr.x, pr.y, '#f97316', 16, 170); state.shake = Math.max(state.shake, 10);
-    for (const e of state.enemies) if (dist(pr.x, pr.y, e.x, e.y) < pr.explodeRadius + e.radius) damageEnemy(e, pr.dmg, pr.isCrit, Math.atan2(e.y - pr.y, e.x - pr.x), pr.knock);
-  }
-
-  // =========================================================
-  // 8. RENDERING (PAINTED ARENAS + ANIME HEROES + GLOW VFX)
-  // =========================================================
-  function drawArenaCover(img, x, y, w, h) {
-    if (!img || !img.complete || img.naturalWidth === 0) return false;
-    const ir = img.naturalWidth / img.naturalHeight, tr = w / h;
-    let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
-    if (ir > tr) { sw = sh * tr; sx = (img.naturalWidth - sw) / 2; }
-    else { sh = sw / tr; sy = (img.naturalHeight - sh) / 2; }
-    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-    return true;
-  }
-
-  function renderWorldBackground() {
-    if (state.mode === 'openworld') {
-      // 4 Seamless Painted Biome Quadrants!
-      drawArenaCover(IMAGES['./assets/arena_plains.jpg'], 0, 0, 1400, 1000);
-      drawArenaCover(IMAGES['./assets/arena_desert.jpg'], 1400, 0, 1400, 1000);
-      drawArenaCover(IMAGES['./assets/arena_ruins.jpg'], 0, 1000, 1400, 1000);
-      drawArenaCover(IMAGES['./assets/arena_volcano.jpg'], 1400, 1000, 1400, 1000);
-
-      // Soft biome crossroads & central sanctuary ring
-      const cx = 1400, cy = 1000;
-      // Soft biome crossroads & mist blend to hide sharp quadrant seams
-      const hBlend = ctx.createLinearGradient(0, cy - 110, 0, cy + 110);
-      hBlend.addColorStop(0, 'rgba(196, 162, 108, 0)');
-      hBlend.addColorStop(0.5, 'rgba(196, 162, 108, 0.78)');
-      hBlend.addColorStop(1, 'rgba(196, 162, 108, 0)');
-      ctx.fillStyle = hBlend; ctx.fillRect(0, cy - 110, state.worldW, 220);
-
-      const vBlend = ctx.createLinearGradient(cx - 110, 0, cx + 110, 0);
-      vBlend.addColorStop(0, 'rgba(196, 162, 108, 0)');
-      vBlend.addColorStop(0.5, 'rgba(196, 162, 108, 0.78)');
-      vBlend.addColorStop(1, 'rgba(196, 162, 108, 0)');
-      ctx.fillStyle = vBlend; ctx.fillRect(cx - 110, 0, 220, state.worldH);
-
-      const vGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 290);
-      vGrad.addColorStop(0, 'rgba(240, 202, 117, 0.34)');
-      vGrad.addColorStop(0.75, 'rgba(52, 211, 153, 0.14)');
-      vGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = vGrad;
-      ctx.beginPath(); ctx.arc(cx, cy, 290, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(240, 202, 117, 0.6)'; ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
-      ctx.beginPath(); ctx.arc(cx, cy, 255, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = 'bold 14px sans-serif'; ctx.fillStyle = '#fff6dc'; ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 4;
-      ctx.strokeText('القرية الآمنة — شفاء مجاني', cx, cy + 168);
-      ctx.fillText('القرية الآمنة — شفاء مجاني', cx, cy + 168);
-    } else {
-      const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-      if (!drawArenaCover(IMAGES[st.bgImg], 0, 0, state.worldW, state.worldH)) {
-        ctx.fillStyle = '#1b2820'; ctx.fillRect(0, 0, state.worldW, state.worldH);
-      }
-      ctx.strokeStyle = 'rgba(240, 202, 117, 0.38)'; ctx.lineWidth = 4;
-      ctx.strokeRect(18, 18, state.worldW - 36, state.worldH - 36);
-    }
-  }
-
-  function drawObstacle(o, t) {
-    ctx.save(); ctx.translate(o.x, o.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.42)';
-    ctx.beginPath(); ctx.ellipse(0, 14, o.r * 1.1, o.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-
-    if (o.kind === 'fountain') {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(86, 204, 242, 0.65)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 18 + (t * 28) % 30, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#f0ca75'; ctx.lineWidth = 2.5; ctx.stroke();
-      const wg = ctx.createRadialGradient(0, 0, 4, 0, 0, o.r * 0.78);
-      wg.addColorStop(0, '#bae6fd'); wg.addColorStop(1, '#0284c7');
-      ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, o.r * 0.78, 0, Math.PI * 2); ctx.fill();
-    } else if (o.kind === 'merchant' || o.kind === 'portal') {
-      const isM = o.kind === 'merchant';
-      const glow = isM ? 'rgba(240,202,117,0.45)' : 'rgba(86,204,242,0.5)';
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(0, -10, 6, 0, -10, 56);
-      g.addColorStop(0, glow); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -10, 56, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      ctx.fillStyle = isM ? '#2f2014' : '#162038';
-      ctx.beginPath(); ctx.roundRect(-28, -28, 56, 44, 12); ctx.fill();
-      ctx.strokeStyle = isM ? '#f0ca75' : '#56ccf2'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(isM ? '🛒' : '🏆', 0, 4);
-      ctx.font = 'bold 12px sans-serif'; ctx.strokeStyle = 'rgba(0,0,0,0.88)'; ctx.lineWidth = 3.5;
-      const lbl = isM ? 'متجر الأسلحة' : 'بوابة المراحل';
-      ctx.strokeText(lbl, 0, 34); ctx.fillStyle = '#fff6dc'; ctx.fillText(lbl, 0, 34);
-    } else {
-      const ember = o.kind === 'ember_crystal';
-      const c1 = ember ? '#fb923c' : '#38bdf8', c2 = ember ? '#7f1d1d' : '#1e3a8a';
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = ember ? 'rgba(251,146,60,0.28)' : 'rgba(56,189,248,0.26)';
-      ctx.beginPath(); ctx.arc(0, -12, o.r * 1.45, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      const cg = ctx.createLinearGradient(0, -36, 0, 12); cg.addColorStop(0, '#fff'); cg.addColorStop(0.3, c1); cg.addColorStop(1, c2);
-      ctx.fillStyle = cg;
-      ctx.beginPath(); ctx.moveTo(0, -38); ctx.lineTo(18, -4); ctx.lineTo(10, 14); ctx.lineTo(-10, 14); ctx.lineTo(-18, -4); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.4; ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function render() {
-    ctx.clearRect(0, 0, viewW, viewH);
-    if (state.mode === 'menu') return;
-
-    const sx = state.shake > 0 ? rand(-state.shake, state.shake) : 0;
-    const sy = state.shake > 0 ? rand(-state.shake, state.shake) : 0;
-
-    ctx.save();
-    ctx.translate(-state.cam.x + sx, -state.cam.y + sy);
-    renderWorldBackground();
-
-    // Treasure Chests
-    for (const c of state.chests) {
-      ctx.save(); ctx.translate(c.x, c.y);
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 12, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
-      if (!c.opened) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = `rgba(250, 204, 21, ${0.24 + 0.14 * Math.sin(state.time * 4)})`;
-        ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      }
-      ctx.fillStyle = c.opened ? '#422006' : '#78350f'; ctx.fillRect(-16, -11, 32, 22);
-      ctx.strokeStyle = c.opened ? '#713f12' : '#fde047'; ctx.lineWidth = 2.5; ctx.strokeRect(-16, -11, 32, 22);
-      if (!c.opened) { ctx.fillStyle = '#ffe6a3'; ctx.fillRect(-4, -3, 8, 8); }
-      ctx.restore();
-    }
-
-    // Glowing Pickups
-    for (const pk of state.pickups) {
-      const by = Math.sin(state.time * 4.5 + pk.bob) * 4;
-      ctx.save(); ctx.translate(pk.x, pk.y + by);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = pk.kind === 'coin' ? 'rgba(250,204,21,0.38)' : (pk.kind === 'power' ? 'rgba(56,189,248,0.48)' : 'rgba(248,113,113,0.42)');
-      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (pk.kind === 'coin') { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke(); }
-      else if (pk.kind === 'power') { ctx.fillStyle = '#56ccf2'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 12); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.6; ctx.stroke(); }
-      else { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('❤️', 0, 1); }
-      ctx.restore();
-    }
-
-    // Afterimages
-    for (const ai of state.afterimages) {
-      ctx.fillStyle = ai.color; ctx.globalAlpha = Math.max(0, ai.life * 2.5);
-      ctx.beginPath(); ctx.arc(ai.x, ai.y - 20, 22, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // Depth-sorted entities
-    const drawList = [];
-    for (const o of state.obstacles) drawList.push({ y: o.y, draw: () => drawObstacle(o, state.time) });
-    for (const e of state.enemies) drawList.push({ y: e.y, draw: () => drawRichMonster(ctx, e, state.time) });
-
-    const p = state.player, hero = getHeroById(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
-    drawList.push({
-      y: p.y,
-      draw: () => {
-        ctx.save(); ctx.translate(p.x + p.lungeX, p.y + p.lungeY);
-        // Contact shadow + elemental style aura ring
-        ctx.fillStyle = 'rgba(0,0,0,0.46)';
-        ctx.beginPath(); ctx.ellipse(0, 16, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = stObj.aura; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.ellipse(0, 15, 29 + Math.sin(state.time * 4) * 2, 11, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-
-        const bob = p.moving ? Math.abs(Math.sin(state.time * 12)) * 6 : Math.sin(state.time * 3.4) * 2.5;
-        const tilt = p.moving ? Math.sin(state.time * 12) * 0.055 : 0;
-        const img = IMAGES[hero.img];
-        if (img && img.complete && img.naturalWidth > 0) {
-          const targetH = 124;
-          const targetW = targetH * (img.naturalWidth / img.naturalHeight);
-          ctx.translate(0, 16 - bob);
-          if (p.flipAngle) { ctx.translate(0, -targetH * 0.45); ctx.rotate(p.flipAngle); ctx.translate(0, targetH * 0.45); }
-          else ctx.rotate(tilt);
-          if (p.face < 0) ctx.scale(-1, 1);
-          ctx.filter = p.hitFlash > 0 ? 'brightness(2.8) saturate(0.2)' : stObj.filter;
-          ctx.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
-          ctx.filter = 'none';
-        }
-        ctx.restore();
-      }
-    });
-
-    drawList.sort((a, b) => a.y - b.y);
-    for (const item of drawList) item.draw();
-
-    // Glowing Genshin-style weapon slash arcs!
-    for (const sa of state.slashArcs) {
-      const alpha = sa.life / sa.maxLife;
-      ctx.save(); ctx.translate(sa.x, sa.y); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = sa.color; ctx.globalAlpha = alpha * 0.9; ctx.lineWidth = sa.arc >= Math.PI * 1.9 ? 20 : 16; ctx.lineCap = 'round';
-      ctx.beginPath();
-      if (sa.arc >= Math.PI * 1.9) ctx.arc(0, 0, sa.range * 0.85, 0, Math.PI * 2);
-      else ctx.arc(0, 0, sa.range * 0.85, sa.angle - sa.arc / 2, sa.angle + sa.arc / 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = alpha * 0.7; ctx.lineWidth = 5; ctx.stroke();
-      ctx.restore();
-    }
-
-    // Glowing Projectiles
-    for (const pr of state.projectiles) {
-      ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = pr.color; ctx.globalAlpha = 0.5;
-      ctx.beginPath(); ctx.arc(0, 0, pr.radius * 2.1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (pr.projType === 'arrow') {
-        ctx.fillStyle = '#fde047'; ctx.fillRect(-16, -2.5, 28, 5);
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(12, -6); ctx.lineTo(22, 0); ctx.lineTo(12, 6); ctx.closePath(); ctx.fill();
-      } else {
-        ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(0, 0, pr.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, pr.radius * 0.48, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Combat Particles
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const pt of state.particles) {
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-      ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-
-    // Floating numbers
-    for (const ft of state.floatTexts) {
-      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      ctx.font = `900 ${ft.size}px sans-serif`; ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(0,0,0,0.88)'; ctx.lineWidth = 4; ctx.strokeText(ft.text, ft.x, ft.y);
-      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-
-    // Screen-space atmospheric particles & cinematic vignette
-    ctx.save();
-    for (const ap of state.ambient) {
-      ctx.globalAlpha = ap.a; ctx.fillStyle = ap.color;
-      ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.r, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    const vg = ctx.createRadialGradient(viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.34, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,8,14,0.42)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, viewW, viewH);
-    ctx.restore();
-
-    renderMinimap();
-  }
-
-  function renderMinimap() {
-    const mw = minimapCanvas.width, mh = minimapCanvas.height;
-    mctx.clearRect(0, 0, mw, mh);
-    if (state.mode === 'openworld') {
-      mctx.fillStyle = '#2d5c33'; mctx.fillRect(0, 0, mw / 2, mh / 2);
-      mctx.fillStyle = '#b48849'; mctx.fillRect(mw / 2, 0, mw / 2, mh / 2);
-      mctx.fillStyle = '#334a62'; mctx.fillRect(0, mh / 2, mw / 2, mh / 2);
-      mctx.fillStyle = '#5c2019'; mctx.fillRect(mw / 2, mh / 2, mw / 2, mh / 2);
-      mctx.fillStyle = '#f0ca75'; mctx.beginPath(); mctx.arc(mw / 2, mh / 2, 7, 0, Math.PI * 2); mctx.fill();
-    } else {
-      mctx.fillStyle = '#182230'; mctx.fillRect(0, 0, mw, mh);
-    }
-    const sx = mw / state.worldW, sy = mh / state.worldH;
-    mctx.fillStyle = '#fde047'; for (const c of state.chests) if (!c.opened) mctx.fillRect(c.x * sx - 1.5, c.y * sy - 1.5, 3, 3);
-    mctx.fillStyle = '#56ccf2'; for (const pk of state.pickups) if (pk.kind === 'power') mctx.fillRect(pk.x * sx - 1, pk.y * sy - 1, 2, 2);
-    for (const e of state.enemies) { mctx.fillStyle = e.isBoss ? '#ef4444' : 'rgba(248,113,113,0.85)'; mctx.beginPath(); mctx.arc(e.x * sx, e.y * sy, e.isBoss ? 4.4 : 2.1, 0, Math.PI * 2); mctx.fill(); }
-    mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(state.player.x * sx, state.player.y * sy, 3.6, 0, Math.PI * 2); mctx.fill();
-    mctx.strokeStyle = '#111'; mctx.lineWidth = 1; mctx.stroke();
-  }
-
-  // =========================================================
-  // 9. UI SYNC, SHOP & MODALS
-  // =========================================================
-  function updateHud() {
-    const p = state.player;
-    el('hudHpFill').style.width = clamp((p.hp / Math.max(1, p.maxHp)) * 100, 0, 100) + '%';
-    el('hudHpText').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
-    el('hudXpFill').style.width = clamp((save.xp / xpNeeded(save.level)) * 100, 0, 100) + '%';
-    el('hudLevel').textContent = save.level;
-    el('hudCoins').textContent = save.coins;
-    el('hudPower').textContent = save.powerCollected;
-    el('hudWeaponIcon').textContent = getWeaponById(save.equippedWeapon).icon;
-    el('healQty').textContent = save.potions;
-    const dOv = el('dashCdOverlay');
-    if (p.dashCd > 0.05) { dOv.textContent = p.dashCd.toFixed(1); dOv.classList.remove('hidden'); } else dOv.classList.add('hidden');
-
-    if (state.mode === 'openworld') {
-      const biome = p.x < 1400 && p.y < 1000 ? 'الغابة الخضراء' : p.x >= 1400 && p.y < 1000 ? 'الصحراء الذهبية' : p.x < 1400 && p.y >= 1000 ? 'السهول القديمة' : 'أرض البركان';
-      el('hudStagePill').textContent = dist(p.x, p.y, 1400, 1000) < 255 ? '🏡 القرية الآمنة' : `🗺️ ${biome}`;
-    } else {
-      const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-      el('hudStagePill').textContent = state.bossSpawned ? `${st.icon} ${st.name} • الزعيم!` : `${st.icon} المرحلة ${st.id} • موجة ${state.waveIndex + 1}/${state.totalWaves}`;
-    }
-    const boss = state.enemies.find(e => e.isBoss && (state.mode === 'stage' || dist(e.x, e.y, p.x, p.y) < 540));
-    const bWrap = el('bossBarWrap');
-    if (boss) {
-      bWrap.classList.remove('hidden');
-      el('bossNameLabel').textContent = `👑 ${boss.name}`;
-      el('bossHpText').textContent = `${Math.max(0, Math.ceil(boss.hp))}/${boss.maxHp}`;
-      el('bossHpFill').style.width = clamp((boss.hp / boss.maxHp) * 100, 0, 100) + '%';
-    } else bWrap.classList.add('hidden');
-  }
-
-  let activeFilter = 'all', activeShopTab = 'weapons';
-  function updateMenuStats() {
-    el('menuCoins').textContent = save.coins;
-    el('menuLevel').textContent = save.level;
-    el('menuMuteBtn').textContent = AudioFX.enabled ? '🔊' : '🔇';
-    const hero = getHeroById(save.selectedHeroId), style = STYLES[save.selectedStyleId] || STYLES.rural;
-    const weapon = getWeaponById(save.equippedWeapon), st = getComputedStats(hero.id);
-    const imgEl = el('previewHeroImg');
-    imgEl.src = hero.img; imgEl.alt = hero.name; imgEl.style.filter = `drop-shadow(0 14px 22px rgba(0,0,0,0.68)) ${style.filter}`;
-    const ring = el('showcaseRing');
-    ring.style.borderColor = style.aura;
-    ring.style.background = `radial-gradient(ellipse, ${style.ringBg}, transparent 72%)`;
-    el('previewHeroName').textContent = hero.name;
-    el('previewHeroRole').textContent = hero.role;
-    el('previewStyleBadge').textContent = style.badge;
-    el('previewWeaponTag').textContent = `${weapon.icon} ${weapon.name}`;
-    el('statAtk').style.width = clamp((st.atk / 145) * 100, 10, 100) + '%'; el('statAtkNum').textContent = st.atk;
-    el('statHp').style.width = clamp((st.maxHp / 320) * 100, 12, 100) + '%'; el('statHpNum').textContent = st.maxHp;
-    el('statSpd').style.width = clamp(((st.speed - 120) / 210) * 100, 14, 100) + '%'; el('statSpdNum').textContent = st.speed;
-    document.querySelectorAll('.style-btn').forEach(b => b.classList.toggle('active', b.dataset.style === save.selectedStyleId));
-  }
-
-  function renderHeroGrid() {
-    const grid = el('heroGrid'); grid.innerHTML = '';
-    const list = HEROES.filter(h => activeFilter === 'all' || h.gender === activeFilter);
-    for (const h of list) {
-      const card = document.createElement('button');
-      card.className = 'hero-card' + (h.id === save.selectedHeroId ? ' active' : '');
-      card.innerHTML = `
-        <div class="hero-thumb-wrap">
-          <img src="${h.img}" alt="${h.name}" loading="eager" />
-          <span class="gender-dot">${h.gender === 'female' ? '👩' : '👨'}</span>
-        </div>
-        <div class="hero-card-info">
-          <div class="hero-card-name">${h.name}</div>
-          <div class="hero-card-role">${h.role}</div>
-        </div>`;
-      card.addEventListener('click', () => {
-        AudioFX.unlock(); AudioFX.play('click');
-        save.selectedHeroId = h.id; persistSave(); updateMenuStats(); renderHeroGrid();
-      });
-      grid.appendChild(card);
-    }
-  }
-
-  function openShopModal() { AudioFX.unlock(); AudioFX.play('click'); if (state.mode !== 'menu') state.paused = true; renderShop(); el('shopModal').classList.remove('hidden'); }
-  function closeShopModal() {
-    el('shopModal').classList.add('hidden');
-    if (state.mode !== 'menu' && el('pauseModal').classList.contains('hidden') && el('stageModal').classList.contains('hidden') && el('resultModal').classList.contains('hidden')) state.paused = false;
-    updateMenuStats(); updateHud();
-  }
-
-  function renderShop() {
-    el('shopCoins').textContent = save.coins;
-    const grid = el('shopGrid'); grid.innerHTML = '';
-    if (activeShopTab === 'weapons') {
-      for (const w of WEAPONS) {
-        const owned = save.ownedWeapons.includes(w.id), eq = save.equippedWeapon === w.id;
-        const card = document.createElement('div'); card.className = 'shop-card' + (eq ? ' equipped' : '');
-        card.innerHTML = `<div class="shop-card-top"><div class="shop-icon">${w.icon}</div><div><div class="shop-card-title">${w.name}</div><div class="shop-card-sub">${w.desc}</div></div></div><div class="shop-stats"><span class="shop-tag">⚔️ +${w.dmg}</span><span class="shop-tag">${w.type === 'ranged' ? '🎯 بعيد' : '🗡️ قريب'}</span><span class="shop-tag">📏 ${w.range}</span></div>`;
-        const btn = document.createElement('button');
-        if (eq) { btn.className = 'shop-btn done'; btn.textContent = '✓ مُجهّز حالياً'; btn.disabled = true; }
-        else if (owned) { btn.className = 'shop-btn equip'; btn.textContent = 'تجهيز السلاح'; btn.onclick = () => { save.equippedWeapon = w.id; persistSave(); AudioFX.play('click'); showToast(`تم تجهيز ${w.name}`); renderShop(); updateMenuStats(); }; }
-        else { btn.className = 'shop-btn'; btn.textContent = `شراء — ${w.price} 🪙`; btn.disabled = save.coins < w.price; btn.onclick = () => { if (save.coins < w.price) return; save.coins -= w.price; save.ownedWeapons.push(w.id); save.equippedWeapon = w.id; persistSave(); AudioFX.play('buy'); showToast(`مبروك! اشتريت وجهزت ${w.name}`); renderShop(); updateMenuStats(); }; }
-        card.appendChild(btn); grid.appendChild(card);
-      }
-    } else {
-      for (const u of UPGRADES) {
-        const lv = u.consumable ? save.potions : (save[u.id] || 0);
-        const maxed = !u.consumable && lv >= u.max;
-        const price = u.consumable ? u.basePrice : u.basePrice + lv * u.step;
-        const card = document.createElement('div'); card.className = 'shop-card';
-        card.innerHTML = `<div class="shop-card-top"><div class="shop-icon">${u.icon}</div><div><div class="shop-card-title">${u.name}</div><div class="shop-card-sub">${u.desc}</div></div></div><div class="shop-stats"><span class="shop-tag">${u.consumable ? `تملك: ${lv}` : `المستوى: ${lv}/${u.max}`}</span></div>`;
-        const btn = document.createElement('button');
-        if (maxed) { btn.className = 'shop-btn done'; btn.textContent = '✓ الحد الأقصى'; btn.disabled = true; }
-        else { btn.className = 'shop-btn'; btn.textContent = `شراء — ${price} 🪙`; btn.disabled = save.coins < price; btn.onclick = () => { if (save.coins < price) return; save.coins -= price; if (u.consumable) save.potions += 1; else save[u.id] = lv + 1; const st = getComputedStats(); state.player.maxHp = st.maxHp; if (u.id === 'armor') state.player.hp = Math.min(st.maxHp, state.player.hp + 22); persistSave(); AudioFX.play('buy'); showToast(`تم شراء ${u.name}!`); renderShop(); updateMenuStats(); updateHud(); }; }
-        card.appendChild(btn); grid.appendChild(card);
-      }
-    }
-  }
-
-  function openStageModal() {
-    AudioFX.unlock(); AudioFX.play('click');
-    if (state.mode !== 'menu') state.paused = true;
-    const list = el('stageList'); list.innerHTML = '';
-    for (const s of STAGES) {
-      const unlocked = s.id <= save.unlockedStage;
-      const card = document.createElement('div');
-      card.className = 'stage-card' + (unlocked ? '' : ' locked');
-      card.style.backgroundImage = `url('${s.bgImg}')`;
-      card.innerHTML = `<div class="stage-info"><h4>${s.icon} المرحلة ${s.id}: ${s.name}</h4><p>الزعيم: <b>${s.boss.name}</b> • مكافأة: ${s.boss.rewardCoins} 🪙</p></div>`;
-      const btn = document.createElement('button');
-      btn.className = unlocked ? 'btn-primary' : 'btn-secondary';
-      btn.style.padding = '9px 14px'; btn.style.fontSize = '13px';
-      btn.textContent = unlocked ? 'العب' : '🔒 مقفلة'; btn.disabled = !unlocked;
-      btn.onclick = () => enterStage(s.id);
-      card.appendChild(btn); list.appendChild(card);
-    }
-    el('stageModal').classList.remove('hidden');
-  }
-
-  // Events
-  document.querySelectorAll('.style-btn').forEach(btn => btn.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); save.selectedStyleId = btn.dataset.style; persistSave(); updateMenuStats(); }));
-  document.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); activeFilter = btn.dataset.filter; document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b === btn)); renderHeroGrid(); }));
-  document.querySelectorAll('[data-shoptab]').forEach(btn => btn.addEventListener('click', () => { AudioFX.play('click'); activeShopTab = btn.dataset.shoptab; document.querySelectorAll('[data-shoptab]').forEach(b => b.classList.toggle('active', b === btn)); renderShop(); }));
-
-  el('btnStartStages').addEventListener('click', openStageModal);
-  el('btnStartOpenWorld').addEventListener('click', enterOpenWorld);
-  el('btnMenuShop').addEventListener('click', openShopModal);
-  el('closeShopBtn').addEventListener('click', closeShopModal);
-  el('closeStageBtn').addEventListener('click', () => { el('stageModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
-  el('hudShopBtn').addEventListener('click', openShopModal);
-  el('hudMenuBtn').addEventListener('click', () => {
-    AudioFX.play('click'); state.paused = true;
-    el('btnSwitchMode').textContent = state.mode === 'openworld' ? '🏆 اختيار مرحلة' : '🗺️ الانتقال للعالم المفتوح';
-    el('btnPauseStages').classList.toggle('hidden', state.mode === 'openworld');
-    el('pauseModal').classList.remove('hidden');
-  });
-  el('closePauseBtn').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); state.paused = false; });
-  el('btnResume').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); state.paused = false; });
-  el('btnPauseShop').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); openShopModal(); });
-  el('btnPauseStages').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); openStageModal(); });
-  el('btnSwitchMode').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode === 'openworld') openStageModal(); else enterOpenWorld(); });
-  el('btnBackHome').addEventListener('click', goToMenu);
-  el('btnResultOpenWorld').addEventListener('click', enterOpenWorld);
-  el('btnResultHome').addEventListener('click', goToMenu);
-  el('interactPrompt').addEventListener('click', () => { if (state.interactTarget) state.interactTarget.action(); });
-
-  function toggleMute() { AudioFX.unlock(); AudioFX.enabled = !AudioFX.enabled; save.muted = !AudioFX.enabled; persistSave(); updateMenuStats(); showToast(AudioFX.enabled ? '🔊 تم تشغيل الصوت' : '🔇 تم كتم الصوت'); }
-  el('menuMuteBtn').addEventListener('click', toggleMute);
-  el('btnPauseMute').addEventListener('click', toggleMute);
-
-  // Touch Controls
-  const joyZone = el('joystickZone'), joyKnob = el('joyKnob'), JOY_MAX = 42;
-  function updateJoystick(cx, cy) {
-    const r = joyZone.getBoundingClientRect();
-    let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy); if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
-    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`; input.joyX = dx / JOY_MAX; input.joyY = dy / JOY_MAX; input.mouseAim = false;
-  }
-  joyZone.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); joyZone.setPointerCapture(e.pointerId); input.joyActive = true; input.joyId = e.pointerId; updateJoystick(e.clientX, e.clientY); });
-  joyZone.addEventListener('pointermove', e => { if (input.joyActive && e.pointerId === input.joyId) { e.preventDefault(); updateJoystick(e.clientX, e.clientY); } });
-  const endJoy = e => { if (e.pointerId === input.joyId) { input.joyActive = false; input.joyId = null; input.joyX = 0; input.joyY = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
-  joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
-
-  const btnAtk = el('btnAttack');
-  btnAtk.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); input.attackHeld = true; btnAtk.classList.add('pressed'); performAttack(); });
-  const stopAtk = () => { input.attackHeld = false; btnAtk.classList.remove('pressed'); };
-  btnAtk.addEventListener('pointerup', stopAtk); btnAtk.addEventListener('pointercancel', stopAtk); btnAtk.addEventListener('pointerleave', stopAtk);
-  el('btnDash').addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); performDash(); });
-  el('btnHeal').addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); usePotion(); });
-
-  window.addEventListener('keydown', e => {
-    input.keys[e.code] = true;
-    if (state.mode === 'menu' || state.paused) return;
-    if (e.code === 'Space') { e.preventDefault(); AudioFX.unlock(); performAttack(); }
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') performDash();
-    if (e.code === 'KeyQ') usePotion();
-    if (e.code === 'KeyB' || e.code === 'KeyE') { if (state.interactTarget) state.interactTarget.action(); else openShopModal(); }
-  });
-  window.addEventListener('keyup', e => { input.keys[e.code] = false; });
-  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && state.mode !== 'menu' && !state.paused) { AudioFX.unlock(); input.mouseAim = true; input.mouseX = e.clientX; input.mouseY = e.clientY; input.attackHeld = true; performAttack(); } });
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { input.mouseX = e.clientX; input.mouseY = e.clientY; } });
-  window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') input.attackHeld = false; });
-
-  let lastTs = performance.now();
-  function loop(ts) {
-    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
-    update(dt); render();
-    requestAnimationFrame(loop);
-  }
-
-  updateMenuStats(); renderHeroGrid(); resize();
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-  requestAnimationFrame(loop);
-})();
-</script>
+<script type="module" src="./js/main_3d.js"></script>
 </body>
 </html>
