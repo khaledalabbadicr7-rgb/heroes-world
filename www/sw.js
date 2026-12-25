@@ -1,9 +1,9 @@
-const CACHE_NAME = 'heroes-world-v26';
+const CACHE_NAME = 'heroes-world-v27';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './js/anime_puppet.js?v=9.7.0',
+  './js/anime_puppet.js?v=9.8.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -29,7 +29,7 @@ const ASSETS = [
   './assets/heads/head_bedromen.png?v=7.5.0',
   './assets/heads/head_noyan.png?v=7.5.0',
   './assets/heads/head_sezen.png?v=7.5.0',
-  './assets/sprites/teoman_run.png?v=9.0.0',
+  './assets/sprites/teoman_run.png?v=9.8.0',
   './assets/sprites/teoman_attack.png?v=8.0.0',
   './assets/sprites/teoman_kick.png?v=8.0.0',
   './assets/sprites/lucy_run.png?v=9.0.0',

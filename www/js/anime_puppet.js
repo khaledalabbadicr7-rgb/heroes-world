@@ -91,7 +91,7 @@
   // ===== Auto-Register Hand-Drawn Multi-Frame Anime Sprite Sheets (v9.0.0) =====
   // Pure organic full-body frames — head, neck, shoulders, spine, arms, legs & cape move together naturally!
   const V8_SPRITES = [
-    ['teoman', 'run',    './assets/sprites/teoman_run.png?v=9.0.0',    { scale: 1.18, idleFrame: 0 }],
+    ['teoman', 'run',    './assets/sprites/teoman_run.png?v=9.8.0',    { scale: 1.18, idleFrame: 0 }],
     ['teoman', 'attack', './assets/sprites/teoman_attack.png?v=8.0.0', { scale: 1.24, idleFrame: 3 }],
     ['teoman', 'kick',   './assets/sprites/teoman_kick.png?v=8.0.0',   { scale: 1.18 }],
     ['lucy',   'run',    './assets/sprites/lucy_run.png?v=9.0.0',      { scale: 1.18, idleFrame: 0 }],
@@ -669,12 +669,12 @@
       let slashData = null;
 
       if (moving) {
-        // Athletic 2-beat running stride bounce + gentle forward lean (head locked to spine!)
-        const bounce = Math.sin(cyc * 2.1);
-        bobY = -Math.abs(bounce) * (7.5 + 4.0 * spd);
-        bodyPitch = 0.095 * spd + hSin * hCos * 0.09 * spd;
-        sxDyn = 1 + Math.abs(bounce) * 0.032 * spd - 0.018 * spd;
-        syDyn = 1 - Math.abs(bounce) * 0.038 * spd;
+        // Exact same graceful stride bounce, lean & breathing rhythm as Lucy!
+        const bounce = Math.abs(Math.sin(p.walkCycle || cyc));
+        bobY = -bounce * (4.2 * spd);
+        bodyPitch = 0.035 * spd + hSin * Math.abs(hCos) * 0.06 * spd;
+        sxDyn = 1 + bounce * 0.014 * spd;
+        syDyn = 1 - bounce * 0.016 * spd;
       } else if (isRaiseHold) {
         const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
         bobY = -4 * ch + Math.sin(t * 14) * 1.1;
