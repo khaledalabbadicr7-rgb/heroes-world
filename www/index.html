@@ -810,6 +810,14 @@
   #btnKick span { font-size: 10px; margin-top: -1px; color: #fff8dc; }
   .action-pad { width: 246px; height: 180px; }
 
+  
+  @media (max-width: 560px) {
+    .hud-center { position: fixed; top: calc(74px + var(--safe-top)); left: 50%; transform: translateX(-50%); max-width: 82vw; }
+    .action-pad { right: calc(6px + var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); transform: scale(0.88); transform-origin: bottom right; }
+    #joystickZone { left: calc(4px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); transform: scale(0.88); transform-origin: bottom left; }
+    #comboBadge { bottom: calc(168px + var(--safe-bottom)); font-size: 11.5px; }
+  }
+
   /* ===== MODALS ===== */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 30;
@@ -891,7 +899,7 @@
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
           <h1>أرض الأبطال</h1>
-          <p>حركات قتال مفصلية كاملة: مشي وجري طبيعي، كومبو، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
+          <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
       <div class="top-stats">
@@ -1096,7 +1104,7 @@
   </div>
 </div>
 
-<script src="./js/hero_rig.js"></script>
+<script src="./js/anime_puppet.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1728,7 +1736,7 @@
     AudioFX.unlock();
     state.mode = 'openworld'; state.paused = false;
     generateDecorAndObstacles();
-    resetPlayerAt(1400, 1110);
+    resetPlayerAt(1400, 1175);
     populateOpenWorld();
     switchToGameUI();
     showBanner('🗺️ العالم المفتوح — تجول واجمع القوة!', true, 2.2);
@@ -2500,10 +2508,17 @@
     ctx.restore();
 
     // Afterimages (anime silhouette trail!)
+    const aiImg = IMAGES[getHeroById(save.selectedHeroId).img];
     for (const ai of state.afterimages) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, ai.life * 2.2);
-      ctx.fillStyle = ai.color || '#56ccf2';
-      ctx.beginPath(); ctx.ellipse(ai.x, ai.y - 34, 18, 36, 0.18 * (ai.face || 1), 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, ai.life * 1.9);
+      if (aiImg && aiImg.complete && aiImg.naturalWidth > 0) {
+        const th = 142, tw = th * (aiImg.naturalWidth / aiImg.naturalHeight);
+        ctx.translate(ai.x, ai.y + 16);
+        if (ai.face < 0) ctx.scale(-1, 1);
+        ctx.filter = 'brightness(1.8) saturate(1.4)';
+        ctx.drawImage(aiImg, -tw / 2, -th, tw, th);
+        ctx.filter = 'none';
+      }
       ctx.restore();
     }
 
@@ -2547,8 +2562,9 @@
           ctx.restore();
         }
         // REAL 12-Bone Articulated Samurai/Warrior Skeletal Rig (knees, elbows, cape, weapon, high kick!)
-        if (window.HeroRig) {
-          const tip = window.HeroRig.draw(ctx, p, hero, save.selectedStyleId, save.equippedWeapon, state.time, { scale: 1.18 });
+        if (window.AnimePuppet) {
+          const heroImg = IMAGES[hero.img];
+          const tip = window.AnimePuppet.draw(ctx, heroImg, p, hero, stObj, state.time, { height: 142 });
           p.swordTipX = tip.x;
           p.swordTipY = tip.y;
         }

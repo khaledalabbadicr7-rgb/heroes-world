@@ -51,11 +51,11 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v5.0.0
+      - name: Publish APK to GitHub Release v6.0.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.0.0
-          name: "أرض الأبطال v5.0.0 — قتال مفصلي وركلة إعصارية ورفع السيف"
+          tag_name: v6.0.0
+          name: "أرض الأبطال v6.0.0 — رسومات أنمي حقيقية وحركة انسيابية وركلة إعصارية"
           body: |
             أول إصدار رسمي للتجربة من لعبة **أرض الأبطال (Land of Heroes)**!
             - **أندرويد:** حمّل ملف `app-debug.apk` أدناه وثبّته على جوالك مباشرة.
