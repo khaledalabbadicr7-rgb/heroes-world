@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.4.2)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.4.3)</title>
   <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
@@ -222,7 +222,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.4.2 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.4.3 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -307,7 +307,7 @@
       <div class="modal-tabs">
         <button class="tab-btn active" data-tab="weapons">⚔️ الأسلحة</button>
         <button class="tab-btn" data-tab="upgrades">✨ الترقيات</button>
-        <button class="tab-btn" data-tab="store">💎 الشحن والربح</button>
+        <button class="tab-btn hidden" data-tab="store" id="storeTab3D">💎 الشحن والربح</button>
       </div>
       <div class="modal-body"><div class="grid-2" id="shopGrid"></div></div>
     </div>
@@ -316,7 +316,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.4.2</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.4.3</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
@@ -1545,7 +1545,9 @@
         });
       }
     }
-    const openShop = () => { Audio.unlock(); Audio.play('click'); if (game.mode !== 'menu') game.paused = true; renderShop(); $('shopModal').classList.remove('hidden'); };
+    const isStoreLive3D = () => !!(window.Capacitor?.Plugins?.AdMob || window.Capacitor?.Plugins?.Purchases || localStorage.getItem('hw_enable_demo') === '1');
+    if ($('storeTab3D')) $('storeTab3D').classList.toggle('hidden', !isStoreLive3D());
+    const openShop = () => { if (shopTab === 'store' && !isStoreLive3D()) shopTab = 'weapons'; Audio.unlock(); Audio.play('click'); if (game.mode !== 'menu') game.paused = true; renderShop(); $('shopModal').classList.remove('hidden'); };
 
     document.querySelectorAll('.s-btn').forEach(b => b.onclick = () => { Audio.unlock(); Audio.play('click'); save.selectedStyleId = b.dataset.style; persistSave(); loadCurrentHero(); });
     document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => { Audio.play('click'); shopTab = b.dataset.tab; document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === b)); renderShop(); });

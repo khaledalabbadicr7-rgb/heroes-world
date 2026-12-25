@@ -76,18 +76,18 @@ jobs:
       - name: Clean up temporary keystore file
         if: always()
         run: rm -f "${{ github.workspace }}/android/app/release.keystore"
-      - name: Publish APK & AAB to GitHub Release v12.4.2
+      - name: Publish APK & AAB to GitHub Release v12.4.3
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.4.2
-          name: "أرض الأبطال v12.4.2 — جاهزة للنشر على Google Play (API 36 + AAB + سياسة الخصوصية + مواد المتجر)!"
+          tag_name: v12.4.3
+          name: "أرض الأبطال v12.4.3 — ملف app-release.aab موقّع رسمياً + نسخة نظيفة لقبول Google Play!"
           body: |
-            إصدار **v12.4.2** من لعبة **أرض الأبطال (Land of Heroes)** — تجهيز متكامل للنشر على متجر **Google Play**!
-            - **ترقية مشروع Android إلى Android 16 (API 36)** مع `AGP 8.9.1` وإضافة بناء **Android App Bundle (`app-release.aab`)** التلقائي (موقّع تلقائياً بمجرد إضافة `GitHub Secrets`).
-            - **نشر صفحة سياسة الخصوصية الرسمية (عربي + إنجليزي):** https://khaledalabbadicr7-rgb.github.io/heroes-world/privacy.html
-            - **تجهيز مواد متجر Google Play داخل مجلد `store-assets/`:** أيقونة `512×512`، بانر `1024×500`، ولقطات شاشة عالية الدقة.
-            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1242
-            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1242
+            إصدار **v12.4.3** من لعبة **أرض الأبطال (Land of Heroes)** — جاهز للرفع المباشر على **Google Play Console**!
+            - **ملف `app-release.aab` موقّع رسمياً** بمفتاح Release Keystore محفوظ بأمان داخل **GitHub Secrets** (Android 16 / API 36).
+            - **إخفاء أزرار الشحن والإعلانات التجريبية مؤقتاً** لتفادي رفض المراجعة (مع بقاء الكود محفوظاً وجاهزاً للتفعيل بمجرد ربط AdMob وGoogle Play Billing).
+            - **سياسة الخصوصية الرسمية:** https://khaledalabbadicr7-rgb.github.io/heroes-world/privacy.html
+            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1243
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1243
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
