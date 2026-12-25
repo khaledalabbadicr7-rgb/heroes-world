@@ -926,7 +926,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.1.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.2.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1134,7 +1134,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=9.1.0"></script>
+<script src="./js/anime_puppet.js?v=9.2.0"></script>
 <script>
 (() => {
   'use strict';
@@ -1584,19 +1584,22 @@
           fIdx = Math.floor((e.walkCycle || 0) * 1.25) % 4;
           if (fIdx < 0) fIdx += 4;
           bBobY = Math.sin((e.walkCycle || 0) * 2.5) * 1.8;
-          // Unified 360° lean aligned to travel angle (body + head + wings move as ONE!)
-          bLean = 0.025 + bHSin * bHCos * 0.07;
-          bScaleY = 1 - Math.abs(bHSin) * 0.04;
+          // Full 360° unified lean aligned to travel angle (body + head + wings move as ONE!)
+          bLean = 0.03 + bHSin * Math.abs(bHCos) * 0.30 + bHSin * (1 - Math.abs(bHCos)) * 0.20;
+          bScaleY = 1 + bHSin * 0.05;
         } else {
           fIdx = Math.sin(t * 1.9 + e.seed) > 0.35 ? 2 : 0;
+          bLean = bHSin * 0.12;
           bScaleY = 1 + Math.sin(t * 2.2 + e.seed) * 0.018;
         }
 
+        const bYawMag = Math.max(0.35, Math.abs(typeof e.displayYaw === 'number' ? e.displayYaw : faceDir));
+        const bDepthX = e.moving ? (1 - Math.abs(bHSin) * 0.15) : 1;
         const targetH = 196;
         const targetW = targetH * (fw / fh);
         g.save();
         g.translate(0, 30 + bBobY);
-        g.scale(faceDir, bScaleY);
+        g.scale(faceDir * bYawMag * bDepthX, bScaleY);
         if (bLean) {
           g.translate(0, -targetH * 0.32);
           g.rotate(bLean);
@@ -1622,76 +1625,260 @@
       return;
     }
 
-    // Cohesive cel-shaded fantasy small monsters with unified 360° body + eye heading!
+    // Real animated fantasy creatures (bat, scorpion, boar, goblin, bandit, skeleton, imp, wraith, mage, golem, slime)
+    // with FULL 360° heading alignment!
     const mHeading = typeof e.heading === 'number' ? e.heading : Math.atan2(state.player.y - e.y, state.player.x - e.x);
     const mCos = Math.cos(mHeading);
     const mSin = Math.sin(mHeading);
-    const mTilt = mCos * 0.14 + Math.sin(t * 7 + e.seed) * 0.05;
-    const eyeShiftX = mCos * (e.radius * 0.24);
-    const eyeShiftY = mSin * (e.radius * 0.16);
-
-    g.translate(0, -bob);
-    g.save();
-    g.rotate(mTilt);
-    g.scale(1, 1 - Math.abs(mSin) * 0.07);
+    const mFace = mCos >= 0 ? 1 : -1;
+    const mYaw = Math.max(0.38, Math.abs(typeof e.displayYaw === 'number' ? e.displayYaw : mFace));
     const r = e.radius;
     const flash = e.hitFlash > 0;
+    const cMain = flash ? '#ffffff' : e.color;
+    const cRim = flash ? '#ffffff' : e.rim;
+    const cDark = flash ? '#cbd5e1' : '#0f172a';
+    const step = Math.sin(t * 14 + e.seed);
+    const flap = Math.sin(t * 17 + e.seed);
+    const isTopDown360 = (e.type === 'crow' || e.type === 'scorpion' || e.type === 'imp' || e.type === 'shadow');
 
-    // Soft elemental glow behind monster
+    // Subtle 360° directional pointer under every monster
     g.save();
-    g.globalCompositeOperation = 'lighter';
-    const rg = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.45);
-    rg.addColorStop(0, flash ? 'rgba(255,255,255,0.6)' : (e.rim + '55'));
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg;
-    g.beginPath(); g.arc(0, 0, r * 1.45, 0, Math.PI * 2); g.fill();
+    g.translate(0, r * 0.72);
+    g.scale(1, 0.38);
+    g.rotate(mHeading);
+    g.fillStyle = cRim;
+    g.globalAlpha = 0.42;
+    g.beginPath(); g.moveTo(r + 9, 0); g.lineTo(r + 1, -5); g.lineTo(r + 1, 5); g.closePath(); g.fill();
     g.restore();
 
-    const grad = g.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.12, 0, 0, r * 1.05);
-    grad.addColorStop(0, flash ? '#ffffff' : e.rim);
-    grad.addColorStop(0.55, flash ? '#ffffff' : e.color);
-    grad.addColorStop(1, flash ? '#e2e8f0' : '#0f172a');
+    g.translate(0, -bob);
 
-    if (e.type === 'slime') {
-      g.fillStyle = grad;
-      g.beginPath();
-      g.moveTo(-r, r * 0.48);
-      g.bezierCurveTo(-r * 1.05, -r * 1.1, r * 1.05, -r * 1.1, r, r * 0.48);
-      g.quadraticCurveTo(0, r * 0.85, -r, r * 0.48);
-      g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.6; g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.55)';
-      g.beginPath(); g.ellipse(-r * 0.32, -r * 0.32, r * 0.22, r * 0.13, -0.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fde047';
-      g.beginPath(); g.moveTo(0, -r * 0.72); g.lineTo(5, -r * 1.12); g.lineTo(10, -r * 0.66); g.closePath(); g.fill();
-    } else if (e.type === 'crow') {
-      const flap = Math.sin(t * 15 + e.seed) * 9;
-      g.fillStyle = flash ? '#fff' : '#1e1b4b';
-      g.beginPath(); g.moveTo(-8, 0); g.lineTo(-r * 1.6, -8 + flap); g.lineTo(-r * 0.7, 10); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(8, 0); g.lineTo(r * 1.6, -8 + flap); g.lineTo(r * 0.7, 10); g.closePath(); g.fill();
-      g.fillStyle = grad; g.beginPath(); g.arc(0, 0, r * 0.85, 0, Math.PI * 2); g.fill();
-    } else if (e.type === 'golem' || e.type === 'knight' || e.type === 'lava_beast') {
-      g.fillStyle = grad;
-      g.beginPath(); g.roundRect(-r * 0.88, -r * 0.9, r * 1.76, r * 1.72, 9); g.fill();
-      g.strokeStyle = e.rim; g.lineWidth = 1.8; g.stroke();
-      g.fillStyle = e.rim;
-      g.beginPath(); g.moveTo(eyeShiftX * 0.4, -4 + eyeShiftY * 0.4); g.lineTo(7 + eyeShiftX * 0.4, 4 + eyeShiftY * 0.4); g.lineTo(eyeShiftX * 0.4, 12 + eyeShiftY * 0.4); g.lineTo(-7 + eyeShiftX * 0.4, 4 + eyeShiftY * 0.4); g.closePath(); g.fill();
-      g.fillStyle = '#0f172a';
-      g.beginPath(); g.moveTo(-r * 0.55, -r * 0.85); g.lineTo(-r * 0.85, -r * 1.35); g.lineTo(-r * 0.15, -r * 0.88); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(r * 0.55, -r * 0.85); g.lineTo(r * 0.85, -r * 1.35); g.lineTo(r * 0.15, -r * 0.88); g.closePath(); g.fill();
+    // Soft elemental aura behind creature
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const rg = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.38);
+    rg.addColorStop(0, flash ? 'rgba(255,255,255,0.55)' : (e.rim + '44'));
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(0, 0, r * 1.38, 0, Math.PI * 2); g.fill();
+    g.restore();
+
+    g.save();
+    if (isTopDown360) {
+      g.rotate(mHeading);
     } else {
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(0, 0, r * 0.88, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.8; g.stroke();
-      g.fillStyle = e.rim;
-      g.beginPath(); g.moveTo(-r * 0.45, -r * 0.7); g.lineTo(-r * 0.65, -r * 1.15); g.lineTo(-r * 0.1, -r * 0.82); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(r * 0.45, -r * 0.7); g.lineTo(r * 0.65, -r * 1.15); g.lineTo(r * 0.1, -r * 0.82); g.closePath(); g.fill();
+      const gPitch = mSin * Math.abs(mCos) * 0.34 + mSin * (1 - Math.abs(mCos)) * 0.18;
+      g.scale(mFace * mYaw, 1 + mSin * 0.05);
+      g.rotate(gPitch);
     }
+    g.strokeStyle = cDark;
+    g.lineWidth = 1.6;
+    g.lineJoin = 'round';
 
-    // Luminous anime monster eyes track 360° heading direction seamlessly with body!
-    g.fillStyle = '#fef08a';
-    g.beginPath(); g.ellipse(-r * 0.3 + eyeShiftX, -r * 0.12 + eyeShiftY, 3.6, 2.8, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(r * 0.3 + eyeShiftX, -r * 0.12 + eyeShiftY, 3.6, 2.8, 0, 0, Math.PI * 2); g.fill();
+    if (e.type === 'crow') {
+      // ===== REAL DEMON BAT (flapping jagged leather wings, ears, tail — 360°!) =====
+      const wy = flap * 10;
+      g.fillStyle = flash ? '#fff' : '#1e1b3a';
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(2, side * 4);
+        g.lineTo(-4, side * (r * 1.05 + wy * 0.35));
+        g.lineTo(-14, side * (r * 1.85 + wy));
+        g.quadraticCurveTo(-11, side * (r * 1.2 + wy * 0.5), -18, side * (r * 0.95 + wy * 0.4));
+        g.quadraticCurveTo(-12, side * (r * 0.6), -12, side * 4);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.strokeStyle = cRim; g.lineWidth = 1.3;
+        g.beginPath(); g.moveTo(2, side * 4); g.lineTo(-14, side * (r * 1.85 + wy)); g.stroke();
+        g.strokeStyle = cDark; g.lineWidth = 1.6;
+      }
+      g.fillStyle = cMain;
+      g.beginPath(); g.moveTo(-8, 0); g.lineTo(-r - 10, flap * 3); g.lineTo(-8, 4); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(2, 0, r * 0.72, r * 0.52, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(6, -6); g.lineTo(14, -12); g.lineTo(10, -2); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(6, 6); g.lineTo(14, 12); g.lineTo(10, 2); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fef08a';
+      g.beginPath(); g.ellipse(9, -4, 3.0, 2.0, 0.25, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(9, 4, 3.0, 2.0, -0.25, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'scorpion') {
+      // ===== REAL GIANT DESERT SCORPION (6 scuttling legs, 2 pincers, curved stinger — 360°!) =====
+      g.strokeStyle = '#713f12'; g.lineWidth = 3;
+      for (const side of [-1, 1]) {
+        for (let k = -1; k <= 1; k++) {
+          const swing = Math.sin(t * 18 + e.seed + k * 1.9 + side) * 4.5;
+          g.beginPath();
+          g.moveTo(k * 7, side * 6);
+          g.lineTo(k * 8 + swing, side * (r * 1.15));
+          g.lineTo(k * 10 + swing * 1.3, side * (r * 1.48));
+          g.stroke();
+        }
+      }
+      g.strokeStyle = cMain; g.lineWidth = 6.5; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-10, 0);
+      g.quadraticCurveTo(-r - 6, Math.sin(t * 7 + e.seed) * 7, -r - 14, Math.sin(t * 9 + e.seed) * 10);
+      g.stroke();
+      g.fillStyle = '#fde047';
+      g.beginPath(); g.arc(-r - 15, Math.sin(t * 9 + e.seed) * 10, 4.5, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = cDark; g.lineWidth = 1.5; g.fillStyle = cMain;
+      for (let i = -1; i <= 1; i++) {
+        g.beginPath(); g.ellipse(i * 6, 0, 10 - Math.abs(i) * 2, 10 - Math.abs(i) * 2, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      const snap = Math.abs(Math.sin(t * 8 + e.seed)) * 0.25;
+      for (const side of [-1, 1]) {
+        g.save();
+        g.translate(10, side * 9); g.rotate(side * (0.25 + snap));
+        g.fillStyle = cRim;
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(10, side * -6, 17, 0); g.quadraticCurveTo(10, side * 6, 0, 0); g.fill(); g.stroke();
+        g.fillStyle = '#0f172a';
+        g.beginPath(); g.arc(10, 0, 2.2, 0, Math.PI * 2); g.fill();
+        g.restore();
+      }
+      g.fillStyle = '#fef08a';
+      g.beginPath(); g.arc(12, -3.5, 2.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(12, 3.5, 2.1, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'imp') {
+      // ===== REAL WINGED FIRE IMP (flapping ember wings, curled horns, flame tail — 360°!) =====
+      const wy = flap * 8;
+      g.fillStyle = '#991b1b';
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(0, side * 4);
+        g.lineTo(-10, side * (r * 1.45 + wy));
+        g.lineTo(-16, side * (r * 0.65 + wy * 0.4));
+        g.closePath(); g.fill(); g.stroke();
+      }
+      g.strokeStyle = '#fb923c'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(-20, flap * 5, -26, -flap * 4); g.stroke();
+      g.fillStyle = '#fde047'; g.beginPath(); g.arc(-26, -flap * 4, 4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = cMain; g.strokeStyle = cDark; g.lineWidth = 1.6;
+      g.beginPath(); g.ellipse(2, 0, r * 0.65, r * 0.56, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#450a0a';
+      g.beginPath(); g.moveTo(6, -7); g.lineTo(15, -14); g.lineTo(11, -3); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(6, 7); g.lineTo(15, 14); g.lineTo(11, 3); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fef08a';
+      g.beginPath(); g.ellipse(9, -4, 3, 2, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(9, 4, 3, 2, 0, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'shadow') {
+      // ===== REAL SPECTRAL WRAITH (billowing tattered cloak + sharp claws — 360°!) =====
+      const wave = Math.sin(t * 10 + e.seed) * 5;
+      g.fillStyle = flash ? '#fff' : '#1e1b4b';
+      g.beginPath();
+      g.moveTo(r * 0.85, 0);
+      g.quadraticCurveTo(2, -r * 0.9, -r * 1.4, -r * 0.55 + wave);
+      g.quadraticCurveTo(-r * 0.8, 0, -r * 1.5, r * 0.55 - wave);
+      g.quadraticCurveTo(2, r * 0.9, r * 0.85, 0);
+      g.closePath(); g.fill();
+      g.strokeStyle = cRim; g.lineWidth = 1.5; g.stroke();
+      g.strokeStyle = cRim; g.lineWidth = 2.4;
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(4, side * 9); g.lineTo(r * 0.95, side * (6 + Math.sin(t * 9) * 2)); g.stroke();
+      }
+      g.fillStyle = '#f0abfc';
+      g.beginPath(); g.ellipse(7, -4, 3.6, 2.0, 0.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(7, 4, 3.6, 2.0, -0.2, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'boar') {
+      // ===== REAL WILD TUSKED BOAR (4 galloping legs, spine bristles, sharp ivory tusks!) =====
+      g.fillStyle = '#451a03';
+      g.fillRect(-13 + step * 5, 6, 5, 13);
+      g.fillRect(-6 - step * 5, 6, 5, 12);
+      g.fillRect(4 - step * 5, 6, 5, 13);
+      g.fillRect(10 + step * 5, 6, 5, 12);
+      g.fillStyle = cMain;
+      g.beginPath(); g.ellipse(0, 0, r * 1.05, r * 0.72, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#451a03';
+      g.beginPath(); g.moveTo(-12, -10); g.lineTo(-4, -18); g.lineTo(4, -13); g.lineTo(10, -18); g.lineTo(14, -8); g.closePath(); g.fill();
+      g.fillStyle = '#b45309';
+      g.beginPath(); g.ellipse(r * 0.95, 2, 7, 6, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#fef3c7';
+      g.beginPath(); g.moveTo(r * 0.85, 5); g.quadraticCurveTo(r + 12, 2, r + 9, -7); g.lineTo(r * 0.95, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fde047';
+      g.beginPath(); g.ellipse(r * 0.55, -5, 3.2, 2.2, -0.2, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'goblin' || e.type === 'bandit' || e.type === 'skeleton') {
+      // ===== REAL HUMANOID WARRIORS (walking legs, armored torso, head, ears/skull, sword/dagger!) =====
+      const isSkel = e.type === 'skeleton', isGob = e.type === 'goblin';
+      g.strokeStyle = isSkel ? '#e2e8f0' : '#1f2937'; g.lineWidth = isSkel ? 3.5 : 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-3, 5); g.lineTo(-5 + step * 7, r * 0.95); g.stroke();
+      g.beginPath(); g.moveTo(3, 5); g.lineTo(5 - step * 7, r * 0.95); g.stroke();
+      if (e.type === 'bandit') {
+        g.strokeStyle = '#dc2626'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(-4, -9); g.quadraticCurveTo(-16, -6 + step * 4, -24, -2 - step * 3); g.stroke();
+      }
+      g.fillStyle = isSkel ? '#cbd5e1' : cMain; g.strokeStyle = cDark; g.lineWidth = 1.6;
+      g.beginPath(); g.roundRect(-8, -8, 16, 17, 5); g.fill(); g.stroke();
+      g.fillStyle = isSkel ? '#f1f5f9' : (isGob ? '#84cc16' : '#f5cba7');
+      g.beginPath(); g.arc(2, -14, 8.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      if (isGob) {
+        g.beginPath(); g.moveTo(-5, -14); g.lineTo(-16, -20); g.lineTo(-6, -10); g.closePath(); g.fill(); g.stroke();
+      } else if (e.type === 'bandit') {
+        g.fillStyle = '#78350f';
+        g.beginPath(); g.arc(1, -15, 9.2, Math.PI, Math.PI * 2.15); g.lineTo(-7, -14); g.closePath(); g.fill(); g.stroke();
+      }
+      g.fillStyle = isSkel ? '#38bdf8' : '#fde047';
+      g.beginPath(); g.arc(6, -15, 2.2, 0, Math.PI * 2); g.fill();
+      g.save();
+      g.translate(8, -2); g.rotate(step * 0.45 - 0.3);
+      g.strokeStyle = '#e2e8f0'; g.lineWidth = 3.2;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(14, -10); g.stroke();
+      g.strokeStyle = cRim; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(1, -1); g.lineTo(14, -10); g.stroke();
+      g.restore();
+      if (isSkel) {
+        g.fillStyle = '#475569'; g.strokeStyle = '#cbd5e1'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(-8, 0, 8, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    } else if (e.type === 'sandmage') {
+      // ===== REAL HOVERING SAND MAGE (tattered hood/robe, floating rune staff) =====
+      g.fillStyle = cMain;
+      g.beginPath();
+      g.moveTo(0, -24);
+      g.lineTo(-14, 15 + step * 2);
+      g.quadraticCurveTo(0, 10, 14, 15 - step * 2);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = cRim;
+      g.beginPath(); g.moveTo(-2, -14); g.lineTo(9, -11); g.lineTo(-2, -8); g.closePath(); g.fill();
+      g.fillStyle = '#fef08a';
+      g.beginPath(); g.arc(4, -12, 2.3, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#78350f'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(13, 14); g.lineTo(15, -20); g.stroke();
+      g.fillStyle = '#fb923c';
+      g.beginPath(); g.arc(15, -22, 5.5 + Math.sin(t * 10) * 1.2, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'golem' || e.type === 'knight' || e.type === 'lava_beast') {
+      // ===== REAL ARMORED BRUTE / DARK KNIGHT / LAVA BEAST (horned pauldrons, stomping legs, core, greatsword!) =====
+      g.fillStyle = cDark;
+      g.fillRect(-12 + step * 4, 8, 9, 14);
+      g.fillRect(3 - step * 4, 8, 9, 14);
+      g.fillStyle = cMain; g.strokeStyle = cRim; g.lineWidth = 1.8;
+      g.beginPath(); g.roundRect(-r * 0.85, -r * 0.72, r * 1.7, r * 1.2, 7); g.fill(); g.stroke();
+      g.fillStyle = cDark; g.beginPath(); g.arc(2, -r * 0.82, 9.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-5, -r * 0.95); g.lineTo(-14, -r * 1.48); g.lineTo(-1, -r * 1.0); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(8, -r * 0.95); g.lineTo(17, -r * 1.48); g.lineTo(5, -r * 1.0); g.closePath(); g.fill();
+      g.fillStyle = cRim;
+      g.beginPath(); g.moveTo(3, -8); g.lineTo(10, -1); g.lineTo(3, 6); g.lineTo(-4, -1); g.closePath(); g.fill();
+      g.save();
+      g.translate(r * 0.72, -4); g.rotate(step * 0.35 + 0.15);
+      g.fillStyle = cRim;
+      g.beginPath(); g.moveTo(0, -3); g.lineTo(22, -6); g.lineTo(26, 0); g.lineTo(22, 6); g.lineTo(0, 3); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+      g.fillStyle = '#fef08a';
+      g.beginPath(); g.ellipse(6, -r * 0.84, 3.2, 2.0, 0, 0, Math.PI * 2); g.fill();
+    } else {
+      // ===== REAL CRYSTAL MONSTER SLIME (organic tendrils + crystal spikes + sharp eyes!) =====
+      const wob = Math.sin(t * 11 + e.seed) * 3;
+      g.fillStyle = cMain; g.strokeStyle = cRim; g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(-r * 1.15, 7);
+      g.bezierCurveTo(-r * 1.1, -r * 0.9 + wob, r * 0.2, -r * 1.15 - wob, r * 1.15, 4);
+      g.quadraticCurveTo(r * 0.5, 13, 0, 8);
+      g.quadraticCurveTo(-r * 0.6, 13, -r * 1.15, 7);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fde047';
+      g.beginPath(); g.moveTo(-6, -r * 0.6); g.lineTo(-10, -r * 1.35); g.lineTo(0, -r * 0.65); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(2, -r * 0.7); g.lineTo(8, -r * 1.45); g.lineTo(10, -r * 0.55); g.closePath(); g.fill();
+      g.fillStyle = '#fef08a';
+      g.beginPath(); g.ellipse(5, -4, 3.6, 2.5, -0.25, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(13, -2, 3.0, 2.2, 0.2, 0, Math.PI * 2); g.fill();
+    }
     g.restore();
 
     // Damage HP bar (stays upright above monster)
@@ -1899,6 +2086,7 @@
 
     const target = findNearestEnemy(w.type === 'ranged' ? w.range + 90 : w.range + 130);
     if (target && !input.mouseAim) p.aim = Math.atan2(target.y - p.y, target.x - p.x);
+    p.heading = p.aim;
     p.face = Math.cos(p.aim) >= 0 ? 1 : -1;
     p.lungeX = Math.cos(p.aim) * (w.type === 'melee' ? 14 : -4);
     p.lungeY = Math.sin(p.aim) * (w.type === 'melee' ? 14 : -4);
@@ -1975,14 +2163,16 @@
     p.kickDur = 0.34;
     p.kickTimer = 0.34;
     p.kickCd = 1.05;
+    p.heading = p.aim;
     p.lungeX = Math.cos(p.aim) * 24;
-    p.lungeY = Math.sin(p.aim) * 14;
+    p.lungeY = Math.sin(p.aim) * 24;
     AudioFX.play('kick');
-    spawnShockRing(p.x + p.face * 34, p.y - 12, 86, '#fde047', 0.28);
-    burst(p.x + p.face * 38, p.y - 14, '#ffe6a3', 12, 190);
+    const kx = p.x + Math.cos(p.aim) * 34, ky = p.y - 12 + Math.sin(p.aim) * 28;
+    spawnShockRing(kx, ky, 86, '#fde047', 0.28);
+    burst(kx + Math.cos(p.aim) * 6, ky + Math.sin(p.aim) * 6, '#ffe6a3', 12, 190);
     let hits = 0;
     for (const e of state.enemies) {
-      const d = dist(p.x + p.face * 28, p.y, e.x, e.y);
+      const d = dist(p.x + Math.cos(p.aim) * 28, p.y + Math.sin(p.aim) * 28, e.x, e.y);
       if (d <= 110 + e.radius) {
         damageEnemy(e, Math.round(st.atk * 1.15), true, p.aim, 440);
         hits++;
@@ -2024,6 +2214,8 @@
     if (input.keys['KeyA'] || input.keys['ArrowLeft']) dx -= 1;
     if (input.keys['KeyD'] || input.keys['ArrowRight']) dx += 1;
     const ang = Math.hypot(dx, dy) > 0.1 ? Math.atan2(dy, dx) : p.aim;
+    p.aim = ang; p.heading = ang;
+    p.face = Math.cos(ang) >= 0 ? 1 : -1;
     p.dashVx = Math.cos(ang) * (hero.acrobat ? 650 : 550);
     p.dashVy = Math.sin(ang) * (hero.acrobat ? 650 : 550);
     p.dashTimer = hero.acrobat ? 0.25 : 0.21;
@@ -2185,7 +2377,7 @@
 
     if (p.dashTimer > 0) {
       p.dashTimer -= dt; p.x += p.dashVx * dt; p.y += p.dashVy * dt;
-      p.flipAngle = hero.acrobat ? (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
+      p.flipAngle = (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1);
       if (Math.random() < 0.85) state.afterimages.push({ x: p.x, y: p.y, life: 0.22, color: hero.accentTint, face: p.face });
     } else {
       p.flipAngle = 0;
@@ -2239,12 +2431,14 @@
       }
       if (input.mouseAim) {
         p.aim = Math.atan2(input.mouseY + state.cam.y - p.y, input.mouseX + state.cam.x - p.x);
+        p.heading = typeof p.heading === 'number' ? lerpAngle(p.heading, p.aim, Math.min(1, dt * 16)) : p.aim;
         if (Math.abs(Math.cos(p.aim)) > 0.22) {
           const newFace = Math.cos(p.aim) >= 0 ? 1 : -1;
           if (newFace !== p.face) { p.face = newFace; p.turnPop = 0.86; }
         }
       }
       p.turnPop += (1 - p.turnPop) * Math.min(1, dt * 18);
+      p.displayYaw = typeof p.displayYaw === 'number' ? (p.displayYaw + (p.face - p.displayYaw) * Math.min(1, dt * 18)) : p.face;
       p.scaleX = p.face * p.turnPop;
       // Natural velocity-driven forward tilt (zero awkward sideways tilt when moving up/down)
       const attackLean = p.swingTimer > 0 ? p.face * 0.14 * (p.swingTimer / p.swingDur) : 0;
@@ -2309,8 +2503,10 @@
       e.vx *= Math.pow(0.06, dt); e.vy *= Math.pow(0.06, dt);
       const dP = dist(e.x, e.y, p.x, p.y), ang = Math.atan2(p.y - e.y, p.x - e.x);
       e.heading = typeof e.heading === 'number'
-        ? lerpAngle(e.heading, e.chargeTimer > 0 ? e.chargeAngle : ang, Math.min(1, dt * (e.isBoss ? 8 : 11)))
+        ? lerpAngle(e.heading, e.chargeTimer > 0 ? e.chargeAngle : ang, Math.min(1, dt * (e.isBoss ? 9 : 13)))
         : ang;
+      const eTargetFace = Math.cos(e.heading) >= 0 ? 1 : -1;
+      e.displayYaw = typeof e.displayYaw === 'number' ? (e.displayYaw + (eTargetFace - e.displayYaw) * Math.min(1, dt * 14)) : eTargetFace;
 
       if (state.mode === 'openworld' && dist(e.x, e.y, 1400, 1000) < 280 && !e.isBoss) {
         const away = Math.atan2(e.y - 1000, e.x - 1400);
@@ -3123,7 +3319,7 @@
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=20').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=21').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

@@ -218,21 +218,28 @@
       bodyPitch -= 0.06;
     }
 
-    const sx = sxDyn * (p.turnPop || 1);
-    const sy = syDyn;
-
-    // ===== Unified 360° Heading Algorithm (body + neck + head move as ONE!) =====
+    // ===== TRUE Unified 360° Heading Algorithm (body + neck + head move as ONE!) =====
     const heading = typeof p.heading === 'number'
       ? p.heading
       : (p.moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || face) : (face < 0 ? Math.PI : 0));
     const hSin = Math.sin(heading);
     const hCos = Math.cos(heading);
-    // Gentle 360° banking tilt aligned to diagonal/vertical velocity (head stays locked to spine!)
-    const bank360 = isRunning ? (hSin * hCos * 0.08 * spd) : 0;
-    const vertDepth = isRunning ? (1 - Math.abs(hSin) * 0.045 * spd) : 1;
-    const tilt = bodyPitch + bank360;
+    // Smooth 3D yaw flip magnitude (never disappears to 0px sliver!)
+    const rawYaw = typeof p.displayYaw === 'number' ? p.displayYaw : face;
+    const yawMag = Math.max(0.32, Math.abs(rawYaw));
+    // Unmistakable 360° directional pitch & perspective foreshortening across ALL 360°!
+    const vertFactor = Math.abs(hSin);
+    const dirPitch360 = isRunning
+      ? (hSin * Math.abs(hCos) * 0.36 * spd + hSin * (1 - Math.abs(hCos)) * 0.22 * spd)
+      : (hSin * 0.14);
+    const depthX360 = isRunning ? (1 - vertFactor * 0.18 * spd) : 1;
+    const depthY360 = isRunning ? (1 + hSin * 0.06 * spd) : 1;
 
-    // 1. Dynamic Ground Contact Shadow + subtle 360° directional arc
+    const sx = sxDyn * yawMag * depthX360 * (p.turnPop || 1);
+    const sy = syDyn;
+    const tilt = bodyPitch + dirPitch360;
+
+    // 1. Dynamic Ground Contact Shadow + Full 360° Compass Ring & Trailing Wind Wedge
     const totalAir = Math.max(0, liftY - bobY);
     const airScale = Math.max(0.45, 1 - totalAir / 62);
     g.save();
@@ -240,25 +247,27 @@
     g.beginPath();
     g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
     g.fill();
-    // Subtle glowing 360° directional indicator arrow showing exact heading
-    g.translate(0, groundY);
-    g.scale(1, 0.42);
-    g.rotate(heading);
-    g.globalCompositeOperation = 'lighter';
-    g.strokeStyle = glowCol;
-    g.globalAlpha = isRunning ? 0.58 : 0.28;
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(0, 0, 38, -0.62, 0.62);
-    g.stroke();
-    g.fillStyle = pal.wEdge || '#fff7d6';
-    g.beginPath();
-    g.moveTo(46, 0);
-    g.lineTo(36, -6);
-    g.lineTo(36, 6);
-    g.closePath();
-    g.fill();
+    drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', isRunning, 40);
     g.restore();
+
+    // 1B. Trailing 360° Speed Stream directly opposite travel angle when running
+    if (isRunning && spd > 0.25) {
+      g.save();
+      g.translate(0, groundY - drawH * 0.38);
+      g.rotate(heading);
+      g.globalCompositeOperation = 'lighter';
+      const wg = g.createLinearGradient(-16, 0, -76 * spd, 0);
+      wg.addColorStop(0, glowCol + '70');
+      wg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = wg;
+      g.beginPath();
+      g.moveTo(-10, -24);
+      g.lineTo(-78 * spd, -4);
+      g.lineTo(-10, 24);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
 
     // 2. Samurai Rune Circle + Feathered Vertical Aura during Heavy Raise Hold
     if (isRaiseHold) {
@@ -314,7 +323,7 @@
       g.rotate((p.flipAngle || 0) + spin360);
       g.translate(0, drawH * 0.45);
     }
-    g.scale(face * sx, sy * vertDepth);
+    g.scale(face * sx, sy * depthY360);
     if (tilt) {
       const pivotY = bowAmt > 0.01 ? -drawH * 0.25 : -drawH * 0.30;
       g.translate(0, pivotY);
@@ -657,15 +666,23 @@
         bodyPitch -= 0.11;
       }
 
-      const vertDepth = moving ? (1 - Math.abs(hSin) * 0.05 * spd) : 1;
-      const sx = sxDyn * (p.turnPop || 1);
-      const sy = syDyn * vertDepth;
+      const rawYaw = typeof p.displayYaw === 'number' ? p.displayYaw : face;
+      const yawMag = Math.max(0.32, Math.abs(rawYaw));
+      const vertFactor = Math.abs(hSin);
+      const dirPitch360 = moving
+        ? (hSin * Math.abs(hCos) * 0.36 * spd + hSin * (1 - Math.abs(hCos)) * 0.22 * spd)
+        : (hSin * 0.14);
+      const depthX360 = moving ? (1 - vertFactor * 0.18 * spd) : 1;
+      const depthY360 = moving ? (1 + hSin * 0.06 * spd) : 1;
+      bodyPitch += dirPitch360;
+      const sx = sxDyn * yawMag * depthX360 * (p.turnPop || 1);
+      const sy = syDyn * depthY360;
       const drawH = targetH * 1.12;
       const drawW = (portrait && portrait.naturalWidth > 0)
         ? drawH * (portrait.naturalWidth / portrait.naturalHeight)
         : drawH * 0.72;
 
-      // 1) Dynamic Ground Contact Shadow + 360° Directional Heading Arrow
+      // 1) Dynamic Ground Contact Shadow + Full 360° Compass Ring
       const totalAir = Math.max(0, liftY - bobY);
       const airScale = Math.max(0.45, 1 - totalAir / 62);
       g.save();
@@ -673,17 +690,27 @@
       g.beginPath();
       g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
       g.fill();
-      g.translate(0, groundY);
-      g.scale(1, 0.42);
-      g.rotate(heading);
-      g.globalCompositeOperation = 'lighter';
-      g.strokeStyle = glowCol;
-      g.globalAlpha = moving ? 0.62 : 0.30;
-      g.lineWidth = 3;
-      g.beginPath(); g.arc(0, 0, 38, -0.62, 0.62); g.stroke();
-      g.fillStyle = pal.wEdge || '#fff7d6';
-      g.beginPath(); g.moveTo(46, 0); g.lineTo(36, -6); g.lineTo(36, 6); g.closePath(); g.fill();
+      drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', moving, 40);
       g.restore();
+
+      // 1B) Trailing 360° Speed Stream opposite travel angle
+      if (moving && spd > 0.25) {
+        g.save();
+        g.translate(0, groundY - drawH * 0.38);
+        g.rotate(heading);
+        g.globalCompositeOperation = 'lighter';
+        const wg = g.createLinearGradient(-16, 0, -76 * spd, 0);
+        wg.addColorStop(0, glowCol + '70');
+        wg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = wg;
+        g.beginPath();
+        g.moveTo(-10, -24);
+        g.lineTo(-78 * spd, -4);
+        g.lineTo(-10, 24);
+        g.closePath();
+        g.fill();
+        g.restore();
+      }
 
       // 2) Samurai Rune Circle + Elemental Pillar during Heavy Raise Hold
       if (isRaiseHold) {
@@ -801,4 +828,36 @@
 
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clampAngle(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  // Crisp 360° directional compass ring beneath hero (cardinal ticks + active arc + glowing pointer)
+  function drawCompass360(g, groundY, heading, glowCol, edgeCol, active, r) {
+    g.save();
+    g.translate(0, groundY);
+    g.scale(1, 0.42);
+    g.globalCompositeOperation = 'lighter';
+    // Subtle full 360° base ring
+    g.strokeStyle = glowCol;
+    g.globalAlpha = active ? 0.34 : 0.16;
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+    // 4 cardinal ticks (N / E / S / W)
+    g.globalAlpha = active ? 0.46 : 0.22;
+    for (let i = 0; i < 4; i++) {
+      const ca = i * Math.PI * 0.5;
+      g.beginPath();
+      g.moveTo(Math.cos(ca) * (r - 4), Math.sin(ca) * (r - 4));
+      g.lineTo(Math.cos(ca) * (r + 3), Math.sin(ca) * (r + 3));
+      g.stroke();
+    }
+    // Bright directional heading arc & sharp needle pointer
+    g.rotate(heading);
+    g.strokeStyle = glowCol;
+    g.globalAlpha = active ? 0.85 : 0.45;
+    g.lineWidth = 3.5;
+    g.beginPath(); g.arc(0, 0, r, -0.7, 0.7); g.stroke();
+    g.fillStyle = edgeCol || '#fff7d6';
+    g.globalAlpha = active ? 0.96 : 0.65;
+    g.beginPath(); g.moveTo(r + 12, 0); g.lineTo(r - 2, -8); g.lineTo(r + 2, 0); g.lineTo(r - 2, 8); g.closePath(); g.fill();
+    g.restore();
+  }
 })();
