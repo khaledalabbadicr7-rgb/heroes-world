@@ -135,9 +135,11 @@
     let isRaiseHold = false;
     const crouching = !!p.crouching && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0);
     const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
-    const isRunning = stateKey === 'run' && p.moving && (p.speedRatio || 0) > 0.08;
-    const spd = isRunning ? Math.min(1, Math.max(0.25, p.speedRatio || 0.85)) : 0;
-    const cyc = p.runCycle || 0;
+    const actualSpeed = Math.hypot(p.vx || 0, p.vy || 0);
+    const walkCyc = typeof p.walkCycle === 'number' ? p.walkCycle : (p.runCycle || 0);
+    const isRunning = stateKey === 'run' && (actualSpeed > 5 || (p.moving && (p.speedRatio || 0) > 0.08));
+    const spd = isRunning ? Math.min(1, Math.max(0.25, p.speedRatio || (actualSpeed / 220))) : 0;
+    const cyc = walkCyc;
 
     if (stateKey === 'idle_from_attack') {
       frameIdx = sheet.idleFrame != null ? sheet.idleFrame : (total - 1);
@@ -154,7 +156,7 @@
       if (p.isHeavySlam) frameIdx = Math.min(total - 1, 1 + Math.floor(s * (total - 1)));
       else frameIdx = Math.min(total - 1, Math.floor(s * total));
     } else if (isRunning) {
-      frameIdx = Math.floor(cyc * 1.15) % total;
+      frameIdx = Math.floor(Math.abs(walkCyc) * 0.85) % total;
       if (frameIdx < 0) frameIdx += total;
     } else {
       frameIdx = sheet.idleFrame != null ? sheet.idleFrame : 0;
@@ -180,11 +182,11 @@
     let syDyn = 1;
 
     if (isRunning) {
-      const stride = Math.sin(cyc * 2.3 - 0.6);
-      bobY = stride * 2.4 * spd;          // gentle organic ground bounce
-      bodyPitch = 0.032 * spd;            // steady natural forward sprint lean
-      sxDyn = 1 - stride * 0.014 * spd;
-      syDyn = 1 + stride * 0.016 * spd;
+      const bounce = Math.abs(Math.sin(walkCyc));
+      bobY = -bounce * (4.2 * spd);
+      bodyPitch = 0.035 * spd;
+      sxDyn = 1 + bounce * 0.014 * spd;
+      syDyn = 1 - bounce * 0.016 * spd;
     } else if (isRaiseHold) {
       const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
       bobY = -2.0 * ch + Math.sin(t * 14) * 0.8;
@@ -792,9 +794,23 @@
         drawFlowingScarf(g, -face * 6, groundY - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 44);
       }
 
-      // 4) Unified Upright Genshin Impact Anime Illustration (ZERO detached head, ZERO upside-down roll!)
+      // 4) Real Articulated Genshin Hero Illustration:
+      //    Separated Left Leg & Right Leg swinging via ctx.save()/translate()/rotate(±Math.sin(walkCycle)*0.4)
+      //    + Torso & Head bouncing via Math.abs(Math.sin(walkCycle)) (ZERO detached head!)
+      const pActualSpd = Math.hypot(p.vx || 0, p.vy || 0);
+      const pWalk = typeof p.walkCycle === 'number' ? p.walkCycle : (p.runCycle || 0);
+      const legSwing = (pActualSpd > 5 || moving) ? Math.sin(pWalk) * 0.4 : 0;
+      const walkBounce = (pActualSpd > 5 || moving) ? -Math.abs(Math.sin(pWalk)) * (5.5 * Math.min(1.2, Math.max(0.35, spd || pActualSpd / 200))) : 0;
+
+      // Exact hip split & leg x-regions per hero (keeps weapons intact with upper torso!)
+      const legSpec = (heroId === 'noyan')
+        ? { hipFrac: 0.58, leftX0: 0.30, splitX: 0.52, rightX1: 0.88, keepLeftX: 0.30 }
+        : (heroId === 'sezen')
+          ? { hipFrac: 0.56, leftX0: 0.28, splitX: 0.56, rightX1: 0.86, keepLeftX: 0 }
+          : { hipFrac: 0.62, leftX0: 0.14, splitX: 0.48, rightX1: 0.86, keepLeftX: 0 };
+
       g.save();
-      g.translate(lungeX, groundY - liftY + 6 + bobY);
+      g.translate(lungeX, groundY - liftY + 6 + bobY + walkBounce);
       if (p.flipAngle) {
         g.translate(0, -drawH * 0.45);
         g.rotate(p.flipAngle);
@@ -809,8 +825,54 @@
       }
       if (isRaiseHold) g.translate(Math.sin(t * 36) * 0.9, 0);
       g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : ((styleObj && styleObj.filter) || 'none');
+
       if (portrait && portrait.complete && portrait.naturalWidth > 0) {
-        g.drawImage(portrait, -drawW / 2, -drawH, drawW, drawH);
+        const sw = portrait.naturalWidth;
+        const sh = portrait.naturalHeight;
+        const hipSy = sh * legSpec.hipFrac;
+        const hipDy = -drawH * (1 - legSpec.hipFrac);
+        const legH = drawH * (1 - legSpec.hipFrac);
+        const legSh = sh * (1 - legSpec.hipFrac);
+        const lx0 = sw * legSpec.leftX0;
+        const sxMid = sw * legSpec.splitX;
+        const rx1 = sw * legSpec.rightX1;
+
+        if (Math.abs(legSwing) > 0.015) {
+          // LEFT LEG — ctx.save() / translate(hip) / rotate(-Math.sin(walkCycle) * 0.4)
+          const lW = (sxMid - lx0) * (drawW / sw);
+          const lPivotX = -drawW / 2 + ((lx0 + sxMid) * 0.5 / sw) * drawW;
+          g.save();
+          g.translate(lPivotX, hipDy);
+          g.rotate(-legSwing);
+          g.drawImage(portrait, lx0, hipSy - 4, sxMid - lx0, legSh + 4, -lW / 2, -3, lW, legH + 3);
+          g.restore();
+
+          // RIGHT LEG — ctx.save() / translate(hip) / rotate(+Math.sin(walkCycle) * 0.4)
+          const rW = (rx1 - sxMid) * (drawW / sw);
+          const rPivotX = -drawW / 2 + ((sxMid + rx1) * 0.5 / sw) * drawW;
+          g.save();
+          g.translate(rPivotX, hipDy);
+          g.rotate(legSwing);
+          g.drawImage(portrait, sxMid, hipSy - 4, rx1 - sxMid, legSh + 4, -rW / 2, -3, rW, legH + 3);
+          g.restore();
+
+          // Keep Noyan's spear shaft connected seamlessly to upper body/hand
+          if (legSpec.keepLeftX > 0) {
+            const kw = sw * legSpec.keepLeftX;
+            g.drawImage(portrait, 0, hipSy - 2, kw, legSh + 2, -drawW / 2, hipDy - 2, (kw / sw) * drawW, legH + 2);
+          }
+
+          // UPPER TORSO + ARMS + HEAD (opposite subtle counter-sway synced to walkCycle!)
+          const armCounter = -legSwing * 0.14;
+          g.save();
+          g.translate(0, hipDy);
+          g.rotate(armCounter);
+          g.drawImage(portrait, 0, 0, sw, hipSy + 4, -drawW / 2, -drawH * legSpec.hipFrac, drawW, drawH * legSpec.hipFrac + 4);
+          g.restore();
+        } else {
+          // Idle: draw crisp full un-split Genshin portrait
+          g.drawImage(portrait, -drawW / 2, -drawH, drawW, drawH);
+        }
       }
       g.filter = 'none';
       g.restore();

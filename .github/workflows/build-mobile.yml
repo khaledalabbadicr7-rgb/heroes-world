@@ -51,22 +51,17 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v9.4.0
+      - name: Publish APK to GitHub Release v9.5.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v9.4.0
-          name: "أرض الأبطال v9.4.0 — فيزياء تسارع واحتكاك، Squash & Stretch، Hitstop، وذكاء أعداء 6 حالات!"
+          tag_name: v9.5.0
+          name: "أرض الأبطال v9.5.0 — تدوير الأرجل والأذرع بـ walkCycle للأبطال والأعداء مع عصا التحكم"
           body: |
-            إصدار **v9.4.0** من لعبة **أرض الأبطال (Land of Heroes)**!
-            - **كائن `CONFIG` منظم في أعلى الملف** لتعديل السرعة والتسارع والاحتكاك وقوة الارتداد وHitstop وإحساس الكاميرا بسهولة.
-            - **تسارع واحتكاك حقيقيان (Acceleration & Friction)** مع **Delta Time مسقوف عند `0.05s`** لكل من البطل والوحوش الصغيرة والزعماء (لا تحريك خطي ثابت بعد الآن!).
-            - **تحريك إجرائي ديناميكي + Squash & Stretch + تنفس وعباءة/وشاح** مرتبط بالسرعة الفعلية عبر `Math.sin` (دون فصل الرأس).
-            - **إيقاع قتال ثقيل (Game Feel):**
-              - **Dash** بانطلاق متباطئ تدريجياً + أثر خيال شفاف (Ghost Trail) + غبار أقدام.
-              - **Hitstop** (`55–65ms`) عند الإصابة مع ارتداد قوي للعدو (Knockback)، وميض أبيض، واهتزاز كاميرا سلس (`Lerp`).
-            - **ذكاء أعداء طبيعي بـ 6 حالات:** `patrol` ← `chase` ← `strafe` ← `windup` (توقف وتوهج تحذيري واضح) ← `attack` ← `recover`.
-            - **أندرويد:** احذف النسخة القديمة أولاً إن ظهر «التطبيق غير مثبت»، ثم حمّل وثبّت `app-debug.apk`.
-            - **اللعب الفوري بدون تثبيت (PWA):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=940
+            إصدار **v9.5.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - حساب السرعة الفعلية `speed = Math.hypot(vx, vy)` وتحديث `walkCycle += speed * dt * 0.08` عندما `speed > 5` والعودة تدريجياً للصفر عند التوقف للأبطال والأعداء.
+            - فصل الساق اليمنى واليسرى وتدويرهما بـ `save()/translate()/rotate(±Math.sin(walkCycle) * 0.4)` وعكس الذراعين ورفع الجذع والرأس بـ `Math.abs(Math.sin(walkCycle))`.
+            - تقوية عصا التحكم (Joystick) على الجوال وتحديث `vx/vy` فقط.
+            - **اللعب الفوري:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=950
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:
