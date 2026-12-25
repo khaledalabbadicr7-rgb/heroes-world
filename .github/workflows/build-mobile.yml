@@ -42,27 +42,55 @@ jobs:
         run: |
           npm ci
           npx cap sync android
-      - name: Build Debug APK
+      - name: Decode Release Keystore (if configured in Secrets)
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "${{ github.workspace }}/android/app/release.keystore"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release keystore loaded — building SIGNED AAB for Google Play!"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No ANDROID_KEYSTORE_BASE64 secret yet — building UNSIGNED verification AAB."
+          fi
+      - name: Build Debug APK & Release AAB (API 36)
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.signed == 'true' && format('{0}/android/app/release.keystore', github.workspace) || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v12.4.1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heroes-world-android-play-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+      - name: Clean up temporary keystore file
+        if: always()
+        run: rm -f "${{ github.workspace }}/android/app/release.keystore"
+      - name: Publish APK & AAB to GitHub Release v12.4.2
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.4.1
-          name: "أرض الأبطال v12.4.1 — أحجار وجدران حقيقية صلبة + مطر نجوم حقيقي للوليتا!"
+          tag_name: v12.4.2
+          name: "أرض الأبطال v12.4.2 — جاهزة للنشر على Google Play (API 36 + AAB + سياسة الخصوصية + مواد المتجر)!"
           body: |
-            إصدار **v12.4.1** من لعبة **أرض الأبطال (Land of Heroes)**!
-            - **تصادم حقيقي مع كل حجر وجدار وعمود مرسوم** في جميع مناطق العالم المفتوح (السهول، الصحراء الذهبية، الآثار، البركان) وجميع المراحل الـ `5` — مع غبار وشظايا حجرية وصوت ارتطام عند الملامسة أو الضرب بالسيف/السهام، مع إبقاء الفتحات والأقواس والدرج مفتوحة للمشي!
-            - **مطر النجوم الحقيقي للوليتا (`🌌 مطر النجوم`):** سماء ليلية مرصعة بالنجوم، **18 نجماً حقيقياً ساطعاً خماسية/رباعية** (منها نجمان عملاقان) تهطل من السماء وتتبع الأعداء مع ذيل مذنب مضيء ودوائر استهداف نجمية وشرارات نجمية متناثرة عند السقوط!
-            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1241
-            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1241
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+            إصدار **v12.4.2** من لعبة **أرض الأبطال (Land of Heroes)** — تجهيز متكامل للنشر على متجر **Google Play**!
+            - **ترقية مشروع Android إلى Android 16 (API 36)** مع `AGP 8.9.1` وإضافة بناء **Android App Bundle (`app-release.aab`)** التلقائي (موقّع تلقائياً بمجرد إضافة `GitHub Secrets`).
+            - **نشر صفحة سياسة الخصوصية الرسمية (عربي + إنجليزي):** https://khaledalabbadicr7-rgb.github.io/heroes-world/privacy.html
+            - **تجهيز مواد متجر Google Play داخل مجلد `store-assets/`:** أيقونة `512×512`، بانر `1024×500`، ولقطات شاشة عالية الدقة.
+            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1242
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1242
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
 
   ios:
     name: Verify iOS Xcode Build (macOS)
