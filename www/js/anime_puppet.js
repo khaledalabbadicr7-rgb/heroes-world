@@ -218,54 +218,63 @@
       bodyPitch -= 0.06;
     }
 
-    // ===== TRUE Unified 360° Heading Algorithm (body + neck + head move as ONE!) =====
+    // ===== Graceful Genshin Impact Upright Posture + Smooth 360° Heading =====
     const heading = typeof p.heading === 'number'
       ? p.heading
       : (p.moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || face) : (face < 0 ? Math.PI : 0));
     const hSin = Math.sin(heading);
     const hCos = Math.cos(heading);
-    // Smooth 3D yaw flip magnitude (never disappears to 0px sliver!)
+    const isSprinting = !!p.isSprinting && isRunning;
+    const isDashing = p.dashTimer > 0;
     const rawYaw = typeof p.displayYaw === 'number' ? p.displayYaw : face;
     const yawMag = Math.max(0.32, Math.abs(rawYaw));
-    // Unmistakable 360° directional pitch & perspective foreshortening across ALL 360°!
-    const vertFactor = Math.abs(hSin);
-    const dirPitch360 = isRunning
-      ? (hSin * Math.abs(hCos) * 0.36 * spd + hSin * (1 - Math.abs(hCos)) * 0.22 * spd)
-      : (hSin * 0.14);
-    const depthX360 = isRunning ? (1 - vertFactor * 0.18 * spd) : 1;
-    const depthY360 = isRunning ? (1 + hSin * 0.06 * spd) : 1;
+    // Keep hero gracefully upright (forward athletic lean ONLY — never falls over sideways!)
+    const sprintBoost = isDashing ? 0.16 : (isSprinting ? 0.085 : 0);
+    const diagLean = isRunning ? (hSin * Math.abs(hCos) * 0.06 * spd) : 0;
+    const depthX360 = isRunning ? (1 - Math.abs(hSin) * 0.08 * spd) : 1;
+    const depthY360 = isRunning ? (1 + hSin * 0.025 * spd) : 1;
 
-    const sx = sxDyn * yawMag * depthX360 * (p.turnPop || 1);
-    const sy = syDyn;
-    const tilt = bodyPitch + dirPitch360;
+    // Horizontal 360° waist-swirl on Combo 3 (keeps head upright, eyes level — true Genshin swirl!)
+    const swirlX = (p.swingTimer > 0 && p.lastCombo === 3)
+      ? Math.cos((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2)
+      : 1;
+    const safeSwirl = Math.abs(swirlX) < 0.28 ? (swirlX < 0 ? -0.28 : 0.28) : swirlX;
 
-    // 1. Dynamic Ground Contact Shadow + Full 360° Compass Ring & Trailing Wind Wedge
+    const dashStretchX = isDashing ? 1.14 : (isSprinting ? 1.05 : 1);
+    const dashStretchY = isDashing ? 0.90 : 1;
+    const sx = sxDyn * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
+    const sy = syDyn * dashStretchY;
+    const tilt = bodyPitch + sprintBoost + diagLean;
+
+    // 1. Dynamic Ground Contact Shadow + Sleek Minimalist Genshin Directional Ring
     const totalAir = Math.max(0, liftY - bobY);
     const airScale = Math.max(0.45, 1 - totalAir / 62);
     g.save();
-    g.fillStyle = 'rgba(0,0,0,0.44)';
+    g.fillStyle = 'rgba(0,0,0,0.42)';
     g.beginPath();
     g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
     g.fill();
-    drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', isRunning, 40);
+    drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', isRunning || isDashing, 38);
     g.restore();
 
-    // 1B. Trailing 360° Speed Stream directly opposite travel angle when running
-    if (isRunning && spd > 0.25) {
+    // 1B. Curving Elemental Wind Ribbons during Fast Sprint / Dash (Genshin sprint feel!)
+    if ((isRunning && (isSprinting || spd > 0.72)) || isDashing) {
       g.save();
-      g.translate(0, groundY - drawH * 0.38);
+      g.translate(0, groundY - drawH * 0.42);
       g.rotate(heading);
       g.globalCompositeOperation = 'lighter';
-      const wg = g.createLinearGradient(-16, 0, -76 * spd, 0);
-      wg.addColorStop(0, glowCol + '70');
-      wg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = wg;
-      g.beginPath();
-      g.moveTo(-10, -24);
-      g.lineTo(-78 * spd, -4);
-      g.lineTo(-10, 24);
-      g.closePath();
-      g.fill();
+      const wLen = isDashing ? 92 : (isSprinting ? 74 : 50);
+      for (let i = -1; i <= 1; i++) {
+        const yOff = i * 16 + Math.sin(t * 16 + i * 2) * 3;
+        g.strokeStyle = i === 0 ? (pal.wEdge || '#fff') : glowCol;
+        g.globalAlpha = isDashing ? 0.65 : (isSprinting ? 0.45 : 0.25);
+        g.lineWidth = i === 0 ? 3.0 : 2.0;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(-6, yOff);
+        g.quadraticCurveTo(-wLen * 0.5, yOff + Math.sin(t * 14 + i) * 6, -wLen, yOff * 0.5);
+        g.stroke();
+      }
       g.restore();
     }
 
@@ -312,15 +321,12 @@
       g.restore();
     }
 
-    // 4. Render Crisp, Unified Hand-Drawn Anime Sprite (Head + Body ALWAYS locked together!)
-    const spin360 = (p.swingTimer > 0 && p.lastCombo === 3)
-      ? ((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2 * face)
-      : 0;
+    // 4. Render Crisp, Upright Hand-Drawn Anime Sprite (Head + Body 100% locked!)
     g.save();
     g.translate(0, groundY - liftY + 8 + bobY);
-    if (p.flipAngle || spin360) {
+    if (p.flipAngle) {
       g.translate(0, -drawH * 0.45);
-      g.rotate((p.flipAngle || 0) + spin360);
+      g.rotate(p.flipAngle);
       g.translate(0, drawH * 0.45);
     }
     g.scale(face * sx, sy * depthY360);
@@ -666,49 +672,57 @@
         bodyPitch -= 0.11;
       }
 
+      const isSprinting = !!p.isSprinting && moving;
+      const isDashing = p.dashTimer > 0;
       const rawYaw = typeof p.displayYaw === 'number' ? p.displayYaw : face;
       const yawMag = Math.max(0.32, Math.abs(rawYaw));
-      const vertFactor = Math.abs(hSin);
-      const dirPitch360 = moving
-        ? (hSin * Math.abs(hCos) * 0.36 * spd + hSin * (1 - Math.abs(hCos)) * 0.22 * spd)
-        : (hSin * 0.14);
-      const depthX360 = moving ? (1 - vertFactor * 0.18 * spd) : 1;
-      const depthY360 = moving ? (1 + hSin * 0.06 * spd) : 1;
-      bodyPitch += dirPitch360;
-      const sx = sxDyn * yawMag * depthX360 * (p.turnPop || 1);
-      const sy = syDyn * depthY360;
+      const sprintBoost = isDashing ? 0.16 : (isSprinting ? 0.085 : 0);
+      const diagLean = moving ? (hSin * Math.abs(hCos) * 0.06 * spd) : 0;
+      const depthX360 = moving ? (1 - Math.abs(hSin) * 0.08 * spd) : 1;
+      const depthY360 = moving ? (1 + hSin * 0.025 * spd) : 1;
+      const swirlX = (p.swingTimer > 0 && p.lastCombo === 3)
+        ? Math.cos((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2)
+        : 1;
+      const safeSwirl = Math.abs(swirlX) < 0.28 ? (swirlX < 0 ? -0.28 : 0.28) : swirlX;
+      bodyPitch += sprintBoost + diagLean;
+      const dashStretchX = isDashing ? 1.14 : (isSprinting ? 1.05 : 1);
+      const dashStretchY = isDashing ? 0.90 : 1;
+      const sx = sxDyn * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
+      const sy = syDyn * depthY360 * dashStretchY;
       const drawH = targetH * 1.12;
       const drawW = (portrait && portrait.naturalWidth > 0)
         ? drawH * (portrait.naturalWidth / portrait.naturalHeight)
         : drawH * 0.72;
 
-      // 1) Dynamic Ground Contact Shadow + Full 360° Compass Ring
+      // 1) Dynamic Ground Contact Shadow + Minimalist Genshin Directional Ring
       const totalAir = Math.max(0, liftY - bobY);
       const airScale = Math.max(0.45, 1 - totalAir / 62);
       g.save();
-      g.fillStyle = 'rgba(0,0,0,0.44)';
+      g.fillStyle = 'rgba(0,0,0,0.42)';
       g.beginPath();
       g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
       g.fill();
-      drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', moving, 40);
+      drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', moving || isDashing, 38);
       g.restore();
 
-      // 1B) Trailing 360° Speed Stream opposite travel angle
-      if (moving && spd > 0.25) {
+      // 1B) Curving Elemental Wind Ribbons during Fast Sprint / Dash
+      if ((moving && (isSprinting || spd > 0.72)) || isDashing) {
         g.save();
-        g.translate(0, groundY - drawH * 0.38);
+        g.translate(0, groundY - drawH * 0.42);
         g.rotate(heading);
         g.globalCompositeOperation = 'lighter';
-        const wg = g.createLinearGradient(-16, 0, -76 * spd, 0);
-        wg.addColorStop(0, glowCol + '70');
-        wg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = wg;
-        g.beginPath();
-        g.moveTo(-10, -24);
-        g.lineTo(-78 * spd, -4);
-        g.lineTo(-10, 24);
-        g.closePath();
-        g.fill();
+        const wLen = isDashing ? 92 : (isSprinting ? 74 : 50);
+        for (let i = -1; i <= 1; i++) {
+          const yOff = i * 16 + Math.sin(t * 16 + i * 2) * 3;
+          g.strokeStyle = i === 0 ? (pal.wEdge || '#fff') : glowCol;
+          g.globalAlpha = isDashing ? 0.65 : (isSprinting ? 0.45 : 0.25);
+          g.lineWidth = i === 0 ? 3.0 : 2.0;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(-6, yOff);
+          g.quadraticCurveTo(-wLen * 0.5, yOff + Math.sin(t * 14 + i) * 6, -wLen, yOff * 0.5);
+          g.stroke();
+        }
         g.restore();
       }
 
@@ -753,15 +767,12 @@
         g.restore();
       }
 
-      // 4) Unified Full-Body Genshin Impact Anime Illustration (ZERO detached head!)
-      const spin360 = (p.swingTimer > 0 && p.lastCombo === 3)
-        ? ((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2 * face)
-        : 0;
+      // 4) Unified Upright Genshin Impact Anime Illustration (ZERO detached head, ZERO upside-down roll!)
       g.save();
       g.translate(lungeX, groundY - liftY + 6 + bobY);
-      if (p.flipAngle || spin360) {
+      if (p.flipAngle) {
         g.translate(0, -drawH * 0.45);
-        g.rotate((p.flipAngle || 0) + spin360);
+        g.rotate(p.flipAngle);
         g.translate(0, drawH * 0.45);
       }
       g.scale(face * sx, sy);

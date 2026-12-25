@@ -926,7 +926,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.2.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.3.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1134,7 +1134,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=9.2.0"></script>
+<script src="./js/anime_puppet.js?v=9.3.0"></script>
 <script>
 (() => {
   'use strict';
@@ -1374,7 +1374,7 @@
       x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
       atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
       swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, crouching: false, bowTimer: 0, bowDur: 1.25, swordTipX: 0, swordTipY: 0
+      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, crouching: false, bowTimer: 0, bowDur: 1.25, swordTipX: 0, swordTipY: 0, sprintTime: 0, isSprinting: false
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
@@ -1585,11 +1585,11 @@
           if (fIdx < 0) fIdx += 4;
           bBobY = Math.sin((e.walkCycle || 0) * 2.5) * 1.8;
           // Full 360° unified lean aligned to travel angle (body + head + wings move as ONE!)
-          bLean = 0.03 + bHSin * Math.abs(bHCos) * 0.30 + bHSin * (1 - Math.abs(bHCos)) * 0.20;
+          bLean = 0.035 + bHSin * Math.abs(bHCos) * 0.08;
           bScaleY = 1 + bHSin * 0.05;
         } else {
           fIdx = Math.sin(t * 1.9 + e.seed) > 0.35 ? 2 : 0;
-          bLean = bHSin * 0.12;
+          bLean = 0;
           bScaleY = 1 + Math.sin(t * 2.2 + e.seed) * 0.018;
         }
 
@@ -2218,7 +2218,9 @@
     p.face = Math.cos(ang) >= 0 ? 1 : -1;
     p.dashVx = Math.cos(ang) * (hero.acrobat ? 650 : 550);
     p.dashVy = Math.sin(ang) * (hero.acrobat ? 650 : 550);
-    p.dashTimer = hero.acrobat ? 0.25 : 0.21;
+    p.dashTimer = hero.acrobat ? 0.25 : 0.22;
+    p.sprintTime = 0.6; p.isSprinting = true;
+    spawnShockRing(p.x, p.y + 8, 64, hero.accentTint || '#56ccf2', 0.26);
     p.invuln = 0.36; p.dashCd = st.dashCd;
     AudioFX.play('dash');
     burst(p.x, p.y, hero.accentTint, 12, 160);
@@ -2332,7 +2334,8 @@
 
     // Hitstop freeze-frame for God-of-War / Elden-Ring punchy feel!
     if (state.hitstop > 0) { state.hitstop = Math.max(0, state.hitstop - dt); return; }
-    state.zoom += (1 - state.zoom) * Math.min(1, dt * 8.5);
+    const baseZoom = (state.player.dashTimer > 0) ? 0.93 : (state.player.isSprinting ? 0.955 : 1.0);
+    state.zoom += (baseZoom - state.zoom) * Math.min(1, dt * 6.5);
     state.screenFlash = Math.max(0, state.screenFlash - dt * 2.2);
     if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.comboCount = 0; }
 
@@ -2377,16 +2380,26 @@
 
     if (p.dashTimer > 0) {
       p.dashTimer -= dt; p.x += p.dashVx * dt; p.y += p.dashVy * dt;
-      p.flipAngle = (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1);
-      if (Math.random() < 0.85) state.afterimages.push({ x: p.x, y: p.y, life: 0.22, color: hero.accentTint, face: p.face });
+      // Sleek forward Genshin dash for sword/staff/bow heroes; acrobat flips!
+      p.flipAngle = hero.acrobat ? (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
+      p.isSprinting = true;
+      p.sprintTime = Math.max(p.sprintTime || 0, 0.55);
+      if (Math.random() < 0.9) state.afterimages.push({ x: p.x, y: p.y, life: 0.24, color: hero.accentTint, face: p.face });
     } else {
       p.flipAngle = 0;
       const wantMove = mLen > 0.08;
-      const stanceSpd = p.crouching ? st.speed * 0.62 : st.speed;
+      if (wantMove && !p.crouching) {
+        p.sprintTime = Math.min(2, (p.sprintTime || 0) + dt);
+        p.isSprinting = p.sprintTime >= 0.42;
+      } else {
+        p.sprintTime = Math.max(0, (p.sprintTime || 0) - dt * 3.5);
+        if (!wantMove) p.isSprinting = false;
+      }
+      const sprintMult = p.isSprinting ? 1.32 : 1.0;
+      const stanceSpd = p.crouching ? st.speed * 0.62 : (st.speed * sprintMult);
       const targetVx = wantMove ? mx * stanceSpd : 0;
       const targetVy = wantMove ? my * stanceSpd : 0;
-      // Smooth acceleration / deceleration inertia (feels weighted & fluid instead of robotic!)
-      const accel = wantMove ? 14 : 16;
+      const accel = wantMove ? 11.5 : 14;
       p.vx += (targetVx - p.vx) * Math.min(1, dt * accel);
       p.vy += (targetVy - p.vy) * Math.min(1, dt * accel);
       const curSpd = Math.hypot(p.vx, p.vy);
@@ -2398,18 +2411,21 @@
       if (p.moving) {
         p.moveDirX = p.vx / Math.max(1, curSpd);
         p.moveDirY = p.vy / Math.max(1, curSpd);
-        p.runCycle += dt * (7.5 + 6.5 * p.speedRatio);
-        p.stepDustCd -= dt * (0.4 + p.speedRatio * 0.9);
+        p.runCycle += dt * (7.2 + 6.2 * p.speedRatio + (p.isSprinting ? 2.6 : 0));
+        if (p.isSprinting && Math.random() < 0.28) {
+          state.afterimages.push({ x: p.x, y: p.y, life: 0.14, color: hero.accentTint, face: p.face });
+        }
+        p.stepDustCd -= dt * (0.4 + p.speedRatio * 0.9 + (p.isSprinting ? 0.5 : 0));
         if (p.stepDustCd <= 0 && p.speedRatio > 0.28) {
-          p.stepDustCd = 0.22;
+          p.stepDustCd = p.isSprinting ? 0.14 : 0.22;
           state.particles.push({
             x: p.x - p.moveDirX * 14 + rand(-5, 5),
             y: p.y + 15 - p.moveDirY * 3,
-            vx: -p.moveDirX * rand(16, 36) + rand(-10, 10),
-            vy: -rand(8, 20),
-            r: rand(3.0, 5.8),
-            color: state.stageId === 5 ? '#fdba74' : '#e7dcc0',
-            life: 0.36, maxLife: 0.36
+            vx: -p.moveDirX * rand(22, 48) + rand(-10, 10),
+            vy: -rand(10, 24),
+            r: rand(3.2, p.isSprinting ? 7.0 : 5.4),
+            color: p.isSprinting ? (hero.accentTint || '#e7dcc0') : (state.stageId === 5 ? '#fdba74' : '#e7dcc0'),
+            life: p.isSprinting ? 0.42 : 0.34, maxLife: p.isSprinting ? 0.42 : 0.34
           });
         }
         if (!input.mouseAim) {
@@ -2448,10 +2464,13 @@
     resolveObstacles(p);
     if (input.attackHeld || input.keys['Space']) performAttack();
 
-    const tcx = state.worldW <= viewW ? (state.worldW - viewW) / 2 : clamp(p.x - viewW / 2, 0, state.worldW - viewW);
-    const tcy = state.worldH <= viewH ? (state.worldH - viewH) / 2 : clamp(p.y - viewH / 2, 0, state.worldH - viewH);
-    state.cam.x += (tcx - state.cam.x) * Math.min(1, dt * 8);
-    state.cam.y += (tcy - state.cam.y) * Math.min(1, dt * 8);
+    const lead = p.moving ? (p.isSprinting ? 64 : 38) : 0;
+    const camLeadX = (p.moveDirX || 0) * lead * p.speedRatio;
+    const camLeadY = (p.moveDirY || 0) * lead * 0.72 * p.speedRatio;
+    const tcx = state.worldW <= viewW ? (state.worldW - viewW) / 2 : clamp(p.x + camLeadX - viewW / 2, 0, state.worldW - viewW);
+    const tcy = state.worldH <= viewH ? (state.worldH - viewH) / 2 : clamp(p.y + camLeadY - viewH / 2, 0, state.worldH - viewH);
+    state.cam.x += (tcx - state.cam.x) * Math.min(1, dt * 5.8);
+    state.cam.y += (tcy - state.cam.y) * Math.min(1, dt * 5.8);
 
     // Open World Village interactions
     state.interactTarget = null;
@@ -3319,7 +3338,7 @@
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=21').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=22').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
