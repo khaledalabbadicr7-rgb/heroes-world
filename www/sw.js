@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heroes-world-v29';
+const CACHE_NAME = 'heroes-world-v30';
 const ASSETS = [
   './',
   './index.html',
