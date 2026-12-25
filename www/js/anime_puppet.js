@@ -220,15 +220,43 @@
 
     const sx = sxDyn * (p.turnPop || 1);
     const sy = syDyn;
-    const tilt = bodyPitch;
 
-    // 1. Dynamic Ground Contact Shadow
+    // ===== Unified 360° Heading Algorithm (body + neck + head move as ONE!) =====
+    const heading = typeof p.heading === 'number'
+      ? p.heading
+      : (p.moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || face) : (face < 0 ? Math.PI : 0));
+    const hSin = Math.sin(heading);
+    const hCos = Math.cos(heading);
+    // Gentle 360° banking tilt aligned to diagonal/vertical velocity (head stays locked to spine!)
+    const bank360 = isRunning ? (hSin * hCos * 0.08 * spd) : 0;
+    const vertDepth = isRunning ? (1 - Math.abs(hSin) * 0.045 * spd) : 1;
+    const tilt = bodyPitch + bank360;
+
+    // 1. Dynamic Ground Contact Shadow + subtle 360° directional arc
     const totalAir = Math.max(0, liftY - bobY);
     const airScale = Math.max(0.45, 1 - totalAir / 62);
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.44)';
     g.beginPath();
     g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
+    g.fill();
+    // Subtle glowing 360° directional indicator arrow showing exact heading
+    g.translate(0, groundY);
+    g.scale(1, 0.42);
+    g.rotate(heading);
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = glowCol;
+    g.globalAlpha = isRunning ? 0.58 : 0.28;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(0, 0, 38, -0.62, 0.62);
+    g.stroke();
+    g.fillStyle = pal.wEdge || '#fff7d6';
+    g.beginPath();
+    g.moveTo(46, 0);
+    g.lineTo(36, -6);
+    g.lineTo(36, 6);
+    g.closePath();
     g.fill();
     g.restore();
 
@@ -275,15 +303,18 @@
       g.restore();
     }
 
-    // 4. Render Crisp, Organic Hand-Drawn Multi-Frame Anime Sprite!
+    // 4. Render Crisp, Unified Hand-Drawn Anime Sprite (Head + Body ALWAYS locked together!)
+    const spin360 = (p.swingTimer > 0 && p.lastCombo === 3)
+      ? ((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2 * face)
+      : 0;
     g.save();
     g.translate(0, groundY - liftY + 8 + bobY);
-    if (p.flipAngle) {
+    if (p.flipAngle || spin360) {
       g.translate(0, -drawH * 0.45);
-      g.rotate(p.flipAngle);
+      g.rotate((p.flipAngle || 0) + spin360);
       g.translate(0, drawH * 0.45);
     }
-    g.scale(face * sx, sy);
+    g.scale(face * sx, sy * vertDepth);
     if (tilt) {
       const pivotY = bowAmt > 0.01 ? -drawH * 0.25 : -drawH * 0.30;
       g.translate(0, pivotY);
@@ -299,8 +330,8 @@
     g.restore();
 
     return {
-      x: isRaiseHold ? face * 14 : face * 48,
-      y: isRaiseHold ? -drawH - liftY + 12 + bobY : -drawH * 0.48 - liftY + bobY
+      x: isRaiseHold ? face * 14 : Math.cos(heading) * 48,
+      y: isRaiseHold ? -drawH - liftY + 12 + bobY : -drawH * 0.48 - liftY + bobY + Math.sin(heading) * 14
     };
   }
 
@@ -543,213 +574,129 @@
         }
       }
 
-      // 2) Otherwise render our smooth anatomical human rig with the hero's REAL anime head!
-      const basePal = HERO_PALETTES[heroId] || HERO_PALETTES.teoman;
-      const styleId = (styleObj && styleObj.id) || (p.styleId) || 'rural';
-      const pal = applyStylePalette(basePal, styleId);
-      const headImg = getHeadImage(heroId);
+      // 2) For heroes without multi-frame sprite sheets yet (bedromen, noyan, sezen),
+      //    render their REAL, FULL, UN-CUT Genshin Impact illustrated anime body!
+      //    ZERO detached cutout head, ZERO cartoon vector body — head & body are ALWAYS 100% locked together!
+      const pal = HERO_PALETTES[heroId] || HERO_PALETTES.teoman;
+      const glowCol = (hero && hero.accentTint) || pal.wCol || '#fbbf24';
+      let portrait = fallbackImg;
+      if (!portrait || !portrait.complete || portrait.naturalWidth === 0) {
+        portrait = headImages['__full_' + heroId];
+        if (!portrait) {
+          portrait = new Image();
+          portrait.src = `./assets/hero_${heroId}.png`;
+          headImages['__full_' + heroId] = portrait;
+        }
+      }
 
-      const scale = (targetH / 148) * (pal.bulky > 1.15 ? 1.05 : 1.0);
-      const thighLen = 31 * scale;
-      const shinLen = 31 * scale;
-      const torsoLen = 40 * scale;
-      const upArmLen = 22 * scale;
-      const loArmLen = 21 * scale;
       const groundY = 16;
-
       const cyc = p.runCycle || 0;
       const spd = p.speedRatio || 0;
       const moving = !!p.moving && spd > 0.08;
-      const running = moving && spd >= 0.45;
       const crouching = !!p.crouching && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0);
       const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
+      const isRaiseHold = !!p.charging;
+      const liftY = (p.raiseLift || 0) * (isRaiseHold ? 0.85 : 0.6);
 
-      // ===== TRUE HUMAN BIOMECHANICS POSE ANGLES =====
-      let fHip = 0.18, fKnee = 0.22, fFoot = 0;
-      let bHip = -0.16, bKnee = 0.24, bFoot = 0;
-      let torsoLean = 0.08 + Math.sin(t * 2.4) * 0.02;
-      let waistBow = bowAmt * 0.78;
-      let liftAir = p.raiseLift || 0;
+      // Unified 360° heading (shortest-arc smoothed from joystick/aim!)
+      const heading = typeof p.heading === 'number'
+        ? p.heading
+        : (moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || face) : (face < 0 ? Math.PI : 0));
+      const hSin = Math.sin(heading);
+      const hCos = Math.cos(heading);
 
-      let fSh = 0.42, fElb = 0.52, weaponAng = 0.72; // 0=down, +1.57=right, +3.14=up
-      let bSh = -0.20, bElb = 0.65;
-      let twoHandGrip = false;
-      let glowBoost = p.auraBoost || 0;
+      let bobY = 0;
+      let bodyPitch = 0;
+      let sxDyn = 1;
+      let syDyn = 1;
+      let lungeX = 0;
       let slashData = null;
-      let showRaiseSigil = false;
-      let showKickVortex = false;
-      let spinScaleX = 1;
 
       if (moving) {
-        const s = Math.sin(cyc);
-        const c = Math.cos(cyc);
-        if (crouching) {
-          // Stealth crouched stalking walk!
-          fHip = 0.72 + s * 0.46; fKnee = 1.05 + Math.max(0, c) * 0.48;
-          bHip = 0.72 - s * 0.46; bKnee = 1.05 + Math.max(0, -c) * 0.48;
-          fFoot = -fHip + fKnee - 0.15; bFoot = -bHip + bKnee - 0.15;
-          torsoLean = 0.42;
-          fSh = 0.25 - s * 0.28; fElb = 0.95;
-          bSh = -0.12 + s * 0.30; bElb = 0.92;
-          weaponAng = 1.48;
-        } else if (running) {
-          // REAL HUMAN SPRINT: High front knee drive + deep rear knee bend + pumping bent elbows!
-          const drive = 0.94 * spd;
-          fHip = s * drive + 0.14;
-          fKnee = Math.max(0, Math.cos(cyc - 0.35)) * 1.28 + 0.18;
-          bHip = -s * drive + 0.14;
-          bKnee = Math.max(0, -Math.cos(cyc - 0.35)) * 1.28 + 0.18;
-          fFoot = clampAngle(-fHip + fKnee * 0.55 - s * 0.22, -0.5, 0.75);
-          bFoot = clampAngle(-bHip + bKnee * 0.55 + s * 0.22, -0.5, 0.75);
-          torsoLean = 0.26 * spd + 0.08;
-          // Counter-phase arm pumping like a real sprinter!
-          bSh = s * 0.85 + 0.06; bElb = 1.22;
-          fSh = -s * 0.65 - 0.15; fElb = 0.85;
-          weaponAng = 2.05 - s * 0.22; // sword trails naturally back while running!
-        } else {
-          // NATURAL HUMAN WALK: Smooth heel-to-toe stride!
-          fHip = s * 0.46; fKnee = Math.max(0, Math.cos(cyc - 0.25)) * 0.58 + 0.08;
-          bHip = -s * 0.46; bKnee = Math.max(0, -Math.cos(cyc - 0.25)) * 0.58 + 0.08;
-          fFoot = -fHip + fKnee * 0.45 - 0.06;
-          bFoot = -bHip + bKnee * 0.45 - 0.06;
-          torsoLean = 0.12;
-          bSh = s * 0.42; bElb = 0.48;
-          fSh = -s * 0.30 + 0.18; fElb = 0.48;
-          weaponAng = 1.15 - s * 0.15;
-        }
-      } else if (crouching) {
-        // Stationary deep crouch — both knees bent sharply, boots planted flat!
-        fHip = 0.96; fKnee = 1.48; fFoot = -fHip + fKnee;
-        bHip = 0.34; bKnee = 1.32; bFoot = -bHip + bKnee;
-        torsoLean = 0.42;
-        fSh = 0.55; fElb = 0.85; weaponAng = 1.55;
-        bSh = 0.15; bElb = 1.05;
-      }
-
-      if (bowAmt > 0.01) {
-        fHip = 0.14; fKnee = 0.16; bHip = -0.10; bKnee = 0.18;
-        fFoot = -fHip + fKnee; bFoot = -bHip + bKnee;
-        fSh = 0.42; fElb = 0.88; bSh = 0.36; bElb = 1.02;
-        weaponAng = 1.9;
-      }
-
-      // ===== COMBAT POSES (ZERO double swords — the REAL arm & weapon move!) =====
-      if (p.kickTimer > 0) {
-        const k = 1 - p.kickTimer / (p.kickDur || 0.34);
-        const snap = Math.sin(k * Math.PI);
-        // Standing back leg bends deeply; front leg lifts thigh & snaps shin straight HIGH!
-        bHip = -0.22 * snap; bKnee = 0.34 * snap; bFoot = 0;
-        fHip = 1.58 * snap + 0.18 * (1 - snap);
-        fKnee = (1 - snap) * 0.55 + 0.06;
-        fFoot = -0.35 * snap;
-        torsoLean = -0.40 * snap;
-        bSh = -0.95 * snap; bElb = 0.55;
-        fSh = 0.35; fElb = 1.1; weaponAng = -0.7;
-        liftAir += snap * 12;
-        showKickVortex = true;
-      } else if (p.charging) {
-        // BOTH ARMS ACTUALLY RAISE THE SWORD HIGH STRAIGHT OVERHEAD!!
+        // Athletic 2-beat running stride bounce + gentle forward lean (head locked to spine!)
+        const bounce = Math.sin(cyc * 2.1);
+        bobY = -Math.abs(bounce) * (7.5 + 4.0 * spd);
+        bodyPitch = 0.095 * spd + hSin * hCos * 0.09 * spd;
+        sxDyn = 1 + Math.abs(bounce) * 0.032 * spd - 0.018 * spd;
+        syDyn = 1 - Math.abs(bounce) * 0.038 * spd;
+      } else if (isRaiseHold) {
         const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
-        const vib = Math.sin(t * 36) * 0.03 * ch;
-        fHip = 0.36; fKnee = 0.38; bHip = -0.36; bKnee = 0.24;
-        fFoot = -fHip + fKnee; bFoot = -bHip + bKnee;
-        torsoLean = -0.09 * ch;
-        fSh = 2.66 + vib; fElb = 0.28;
-        bSh = 2.82 + vib; bElb = 0.34;
-        twoHandGrip = true;
-        weaponAng = 0.0; // straight UP vertically!
-        glowBoost = 1.3 + ch * 0.9;
-        liftAir += 6 + ch * 14;
-        showRaiseSigil = true;
+        bobY = -4 * ch + Math.sin(t * 14) * 1.1;
+        bodyPitch = -0.08 * ch;
+        syDyn = 1 + 0.04 * ch;
+      } else if (p.kickTimer > 0) {
+        const k = 1 - p.kickTimer / (p.kickDur || 0.34);
+        const ks = Math.sin(k * Math.PI);
+        bobY = -10 * ks;
+        lungeX = face * 14 * ks;
+        bodyPitch = -0.14 * ks;
       } else if (p.swingTimer > 0) {
-        const sp = 1 - p.swingTimer / (p.swingDur || 0.24);
-        const ease = 1 - Math.pow(1 - sp, 3);
+        const s = 1 - p.swingTimer / (p.swingDur || 0.24);
         const combo = p.lastCombo || 1;
-        fHip = 0.48; fKnee = 0.48; bHip = -0.42; bKnee = 0.20;
-        fFoot = -fHip + fKnee; bFoot = -bHip + bKnee;
-        glowBoost = 1.1;
-
-        if (p.isHeavySlam) {
-          // Massive overhead-to-ground cleaving slam!
-          fSh = lerp(2.68, 0.72, ease);
-          fElb = lerp(0.25, 0.14, ease);
-          bSh = fSh + 0.12; bElb = fElb + 0.12;
-          twoHandGrip = true;
-          weaponAng = lerp(0.0, 1.85, ease);
-          torsoLean = lerp(-0.18, 0.42, ease);
-          slashData = { combo: 1, sp, heavy: true };
-        } else if (combo === 1) {
-          // Combo 1: High diagonal overhead cleave!
-          fSh = lerp(2.55, 0.85, ease);
-          fElb = lerp(0.32, 0.12, ease);
-          bSh = -0.55; bElb = 0.75;
-          weaponAng = lerp(0.05, 1.68, ease);
-          torsoLean = lerp(-0.12, 0.34, ease);
-          slashData = { combo: 1, sp, heavy: false };
-        } else if (combo === 2) {
-          // Combo 2: Sweeping low-to-high reverse slash!
-          fSh = lerp(0.35, 2.38, ease);
-          fElb = lerp(0.55, 0.18, ease);
-          bSh = -0.35; bElb = 0.90;
-          weaponAng = lerp(2.15, 0.32, ease);
-          torsoLean = lerp(0.26, -0.14, ease);
-          slashData = { combo: 2, sp, heavy: false };
-        } else {
-          // Combo 3: 360° spinning whirlwind finisher!
-          const spin = Math.cos(sp * Math.PI * 2);
-          spinScaleX = (Math.abs(spin) * 0.78 + 0.28) * (spin >= 0 ? 1 : -1);
-          fSh = 1.52; fElb = 0.14;
-          bSh = -1.2; bElb = 0.45;
-          weaponAng = 1.55;
-          torsoLean = 0.16;
-          liftAir += Math.sin(sp * Math.PI) * 14;
-          slashData = { combo: 3, sp, heavy: true };
-        }
+        const punch = Math.sin(s * Math.PI);
+        lungeX = face * 12 * punch;
+        bodyPitch = p.isHeavySlam ? lerp(-0.14, 0.16, s) : (combo === 2 ? lerp(0.12, -0.1, s) : lerp(-0.08, 0.14, s));
+        slashData = { combo, sp: s, heavy: !!p.isHeavySlam };
+      } else {
+        // Calm living breathing idle
+        const br = Math.sin(t * 2.4);
+        syDyn = 1 + br * 0.018;
+        sxDyn = 1 - br * 0.01;
+        bodyPitch = Math.sin(t * 1.2) * 0.015;
       }
 
-      // ===== SOLVE LEG POSITIONS & AUTO-GROUND PELVIS (feet NEVER sink or float!) =====
-      const tmpBack = solveLeg(0, 0, thighLen, shinLen, bHip, bKnee);
-      const tmpFront = solveLeg(0, 0, thighLen, shinLen, fHip, fKnee);
-      const lowestFoot = Math.max(tmpBack.ay + 7.5, tmpFront.ay + 7.5);
-      const pelvisY = groundY - lowestFoot - liftAir;
-      const pelvisX = 0;
+      if (crouching) {
+        sxDyn *= 1.07;
+        syDyn *= 0.82;
+        bodyPitch += 0.10;
+      }
+      if (bowAmt > 0.01) {
+        bodyPitch += bowAmt * 0.44;
+      }
+      if (p.hitFlash > 0) {
+        bodyPitch -= 0.11;
+      }
 
-      const backLeg = solveLeg(pelvisX - 3, pelvisY, thighLen, shinLen, bHip, bKnee);
-      const frontLeg = solveLeg(pelvisX + 3, pelvisY, thighLen, shinLen, fHip, fKnee);
+      const vertDepth = moving ? (1 - Math.abs(hSin) * 0.05 * spd) : 1;
+      const sx = sxDyn * (p.turnPop || 1);
+      const sy = syDyn * vertDepth;
+      const drawH = targetH * 1.12;
+      const drawW = (portrait && portrait.naturalWidth > 0)
+        ? drawH * (portrait.naturalWidth / portrait.naturalHeight)
+        : drawH * 0.72;
 
-      // Torso, shoulder, neck positions
-      const fullLean = torsoLean + waistBow;
-      const shX = pelvisX + Math.sin(fullLean) * torsoLen;
-      const shY = pelvisY - Math.cos(fullLean) * torsoLen;
-      const neckX = shX + Math.sin(fullLean * 0.85) * (6 * scale);
-      const neckY = shY - Math.cos(fullLean * 0.85) * (6 * scale);
-
-      const backArm = solveArm(shX - 3, shY + 3, upArmLen, loArmLen, bSh, bElb);
-      const frontArm = solveArm(shX + 3, shY + 3, upArmLen, loArmLen, fSh, fElb);
-
-      // ===== 1. Per-Foot Dynamic Contact Shadows (shrink when foot lifts high!) =====
+      // 1) Dynamic Ground Contact Shadow + 360° Directional Heading Arrow
+      const totalAir = Math.max(0, liftY - bobY);
+      const airScale = Math.max(0.45, 1 - totalAir / 62);
       g.save();
       g.fillStyle = 'rgba(0,0,0,0.44)';
-      const bAir = Math.max(0, groundY - (backLeg.ay + 7.5));
-      const fAir = Math.max(0, groundY - (frontLeg.ay + 7.5));
-      const bs = Math.max(0.42, 1 - bAir / 48);
-      const fs = Math.max(0.42, 1 - fAir / 48);
-      g.beginPath(); g.ellipse(backLeg.ax * face, groundY + 1, 15 * bs, 5 * bs, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(frontLeg.ax * face, groundY + 1, 15 * fs, 5 * fs, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath();
+      g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
+      g.fill();
+      g.translate(0, groundY);
+      g.scale(1, 0.42);
+      g.rotate(heading);
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = glowCol;
+      g.globalAlpha = moving ? 0.62 : 0.30;
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, 38, -0.62, 0.62); g.stroke();
+      g.fillStyle = pal.wEdge || '#fff7d6';
+      g.beginPath(); g.moveTo(46, 0); g.lineTo(36, -6); g.lineTo(36, 6); g.closePath(); g.fill();
       g.restore();
 
-      // ===== 2. Samurai Rune Circle + Soft Feathered Aura Beam during Heavy Raise =====
-      if (showRaiseSigil) {
+      // 2) Samurai Rune Circle + Elemental Pillar during Heavy Raise Hold
+      if (isRaiseHold) {
         const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
         g.save();
         g.globalCompositeOperation = 'lighter';
-        const beamW = 52 + ch * 16;
-        const beamH = 190 + liftAir;
+        const beamW = 54 + ch * 16;
+        const beamH = drawH + liftY + 60;
         g.translate(0, groundY - beamH * 0.45);
-        g.scale(1, (beamH * 0.62) / beamW);
+        g.scale(1, (beamH * 0.6) / beamW);
         const pil = g.createRadialGradient(0, 0, 4, 0, 0, beamW);
-        pil.addColorStop(0, pal.wCol + '60');
-        pil.addColorStop(0.5, pal.wCol + '28');
+        pil.addColorStop(0, glowCol + '64');
+        pil.addColorStop(0.5, glowCol + '28');
         pil.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = pil;
         g.beginPath(); g.arc(0, 0, beamW, 0, Math.PI * 2); g.fill();
@@ -758,16 +705,14 @@
         g.save();
         g.translate(0, groundY); g.scale(1, 0.42); g.rotate(t * 2.5);
         g.globalCompositeOperation = 'lighter';
-        g.strokeStyle = pal.wEdge; g.lineWidth = 3;
-        g.beginPath(); g.arc(0, 0, 54, 0, Math.PI * 2); g.stroke();
-        g.strokeStyle = pal.wCol; g.lineWidth = 2;
-        g.setLineDash([12, 8]);
-        g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.stroke();
-        g.setLineDash([]);
+        g.strokeStyle = pal.wEdge || '#fff7d6'; g.lineWidth = 3;
+        g.beginPath(); g.arc(0, 0, 56, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = glowCol; g.lineWidth = 2; g.setLineDash([12, 8]);
+        g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
         g.restore();
       }
 
-      // ===== 3. Sakura Petals during Samurai Honor Bow =====
+      // 3) Sakura Petals during Samurai Honor Bow
       if (bowAmt > 0.08) {
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -781,229 +726,33 @@
         g.restore();
       }
 
-      // ===== 4. Render Full Articulated Character Facing `face` =====
+      // 4) Unified Full-Body Genshin Impact Anime Illustration (ZERO detached head!)
+      const spin360 = (p.swingTimer > 0 && p.lastCombo === 3)
+        ? ((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2 * face)
+        : 0;
       g.save();
-      g.scale(face * (p.turnPop || 1) * spinScaleX, 1);
-      if (p.flipAngle) {
-        g.translate(0, pelvisY);
-        g.rotate(p.flipAngle);
-        g.translate(0, -pelvisY);
+      g.translate(lungeX, groundY - liftY + 6 + bobY);
+      if (p.flipAngle || spin360) {
+        g.translate(0, -drawH * 0.45);
+        g.rotate((p.flipAngle || 0) + spin360);
+        g.translate(0, drawH * 0.45);
       }
-      if (p.hitFlash > 0) g.filter = 'brightness(2.5) saturate(0.2)';
-
-      // 4A. Flowing Multi-Segment Cloth Cape/Scarf behind body!
-      g.save();
-      const cLen = pal.capeLen * scale;
-      const windPush = moving ? (22 + 24 * spd) : (8 + Math.sin(t * 3.1) * 4);
-      const wave1 = Math.sin(t * (running ? 13 : 4.2)) * (running ? 11 : 4.5);
-      const wave2 = Math.sin(t * (running ? 13 : 4.2) - 1.4) * (running ? 15 : 6.5);
-      g.beginPath();
-      g.moveTo(shX - 5, shY + 2);
-      g.quadraticCurveTo(shX - windPush * 0.55, shY + cLen * 0.45 + wave1, shX - windPush - cLen * 0.25, shY + cLen + wave2);
-      g.lineTo(shX - windPush * 0.35 - 6, shY + cLen * 0.88 + wave1 * 0.6);
-      g.quadraticCurveTo(pelvisX - 6, pelvisY - 2, shX - 2, shY + 12);
-      g.closePath();
-      const cg = g.createLinearGradient(shX, shY, shX - windPush, shY + cLen);
-      cg.addColorStop(0, pal.cape);
-      cg.addColorStop(1, pal.armorSh);
-      g.fillStyle = cg;
-      g.fill();
-      g.strokeStyle = '#17121b'; g.lineWidth = 1.9; g.stroke();
-      // Gold embroidered cape hem trim
-      g.strokeStyle = pal.capeEdge; g.lineWidth = 2.1;
-      g.beginPath();
-      g.moveTo(shX - windPush - cLen * 0.25, shY + cLen + wave2);
-      g.lineTo(shX - windPush * 0.35 - 6, shY + cLen * 0.88 + wave1 * 0.6);
-      g.stroke();
+      g.scale(face * sx, sy);
+      if (bodyPitch) {
+        const pivotY = bowAmt > 0.01 ? -drawH * 0.25 : -drawH * 0.30;
+        g.translate(0, pivotY);
+        g.rotate(bodyPitch);
+        g.translate(0, -pivotY);
+      }
+      if (isRaiseHold) g.translate(Math.sin(t * 36) * 0.9, 0);
+      g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : ((styleObj && styleObj.filter) || 'none');
+      if (portrait && portrait.complete && portrait.naturalWidth > 0) {
+        g.drawImage(portrait, -drawW / 2, -drawH, drawW, drawH);
+      }
+      g.filter = 'none';
       g.restore();
 
-      // 4B. BACK ARM (shaded deeper for instant 3D depth)
-      const bkW = 6.2 * pal.bulky * scale;
-      drawTaperedLimb(g, backArm.sx, backArm.sy, backArm.ex, backArm.ey, bkW, bkW * 0.84, pal.armorSh, pal.torso);
-      drawTaperedLimb(g, backArm.ex, backArm.ey, twoHandGrip ? frontArm.wx : backArm.wx, twoHandGrip ? frontArm.wy : backArm.wy, bkW * 0.82, bkW * 0.68, pal.glove, pal.armorSh);
-
-      // 4C. BACK LEG (thigh -> knee guard -> shin -> contoured boot)
-      const lw = 8.4 * pal.bulky * scale;
-      drawTaperedLimb(g, backLeg.hx, backLeg.hy, backLeg.kx, backLeg.ky, lw, lw * 0.78, pal.armorSh, pal.thigh);
-      drawTaperedLimb(g, backLeg.kx, backLeg.ky, backLeg.ax, backLeg.ay, lw * 0.76, lw * 0.56, pal.armorSh, pal.boot);
-      drawBoot(g, backLeg.ax, backLeg.ay, backLeg.shinAng + bFoot, pal, true);
-
-      // 4D. SCULPTED ANIME TORSO + TUNIC + BELT + CHESTPLATE
-      g.save();
-      g.translate(pelvisX, pelvisY);
-      g.rotate(fullLean);
-      const tw = 12.5 * pal.bulky * scale;
-      // Waist skirt / coat flaps
-      g.beginPath();
-      g.moveTo(-tw * 0.85, -4);
-      g.lineTo(-tw * 1.15, 13 * scale);
-      g.lineTo(tw * 0.95, 12 * scale);
-      g.lineTo(tw * 0.8, -4);
-      g.closePath();
-      g.fillStyle = pal.torso; g.fill();
-      g.strokeStyle = '#17121b'; g.lineWidth = 1.9; g.stroke();
-      g.strokeStyle = pal.capeEdge; g.lineWidth = 1.8;
-      g.beginPath(); g.moveTo(-tw * 1.1, 11.5 * scale); g.lineTo(tw * 0.9, 10.5 * scale); g.stroke();
-      // Main chest torso (tapered heroic V-silhouette!)
-      g.beginPath();
-      g.moveTo(-tw * 0.78, 0);
-      g.quadraticCurveTo(-tw * 1.05, -torsoLen * 0.55, -tw * 1.12, -torsoLen);
-      g.lineTo(tw * 1.08, -torsoLen);
-      g.quadraticCurveTo(tw * 1.0, -torsoLen * 0.55, tw * 0.78, 0);
-      g.closePath();
-      const tg = g.createLinearGradient(-tw, 0, tw, -torsoLen);
-      tg.addColorStop(0, pal.torso);
-      tg.addColorStop(0.55, pal.armor);
-      tg.addColorStop(1, pal.armorHi);
-      g.fillStyle = tg; g.fill();
-      g.strokeStyle = '#17121b'; g.lineWidth = 2.0; g.stroke();
-      // Waist belt + gold buckle
-      g.fillStyle = pal.glove;
-      g.beginPath(); g.roundRect(-tw * 0.88, -6, tw * 1.76, 7.5, 2.5); g.fill(); g.stroke();
-      g.fillStyle = pal.armorHi;
-      g.beginPath(); g.roundRect(0, -5.5, 8, 6.5, 1.5); g.fill(); g.stroke();
-      // Collar / scarf wrap
-      g.fillStyle = pal.cape;
-      g.beginPath(); g.ellipse(0, -torsoLen + 1, tw * 0.85, 5.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.restore();
-
-      // 4E. CONNECTED NECK + EXPRESSIVE LIVE2D HEAD & HAIR-WIND MOTION
-      const headAimNod = (typeof p.aim === 'number' && !bowAmt && !p.charging) ? Math.sin(p.aim) * 0.18 : 0;
-      let headTilt = fullLean * 0.88 + headAimNod;
-      let headBobY = 0;
-      let headShiftX = 0;
-      let hairLag = 0;
-
-      if (moving) {
-        // Bold, clearly visible runner's overlapping head nod & bob behind footsteps!
-        const nPhase = cyc * 2 - 0.65;
-        headTilt += Math.sin(nPhase) * (0.14 + 0.14 * spd) + (crouching ? 0.18 : 0.14 * spd);
-        headBobY += Math.sin(nPhase - 0.35) * (2.6 + 2.8 * spd);
-        headShiftX += Math.cos(cyc - 0.35) * (2.6 * spd);
-        hairLag = 4.5 + 7.5 * spd + Math.sin(t * 14) * 3.2;
-      } else {
-        // Clearly alive breathing nod & gentle side-to-side head sway while idle
-        headTilt += Math.sin(t * 2.5 - 0.5) * 0.105;
-        headBobY += Math.sin(t * 2.5 - 0.8) * 2.2;
-        headShiftX += Math.sin(t * 1.4) * 1.8;
-        hairLag = 2.0 + Math.sin(t * 3.4) * 2.6;
-      }
-
-      if (crouching) {
-        headTilt += 0.22;
-      }
-      if (bowAmt > 0.02) {
-        headTilt = fullLean * 1.25;
-        headBobY += bowAmt * 2.2;
-        hairLag += 5.0 * bowAmt;
-      }
-      if (p.charging) {
-        // Looks unmistakably UP at the blazing raised sword!
-        const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
-        headTilt = -0.52 * ch + Math.sin(t * 34) * 0.03 * ch;
-        headBobY -= 2.0 * ch;
-        hairLag = 6.0 * ch + Math.sin(t * 28) * 3.0;
-      } else if (p.kickTimer > 0) {
-        const k = 1 - p.kickTimer / (p.kickDur || 0.34);
-        headTilt = -0.44 * Math.sin(k * Math.PI);
-        hairLag = 9.0 * Math.sin(k * Math.PI);
-      } else if (p.swingTimer > 0) {
-        const sp = 1 - p.swingTimer / (p.swingDur || 0.24);
-        const combo = p.lastCombo || 1;
-        if (p.isHeavySlam || combo === 1) headTilt = lerp(-0.38, 0.46, sp);
-        else if (combo === 2) headTilt = lerp(0.28, -0.36, sp);
-        else headTilt = 0.34 * Math.sin(sp * Math.PI * 2);
-        hairLag = 10.0 * Math.sin(sp * Math.PI);
-      }
-      if (p.hitFlash > 0) {
-        headTilt -= 0.50;
-        hairLag = 9.0;
-      }
-
-      const hxFinal = neckX + headShiftX;
-      const hyFinal = neckY + headBobY;
-
-      // Shaded anatomical neck bridge prevents any gap between collar and chin when head tilts/nods
-      drawTaperedLimb(g, shX, shY + 2, hxFinal, hyFinal + 2, 4.9 * scale, 4.1 * scale, pal.skin, pal.armorSh, '#1f1824');
-
-      g.save();
-      g.translate(hxFinal, hyFinal);
-      g.rotate(headTilt);
-
-      // Flowing secondary hair tail / headband ribbon streaming dynamically behind head!
-      g.save();
-      const rbWave = Math.sin(t * (running ? 14 : 4.2)) * (running ? 7 : 3.2);
-      g.beginPath();
-      g.moveTo(-4, -18 * scale);
-      g.quadraticCurveTo(-14 - hairLag * 0.7, -14 * scale + rbWave * 0.6, -22 - hairLag * 1.3, -4 * scale + rbWave);
-      g.quadraticCurveTo(-13 - hairLag * 0.5, -9 * scale + rbWave * 0.5, -2, -13 * scale);
-      g.closePath();
-      g.fillStyle = pal.hairCol || pal.cape;
-      g.fill();
-      g.strokeStyle = '#1f1824'; g.lineWidth = 1.2; g.stroke();
-      // Accent ribbon strand
-      g.strokeStyle = pal.ribbonCol || pal.capeEdge;
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.moveTo(-5, -16 * scale);
-      g.quadraticCurveTo(-16 - hairLag * 0.85, -10 * scale - rbWave * 0.4, -24 - hairLag * 1.45, -1 * scale + rbWave * 1.1);
-      g.stroke();
-      g.restore();
-
-      if (headImg && headImg.complete && headImg.naturalWidth > 0) {
-        const hh = 40 * scale * pal.headScale;
-        const hw = hh * (headImg.naturalWidth / headImg.naturalHeight);
-        // 6-strip Live2D hair/gaze parallax: chin stays pinned to neck, hair sways smoothly in the wind!
-        const hStrips = 6;
-        const shSrc = headImg.naturalHeight / hStrips;
-        const dhDst = hh / hStrips;
-        for (let i = 0; i < hStrips; i++) {
-          const v = (i + 0.5) / hStrips; // 0 = top of hair, 1 = chin
-          const fromChin = 1 - v;
-          const swayX = -Math.pow(fromChin, 1.4) * (hairLag * 0.42);
-          const gazeX = (moving ? 1.8 * spd : Math.sin(t * 1.4) * 1.0) * (1 - Math.abs(v - 0.55));
-          g.drawImage(
-            headImg,
-            0, Math.max(0, i * shSrc - 0.5), headImg.naturalWidth, shSrc + 1.0,
-            -hw * pal.headNeckX + swayX + gazeX, -hh * pal.headNeckY + i * dhDst - 0.5,
-            hw, dhDst + 1.2
-          );
-        }
-      } else {
-        g.fillStyle = pal.skin; g.beginPath(); g.arc(0, -14, 12, 0, Math.PI * 2); g.fill();
-      }
-      g.restore();
-
-      // 4F. FRONT LEG (brighter cel-shaded, ornate knee guard & boot!)
-      drawTaperedLimb(g, frontLeg.hx, frontLeg.hy, frontLeg.kx, frontLeg.ky, lw, lw * 0.78, pal.thigh, pal.armor);
-      drawTaperedLimb(g, frontLeg.kx, frontLeg.ky, frontLeg.ax, frontLeg.ay, lw * 0.76, lw * 0.56, pal.boot, pal.bootHi);
-      // Rounded armor knee guard cap!
-      g.fillStyle = pal.armor; g.strokeStyle = '#17121b'; g.lineWidth = 1.6;
-      g.beginPath(); g.ellipse(frontLeg.kx + 1.5, frontLeg.ky, 5.6 * scale, 6.2 * scale, frontLeg.shinAng, 0, Math.PI * 2); g.fill(); g.stroke();
-      drawBoot(g, frontLeg.ax, frontLeg.ay, frontLeg.shinAng + fFoot, pal, false);
-
-      // 4G. WEAPON & FRONT SWORD ARM (ZERO duplicate swords!)
-      const tipLocal = drawWeaponAtHand(g, frontArm.wx, frontArm.wy, weaponAng, pal, glowBoost, t);
-
-      // Rounded armored shoulder pauldron
-      g.fillStyle = pal.armor; g.strokeStyle = '#17121b'; g.lineWidth = 1.8;
-      g.beginPath(); g.arc(frontArm.sx, frontArm.sy - 1, 7.6 * pal.bulky * scale, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = pal.armorHi; g.globalAlpha = 0.65;
-      g.beginPath(); g.ellipse(frontArm.sx + 2, frontArm.sy - 3, 3.6 * scale, 2.0 * scale, -0.3, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 1;
-      // Front upper arm & gauntlet
-      drawTaperedLimb(g, frontArm.sx, frontArm.sy, frontArm.ex, frontArm.ey, bkW * 1.05, bkW * 0.88, pal.torso, pal.armor);
-      drawTaperedLimb(g, frontArm.ex, frontArm.ey, frontArm.wx, frontArm.wy, bkW * 0.88, bkW * 0.72, pal.armor, pal.armorHi);
-      // Fist gripping hilt
-      g.fillStyle = pal.glove; g.strokeStyle = '#17121b'; g.lineWidth = 1.6;
-      g.beginPath(); g.arc(frontArm.wx, frontArm.wy, 4.6 * scale, 0, Math.PI * 2); g.fill(); g.stroke();
-
-      // Secondary dagger for Sezen Acrobat in back hand
-      if (pal.wType === 'daggers' && !twoHandGrip) {
-        drawWeaponAtHand(g, backArm.wx, backArm.wy, weaponAng + 1.4, pal, glowBoost * 0.7, t);
-      }
-
-      // 4H. Dynamic Tapered Elemental Slash Ribbon (follows real swing arc!)
+      // 5) Elemental Crescent Slash Ribbon (follows 360° attack heading!)
       if (slashData) {
         const { combo, sp, heavy } = slashData;
         const alpha = Math.sin(sp * Math.PI);
@@ -1012,34 +761,27 @@
         const endA = combo === 2 ? -1.4 : (combo === 3 ? Math.PI * 2 : 0.75);
         const curA = startA + (endA - startA) * (1 - Math.pow(1 - sp, 2.5));
         const tailA = curA + (combo === 2 ? 1.15 : -1.15);
-
         g.save();
-        g.translate(shX + 4, shY + 6);
+        g.translate(lungeX, groundY - drawH * 0.45 - liftY + bobY);
+        g.rotate(heading);
         g.globalCompositeOperation = 'lighter';
         g.lineCap = 'round';
         g.strokeStyle = pal.wCol;
         g.globalAlpha = alpha * 0.85;
         g.lineWidth = heavy ? 20 : 14;
-        g.beginPath();
-        g.arc(0, 0, r, Math.min(tailA, curA), Math.max(tailA, curA));
-        g.stroke();
+        g.beginPath(); g.arc(0, 0, r, Math.min(tailA, curA), Math.max(tailA, curA)); g.stroke();
         g.strokeStyle = pal.wEdge;
         g.globalAlpha = alpha * 0.95;
         g.lineWidth = heavy ? 6 : 4;
-        g.beginPath();
-        g.arc(0, 0, r + 3, Math.min(tailA, curA), Math.max(tailA, curA));
-        g.stroke();
+        g.beginPath(); g.arc(0, 0, r + 3, Math.min(tailA, curA), Math.max(tailA, curA)); g.stroke();
         g.restore();
       }
 
-      g.filter = 'none';
-      g.restore();
-
-      // ===== 5. Typhoon High Kick Spinning Golden Wind Vortex =====
-      if (showKickVortex) {
+      // 6) Golden Wind Vortex during High Kick
+      if (p.kickTimer > 0) {
         const k = 1 - p.kickTimer / (p.kickDur || 0.34);
         g.save();
-        g.translate(frontLeg.ax * face * 0.85, frontLeg.ay - 4);
+        g.translate(lungeX + face * 26, groundY - drawH * 0.32 - liftY + bobY);
         g.globalCompositeOperation = 'lighter';
         g.strokeStyle = '#ffe6a3';
         g.globalAlpha = 0.9 * Math.sin(k * Math.PI);
@@ -1050,7 +792,10 @@
         g.restore();
       }
 
-      return { x: tipLocal.x * face, y: tipLocal.y };
+      return {
+        x: isRaiseHold ? face * 14 : Math.cos(heading) * 48,
+        y: isRaiseHold ? -drawH - liftY + 12 + bobY : -drawH * 0.48 - liftY + bobY + Math.sin(heading) * 14
+      };
     }
   };
 
