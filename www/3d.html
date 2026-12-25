@@ -222,7 +222,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v11.0.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v11.1.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -316,7 +316,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v11.0.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v11.1.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
@@ -479,6 +479,10 @@
         else if (n === 'defeat') [320,270,210,145].forEach((f,i)=>this.tone(f,f*0.9,0.22,'sawtooth',0.07,i*0.12));
         else if (n === 'click') this.tone(540, 720, 0.06, 'triangle', 0.05);
         else if (n === 'buy') [523,659,784].forEach((f,i)=>this.tone(f,f,0.14,'triangle',0.07,i*0.06));
+        else if (n === 'bump_stone') { this.tone(120, 52, 0.08, 'triangle', 0.09); this.tone(72, 38, 0.11, 'sine', 0.08); }
+        else if (n === 'bump_wood') { this.tone(175, 76, 0.09, 'triangle', 0.08); this.tone(580, 320, 0.07, 'sine', 0.03, 0.02); }
+        else if (n === 'hit_wall') { this.tone(420, 110, 0.09, 'square', 0.06); this.tone(145, 55, 0.11, 'triangle', 0.08); }
+        else if (n === 'leaf') { this.tone(680, 290, 0.09, 'sine', 0.04); this.tone(460, 220, 0.08, 'triangle', 0.03, 0.03); }
       },
       tick() {
         if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
@@ -582,11 +586,204 @@
     scene.add(sun);
     const rim = new THREE.DirectionalLight(0x60a5fa, 0.72); rim.position.set(-18, 12, -16); scene.add(rim);
 
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x4d7c3f, roughness: 0.92 });
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(42, 46, 2, 48), groundMat);
+    // =========================================================
+    // 4B. PROCEDURAL PBR TEXTURES (COLOR + BUMP, OFFLINE!)
+    // =========================================================
+    function seededNoise(seed) {
+      let s = seed >>> 0;
+      return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    }
+    function makeTexPair(size, rx, ry, drawFn) {
+      const cCol = document.createElement('canvas'); cCol.width = cCol.height = size;
+      const cBmp = document.createElement('canvas'); cBmp.width = cBmp.height = size;
+      drawFn(cCol.getContext('2d'), cBmp.getContext('2d'), size);
+      const map = new THREE.CanvasTexture(cCol);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(rx, ry);
+      map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+      const bumpMap = new THREE.CanvasTexture(cBmp);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(rx, ry);
+      bumpMap.anisotropy = 4;
+      return { map, bumpMap };
+    }
+
+    // 1) Carved Stone Wall & Mortar
+    const stoneTex = makeTexPair(256, 2, 1, (c, b, S) => {
+      const rnd = seededNoise(101);
+      c.fillStyle = '#334155'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#141414'; b.fillRect(0, 0, S, S);
+      const rows = 4, rh = S / rows;
+      for (let r = 0; r < rows; r++) {
+        const cols = 3 + (r % 2), cw = S / cols, off = (r % 2) * (cw * 0.5);
+        for (let k = -1; k <= cols; k++) {
+          const x = k * cw + off + 3, y = r * rh + 3, w = cw - 6, h = rh - 6;
+          const v = 128 + Math.floor(rnd() * 44 - 22);
+          const warm = Math.floor(rnd() * 14 - 4);
+          c.fillStyle = `rgb(${v + warm}, ${v + 4}, ${v + 8})`;
+          c.fillRect(x, y, w, h);
+          // Bevel highlights & bottom shadow on stone block
+          c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x, y, w, 4); c.fillRect(x, y, 3, h);
+          c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x, y + h - 5, w, 5); c.fillRect(x + w - 4, y, 4, h);
+          const bv = 175 + Math.floor(rnd() * 55);
+          b.fillStyle = `rgb(${bv},${bv},${bv})`; b.fillRect(x, y, w, h);
+          b.fillStyle = 'rgb(235,235,235)'; b.fillRect(x + 2, y + 2, w - 4, 3);
+          b.fillStyle = 'rgb(95,95,95)'; b.fillRect(x, y + h - 4, w, 4);
+          // Surface pits & grain
+          for (let p = 0; p < 18; p++) {
+            const px = x + rnd() * w, py = y + rnd() * h, pr = 1 + rnd() * 2.5;
+            c.fillStyle = rnd() > 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.1)';
+            c.fillRect(px, py, pr, pr);
+            b.fillStyle = rnd() > 0.5 ? 'rgb(110,110,110)' : 'rgb(225,225,225)';
+            b.fillRect(px, py, pr, pr);
+          }
+          // Subtle crack on some stones
+          if (rnd() > 0.55) {
+            const cx = x + rnd() * w * 0.7, cy = y + rnd() * h * 0.5;
+            c.strokeStyle = 'rgba(15,23,42,0.5)'; c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + 8 + rnd() * 10, cy + 12 + rnd() * 10); c.stroke();
+            b.strokeStyle = 'rgb(40,40,40)'; b.lineWidth = 2; b.beginPath(); b.moveTo(cx, cy); b.lineTo(cx + 12, cy + 16); b.stroke();
+          }
+        }
+      }
+      // Subtle moss near lower edge
+      for (let i = 0; i < 32; i++) {
+        const mx = rnd() * S, my = S * 0.65 + rnd() * S * 0.35;
+        c.fillStyle = `rgba(34,85,42,${0.14 + rnd() * 0.22})`;
+        c.beginPath(); c.arc(mx, my, 4 + rnd() * 10, 0, 6.28); c.fill();
+      }
+    });
+
+    // 2) Realistic Fibrous Tree Bark
+    const barkTex = makeTexPair(256, 2, 2, (c, b, S) => {
+      const rnd = seededNoise(202);
+      c.fillStyle = '#4a2e19'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#505050'; b.fillRect(0, 0, S, S);
+      for (let i = 0; i < 64; i++) {
+        const x = rnd() * S, w = 2 + rnd() * 9;
+        const dark = rnd() > 0.45;
+        c.fillStyle = dark ? `rgba(26,14,6,${0.45 + rnd() * 0.4})` : `rgba(128,84,48,${0.32 + rnd() * 0.35})`;
+        b.fillStyle = dark ? `rgb(${30 + Math.floor(rnd()*35)},${30 + Math.floor(rnd()*35)},${30 + Math.floor(rnd()*35)})`
+                           : `rgb(${180 + Math.floor(rnd()*65)},${180 + Math.floor(rnd()*65)},${180 + Math.floor(rnd()*65)})`;
+        c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x + rnd()*14 - 7, S*0.33, x + rnd()*14 - 7, S*0.66, x + rnd()*8 - 4, S);
+        c.lineWidth = w; c.strokeStyle = c.fillStyle; c.stroke();
+        b.beginPath(); b.moveTo(x, 0); b.bezierCurveTo(x + rnd()*12 - 6, S*0.33, x + rnd()*12 - 6, S*0.66, x + rnd()*6 - 3, S);
+        b.lineWidth = w; b.strokeStyle = b.fillStyle; b.stroke();
+      }
+      // Bark knot
+      const kx = S * 0.48, ky = S * 0.55;
+      c.fillStyle = '#241307'; c.beginPath(); c.ellipse(kx, ky, 9, 14, 0, 0, 6.28); c.fill();
+      c.strokeStyle = '#7c4d29'; c.lineWidth = 3; c.stroke();
+      b.fillStyle = '#181818'; b.beginPath(); b.ellipse(kx, ky, 9, 14, 0, 0, 6.28); b.fill();
+      // Lichen patches
+      for (let i = 0; i < 14; i++) {
+        c.fillStyle = 'rgba(132,169,92,0.18)';
+        c.beginPath(); c.arc(rnd()*S, rnd()*S, 3 + rnd()*6, 0, 6.28); c.fill();
+      }
+    });
+
+    // 3) Layered Foliage Texture
+    const leafTex = makeTexPair(256, 2, 2, (c, b, S) => {
+      const rnd = seededNoise(303);
+      c.fillStyle = '#14532d'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#404040'; b.fillRect(0, 0, S, S);
+      for (let i = 0; i < 240; i++) {
+        const x = rnd() * S, y = rnd() * S, rx = 8 + rnd() * 14, ry = 5 + rnd() * 9, ang = rnd() * Math.PI;
+        const g = 92 + Math.floor(rnd() * 88);
+        c.fillStyle = `rgb(${22 + Math.floor(rnd()*34)}, ${g}, ${32 + Math.floor(rnd()*28)})`;
+        c.save(); c.translate(x, y); c.rotate(ang);
+        c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.28); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,0.22)'; c.lineWidth = 1; c.stroke(); c.restore();
+        const bv = 120 + Math.floor(rnd() * 125);
+        b.fillStyle = `rgb(${bv},${bv},${bv})`;
+        b.save(); b.translate(x, y); b.rotate(ang);
+        b.beginPath(); b.ellipse(0, 0, rx, ry, 0, 0, 6.28); b.fill(); b.restore();
+      }
+    });
+
+    // 4) Ground Grass / Soil / Biome Detail (grayscale-friendly warm tint)
+    const groundTex = makeTexPair(512, 10, 10, (c, b, S) => {
+      const rnd = seededNoise(404);
+      c.fillStyle = '#c8cfc0'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#7c7c7c'; b.fillRect(0, 0, S, S);
+      for (let i = 0; i < 160; i++) {
+        const x = rnd() * S, y = rnd() * S, r = 10 + rnd() * 34;
+        const d = rnd() > 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)';
+        c.fillStyle = d; c.beginPath(); c.arc(x, y, r, 0, 6.28); c.fill();
+      }
+      for (let i = 0; i < 900; i++) {
+        const x = rnd() * S, y = rnd() * S, h = 4 + rnd() * 10;
+        const shade = Math.floor(175 + rnd() * 75);
+        c.strokeStyle = `rgb(${shade-10},${shade},${shade-14})`; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd()-0.5)*5, y - h); c.stroke();
+        b.strokeStyle = rnd() > 0.4 ? 'rgb(200,200,200)' : 'rgb(85,85,85)'; b.lineWidth = 1.6;
+        b.beginPath(); b.moveTo(x, y); b.lineTo(x + (rnd()-0.5)*5, y - h); b.stroke();
+      }
+      for (let i = 0; i < 60; i++) {
+        const x = rnd() * S, y = rnd() * S, r = 1.5 + rnd() * 3.5;
+        c.fillStyle = 'rgba(70,65,58,0.45)'; c.beginPath(); c.arc(x, y, r, 0, 6.28); c.fill();
+        b.fillStyle = 'rgb(230,230,230)'; b.beginPath(); b.arc(x, y, r, 0, 6.28); b.fill();
+      }
+    });
+
+    // 5) Arena Cobblestone Tiles
+    const cobbleTex = makeTexPair(256, 8, 8, (c, b, S) => {
+      const rnd = seededNoise(505);
+      c.fillStyle = '#64748b'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#202020'; b.fillRect(0, 0, S, S);
+      const n = 4, sz = S / n;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const ox = (y % 2) * (sz * 0.5);
+        for (const dx of [0, -S]) {
+          const px = x * sz + ox + dx + 3, py = y * sz + 3, w = sz - 6, h = sz - 6;
+          const v = 185 + Math.floor(rnd() * 44 - 22);
+          c.fillStyle = `rgb(${v},${v-2},${v-6})`; c.fillRect(px, py, w, h);
+          c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(px, py, w, 3);
+          c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(px, py + h - 4, w, 4);
+          const bv = 180 + Math.floor(rnd() * 50);
+          b.fillStyle = `rgb(${bv},${bv},${bv})`; b.fillRect(px, py, w, h);
+        }
+      }
+    });
+
+    // 6) Timber Wood Planks
+    const woodTex = makeTexPair(256, 1, 1, (c, b, S) => {
+      const rnd = seededNoise(606);
+      c.fillStyle = '#78350f'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#505050'; b.fillRect(0, 0, S, S);
+      const planks = 6, ph = S / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = i * ph;
+        const r = 132 + Math.floor(rnd() * 28), g = 74 + Math.floor(rnd() * 22), bl = 34 + Math.floor(rnd() * 14);
+        c.fillStyle = `rgb(${r},${g},${bl})`; c.fillRect(0, y + 2, S, ph - 4);
+        b.fillStyle = `rgb(${165 + Math.floor(rnd()*40)},${165 + Math.floor(rnd()*40)},${165 + Math.floor(rnd()*40)})`;
+        b.fillRect(0, y + 2, S, ph - 4);
+        for (let k = 0; k < 10; k++) {
+          const gy = y + 4 + rnd() * (ph - 8);
+          c.strokeStyle = 'rgba(40,18,6,0.28)'; c.lineWidth = 1.4;
+          c.beginPath(); c.moveTo(0, gy); c.lineTo(S, gy + (rnd()-0.5)*3); c.stroke();
+          b.strokeStyle = 'rgb(110,110,110)'; b.beginPath(); b.moveTo(0, gy); b.lineTo(S, gy); b.stroke();
+        }
+      }
+    });
+
+    // 7) Stratified Rock / Boulder Texture
+    const rockTex = makeTexPair(256, 1, 1, (c, b, S) => {
+      const rnd = seededNoise(707);
+      c.fillStyle = '#64748b'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#606060'; b.fillRect(0, 0, S, S);
+      for (let i = 0; i < 80; i++) {
+        const x = rnd() * S, y = rnd() * S, w = 16 + rnd() * 44, h = 8 + rnd() * 20;
+        const v = 90 + Math.floor(rnd() * 90);
+        c.fillStyle = `rgba(${v},${v+2},${v+5},0.5)`; c.fillRect(x, y, w, h);
+        const bv = 60 + Math.floor(rnd() * 180);
+        b.fillStyle = `rgba(${bv},${bv},${bv},0.55)`; b.fillRect(x, y, w, h);
+      }
+    });
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x4d7c3f, map: groundTex.map, bumpMap: groundTex.bumpMap, bumpScale: 0.14, roughness: 0.94 });
+    const ground = new THREE.Mesh(new THREE.CylinderGeometry(48, 52, 2, 48), groundMat);
     ground.position.y = -1; ground.receiveShadow = true; scene.add(ground);
 
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.16, roughness: 0.86 });
     const stoneRing = new THREE.Mesh(new THREE.CylinderGeometry(18, 18.8, 0.2, 48), ringMat);
     stoneRing.position.y = 0.02; stoneRing.receiveShadow = true; scene.add(stoneRing);
     const goldArc = new THREE.Mesh(new THREE.RingGeometry(11.5, 12.1, 48), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
@@ -594,54 +791,184 @@
 
     const envGroup = new THREE.Group(); scene.add(envGroup);
     const villageGroup = new THREE.Group(); scene.add(villageGroup);
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88 });
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, map: stoneTex.map, bumpMap: stoneTex.bumpMap, bumpScale: 0.22, roughness: 0.9, metalness: 0.05 });
+    const copingMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, map: stoneTex.map, bumpMap: stoneTex.bumpMap, bumpScale: 0.14, roughness: 0.84 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0xb8906e, map: barkTex.map, bumpMap: barkTex.bumpMap, bumpScale: 0.26, roughness: 0.96 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, map: leafTex.map, bumpMap: leafTex.bumpMap, bumpScale: 0.18, roughness: 0.8 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd9b38c, map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.16, roughness: 0.85 });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, map: rockTex.map, bumpMap: rockTex.bumpMap, bumpScale: 0.25, roughness: 0.92, flatShading: true });
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2c1a, roughness: 1.0 });
+
+    // Solid colliders & swayable trees!
+    const obstacles = [];
+    const swayTrees = [];
+
+    function makeTexturedTree(x, z, sc = 1.0, solid = true) {
+      const grp = new THREE.Group();
+      // Flared grounded dirt/moss ring
+      const soil = new THREE.Mesh(new THREE.CircleGeometry(1.18 * sc, 12), soilMat);
+      soil.rotation.x = -Math.PI / 2; soil.position.y = 0.06; soil.receiveShadow = true; grp.add(soil);
+      // Root flares for real grounded silhouette
+      for (let r = 0; r < 4; r++) {
+        const ra = r * (Math.PI / 2) + 0.3;
+        const root = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * sc, 0.30 * sc, 0.72 * sc, 6), trunkMat);
+        root.position.set(Math.cos(ra) * 0.34 * sc, 0.25 * sc, Math.sin(ra) * 0.34 * sc);
+        root.rotation.z = -Math.cos(ra) * 0.65; root.rotation.x = Math.sin(ra) * 0.65;
+        root.castShadow = true; root.receiveShadow = true; grp.add(root);
+      }
+      // Textured thick trunk
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.34 * sc, 0.56 * sc, 2.75 * sc, 10), trunkMat);
+      tr.position.y = 1.35 * sc; tr.castShadow = true; tr.receiveShadow = true; grp.add(tr);
+      // Swayable multi-tier foliage crown
+      const crown = new THREE.Group(); crown.position.y = 2.4 * sc;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2 * sc, 2.9 * sc, 9), leafMat);
+      c1.position.y = 0.9 * sc; c1.castShadow = true; c1.receiveShadow = true; crown.add(c1);
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.68 * sc, 2.6 * sc, 9), leafMat);
+      c2.position.y = 2.3 * sc; c2.castShadow = true; c2.receiveShadow = true; crown.add(c2);
+      const c3 = new THREE.Mesh(new THREE.ConeGeometry(1.08 * sc, 2.1 * sc, 8), leafMat);
+      c3.position.y = 3.55 * sc; c3.castShadow = true; crown.add(c3);
+      grp.add(crown);
+      grp.position.set(x, 0, z);
+      envGroup.add(grp);
+      const td = { grp, crown, x, z, shake: 0, phase: Math.random() * 6.28 };
+      swayTrees.push(td);
+      if (solid) obstacles.push({ kind: 'tree', x, z, r: 0.72 * sc, h: 5.5 * sc, treeRef: td });
+    }
+
+    function makeBoulder(x, z, sc = 1.0) {
+      const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * sc, 0), rockMat);
+      b.scale.set(1.25, 0.78, 1.05); b.position.set(x, 0.56 * sc, z);
+      b.rotation.set(0.3, x * 1.1, 0.2); b.castShadow = true; b.receiveShadow = true;
+      envGroup.add(b);
+      obstacles.push({ kind: 'rock', x, z, r: 1.18 * sc, h: 1.45 * sc });
+    }
 
     function rebuildBiome(sky, fog, gCol, rCol, isOpen) {
       scene.background.setHex(sky); scene.fog.color.setHex(fog);
       groundMat.color.setHex(gCol); ringMat.color.setHex(rCol);
+      // Tint stone walls & foliage harmoniously per biome!
+      const isDesert = gCol === 0xc29248, isVolcano = gCol === 0x292524, isVillage = gCol === 0x57534e;
+      wallMat.color.setHex(isDesert ? 0xe7c995 : (isVolcano ? 0x645b58 : (isVillage ? 0xb5b0a8 : 0xcbd5e1)));
+      copingMat.color.setHex(isDesert ? 0xc29d63 : (isVolcano ? 0x4b4340 : 0x94a3b8));
+      leafMat.color.setHex(isDesert ? 0x97a86b : (isVolcano ? 0x7a4a3a : 0x86efac));
       stoneRing.scale.setScalar(isOpen ? 1.55 : 1.0);
       goldArc.scale.setScalar(isOpen ? 1.55 : 1.0);
       envGroup.clear(); villageGroup.clear();
-      const arenaR = isOpen ? 28 : 18.5;
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.82, 4.2 + (i%2)*1.5, 8), pillarMat);
-        p.position.set(Math.cos(a) * arenaR, 2.1, Math.sin(a) * arenaR); p.castShadow = true; p.receiveShadow = true;
-        envGroup.add(p);
+      obstacles.length = 0; swayTrees.length = 0;
+
+      const arenaR = isOpen ? 27.6 : 18.2;
+      const wallSegs = isOpen ? 24 : 16;
+      const chordLen = 2 * arenaR * Math.sin(Math.PI / wallSegs) + 0.55;
+      const wallH = 2.9, wallT = 1.35;
+
+      // 1) CONTINUOUS SOLID TEXTURED STONE FORTRESS WALL
+      for (let i = 0; i < wallSegs; i++) {
+        const a = ((i + 0.5) / wallSegs) * Math.PI * 2;
+        const wx = Math.cos(a) * arenaR, wz = Math.sin(a) * arenaR;
+        const wGrp = new THREE.Group();
+        wGrp.position.set(wx, 0, wz);
+        wGrp.rotation.y = -a + Math.PI / 2;
+        // Main chiseled stone block wall
+        const body = new THREE.Mesh(new THREE.BoxGeometry(chordLen, wallH, wallT), wallMat);
+        body.position.y = wallH * 0.5; body.castShadow = true; body.receiveShadow = true; wGrp.add(body);
+        // Stone coping ledge on top
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(chordLen + 0.12, 0.34, wallT + 0.32), copingMat);
+        cap.position.y = wallH + 0.17; cap.castShadow = true; cap.receiveShadow = true; wGrp.add(cap);
+        // Battlement merlons
+        const mCnt = isOpen ? 3 : 2;
+        for (let m = 0; m < mCnt; m++) {
+          const mx = (m - (mCnt - 1) * 0.5) * (chordLen / mCnt);
+          const merl = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, wallT + 0.16), wallMat);
+          merl.position.set(mx, wallH + 0.68, 0); merl.castShadow = true; merl.receiveShadow = true; wGrp.add(merl);
+        }
+        // Subtle base plinth so wall grips the ground tightly
+        const base = new THREE.Mesh(new THREE.BoxGeometry(chordLen + 0.18, 0.45, wallT + 0.44), copingMat);
+        base.position.y = 0.22; base.receiveShadow = true; wGrp.add(base);
+        envGroup.add(wGrp);
+        // EXACT Oriented Box Collider matching visual wall!
+        obstacles.push({ kind: 'wall', x: wx, z: wz, hw: chordLen * 0.52, hd: (wallT + 0.42) * 0.5, ang: -a + Math.PI / 2, h: wallH + 1.0 });
       }
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2 + 0.14, r = arenaR + 4 + (i % 3) * 4;
-        const grp = new THREE.Group();
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.44, 2.3, 7), trunkMat); tr.position.y = 1.15; tr.castShadow = true; grp.add(tr);
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.6, 7), leafMat); c1.position.y = 3.3; c1.castShadow = true; grp.add(c1);
-        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.8, 7), leafMat); c2.position.y = 5.1; c2.castShadow = true; grp.add(c2);
-        grp.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); envGroup.add(grp);
+
+      // 2) Tall Stone Buttress Towers with glowing brazier lanterns
+      const towerCount = isOpen ? 8 : 8;
+      for (let i = 0; i < towerCount; i++) {
+        const a = (i / towerCount) * Math.PI * 2;
+        const px = Math.cos(a) * arenaR, pz = Math.sin(a) * arenaR;
+        const tH = 5.1 + (i % 2) * 0.9;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(2.15, tH, 2.15), wallMat);
+        p.position.set(px, tH * 0.5, pz); p.rotation.y = -a; p.castShadow = true; p.receiveShadow = true; envGroup.add(p);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.45, 2.55), copingMat);
+        cap.position.set(px, tH + 0.22, pz); cap.rotation.y = -a; envGroup.add(cap);
+        const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), isVolcano ? new THREE.MeshBasicMaterial({ color: 0xf97316 }) : flameMat);
+        flame.position.set(px, tH + 0.95, pz); envGroup.add(flame);
+        obstacles.push({ kind: 'pillar', x: px, z: pz, r: 1.48, h: tH + 0.5 });
       }
-      const mtnMat = new THREE.MeshStandardMaterial({ color: fog, roughness: 0.96, flatShading: true });
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2, h = 15 + (i%4)*6;
-        const m = new THREE.Mesh(new THREE.ConeGeometry(12 + (i%3)*3, h, 6), mtnMat);
-        m.position.set(Math.cos(a) * 58, h * 0.45 - 2, Math.sin(a) * 58); envGroup.add(m);
-      }
+
+      // 3) ACCESSIBLE SOLID TREES & BOULDERS inside playable ground!
       if (isOpen) {
-        // Sanctuary Fountain (center — heals!)
-        const fBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 0.7, 16), pillarMat);
-        fBase.position.set(0, 0.35, 0); fBase.receiveShadow = true; villageGroup.add(fBase);
-        const water = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.45, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
-        water.position.set(0, 0.6, 0); villageGroup.add(water);
-        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
-        orb.position.set(0, 2.1, 0); villageGroup.add(orb);
-        // Merchant Stall (-7, -5)
-        const stall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.0, 1.8), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-        stall.position.set(-7, 1.0, -5); stall.castShadow = true; villageGroup.add(stall);
-        const awning = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.0, 4), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
-        awning.position.set(-7, 2.5, -5); awning.rotation.y = Math.PI / 4; villageGroup.add(awning);
-        // Stage Portal (7, -5)
-        const portal = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.22, 12, 28), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+        // Lush grove inside the open world (well clear of village center & chest ring)
+        const treeSpots = [
+          [-14, 11, 1.15], [-19, 4, 1.05], [-18, -11, 1.2], [-10, -19, 1.1],
+          [0, -21, 1.15], [12, -18, 1.08], [20, -9, 1.18], [20, 7, 1.12],
+          [13, 17, 1.05], [3, 20, 1.2], [-8, 19, 1.06], [12, 5, 0.98], [-11, 2, 0.94]
+        ];
+        treeSpots.forEach(([tx, tz, sc]) => makeTexturedTree(tx, tz, sc, true));
+        makeBoulder(-12.5, -12.5, 1.15);
+        makeBoulder(13.5, -10.5, 1.0);
+        makeBoulder(-5.5, 13.5, 0.95);
+        makeBoulder(15.5, 12.0, 1.2);
+      } else {
+        // 4 solid corner guardian trees + 4 mossy boulders hugging the arena edge (keeps fighting center wide open!)
+        [0.42, 1.98, 3.56, 5.12].forEach(a => makeTexturedTree(Math.cos(a) * (arenaR - 2.95), Math.sin(a) * (arenaR - 2.95), 0.96, true));
+        [1.18, 2.74, 4.32, 5.88].forEach(a => makeBoulder(Math.cos(a) * (arenaR - 2.35), Math.sin(a) * (arenaR - 2.35), 0.9));
+      }
+
+      // 4) Scenic outer forest ring outside the fortress wall
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 + 0.14, r = arenaR + 4.8 + (i % 3) * 4.2;
+        makeTexturedTree(Math.cos(a) * r, Math.sin(a) * r, 1.1 + (i % 3) * 0.22, false);
+      }
+
+      const mtnMat = new THREE.MeshStandardMaterial({ color: fog, map: rockTex.map, bumpMap: rockTex.bumpMap, bumpScale: 0.1, roughness: 0.96, flatShading: true });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2, h = 16 + (i%4)*6;
+        const m = new THREE.Mesh(new THREE.ConeGeometry(13 + (i%3)*3, h, 7), mtnMat);
+        m.position.set(Math.cos(a) * 62, h * 0.45 - 2, Math.sin(a) * 62); envGroup.add(m);
+      }
+
+      if (isOpen) {
+        // Solid Sanctuary Fountain (center — heals when standing at its stone rim!)
+        const fBase = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.95, 0.78, 20), wallMat);
+        fBase.position.set(0, 0.39, 0); fBase.castShadow = true; fBase.receiveShadow = true; villageGroup.add(fBase);
+        const fRim = new THREE.Mesh(new THREE.TorusGeometry(2.48, 0.24, 10, 24), copingMat);
+        fRim.rotation.x = Math.PI / 2; fRim.position.set(0, 0.82, 0); villageGroup.add(fRim);
+        const water = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 0.45, 20), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.86 }));
+        water.position.set(0, 0.62, 0); villageGroup.add(water);
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.62), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+        orb.position.set(0, 2.15, 0); villageGroup.add(orb);
+        obstacles.push({ kind: 'fountain', x: 0, z: 0, r: 2.75, h: 1.5 });
+
+        // Solid Textured Timber Merchant Stall (-7, -5)
+        const stall = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.35, 1.85), woodMat);
+        stall.position.set(-7, 0.68, -5); stall.castShadow = true; stall.receiveShadow = true; villageGroup.add(stall);
+        [[-1.25,-0.8],[1.25,-0.8],[-1.25,0.8],[1.25,0.8]].forEach(([ox, oz]) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.4, 0.18), trunkMat);
+          post.position.set(-7 + ox, 1.2, -5 + oz); post.castShadow = true; villageGroup.add(post);
+        });
+        const awning = new THREE.Mesh(new THREE.ConeGeometry(2.45, 1.05, 4), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.78 }));
+        awning.position.set(-7, 2.85, -5); awning.rotation.y = Math.PI / 4; awning.castShadow = true; villageGroup.add(awning);
+        obstacles.push({ kind: 'stall', x: -7, z: -5, hw: 1.48, hd: 1.02, ang: 0, h: 2.8 });
+
+        // Stage Portal Archway (7, -5) — solid twin stone pillars, walk right up to center!
+        [-1.85, 1.85].forEach(ox => {
+          const pp = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.6, 0.75), wallMat);
+          pp.position.set(7 + ox, 1.8, -5); pp.castShadow = true; pp.receiveShadow = true; villageGroup.add(pp);
+          obstacles.push({ kind: 'pillar', x: 7 + ox, z: -5, r: 0.56, h: 3.6 });
+        });
+        const portal = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.22, 12, 28), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
         portal.position.set(7, 1.9, -5); villageGroup.add(portal);
-        const core = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+        const core = new THREE.Mesh(new THREE.CircleGeometry(1.38, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.52, side: THREE.DoubleSide }));
         core.position.set(7, 1.9, -5); villageGroup.add(core);
       }
     }
@@ -730,6 +1057,132 @@
         const a = Math.random() * 6.28, sp = 2.5 + Math.random() * 5;
         scene.add(m); sparks.push({ m, vx: Math.cos(a)*sp, vy: 2+Math.random()*4.5, vz: Math.sin(a)*sp, life: 0.42 });
       }
+    }
+    const leafGeo = new THREE.BoxGeometry(0.24, 0.05, 0.14);
+    const dustGeo = new THREE.DodecahedronGeometry(0.18, 0);
+    function spawnLeaves(x, y, z, cnt = 7) {
+      const cols = [0x22c55e, 0x4ade80, 0x15803d, 0x86efac];
+      for (let i = 0; i < cnt; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length] });
+        const m = new THREE.Mesh(leafGeo, mat); m.position.set(x + (Math.random()-0.5)*0.9, y + 1.8 + Math.random()*1.4, z + (Math.random()-0.5)*0.9);
+        const a = Math.random() * 6.28, sp = 1.2 + Math.random() * 2.6;
+        scene.add(m); sparks.push({ m, vx: Math.cos(a)*sp, vy: 1.5+Math.random()*2.8, vz: Math.sin(a)*sp, life: 0.72, leaf: true });
+      }
+    }
+    function spawnDust(x, y, z, col = 0xcbd5e1, cnt = 5) {
+      const mat = new THREE.MeshBasicMaterial({ color: col });
+      for (let i = 0; i < cnt; i++) {
+        const m = new THREE.Mesh(dustGeo, mat); m.position.set(x + (Math.random()-0.5)*0.35, y + 0.55 + Math.random()*0.65, z + (Math.random()-0.5)*0.35);
+        const a = Math.random() * 6.28, sp = 1.0 + Math.random() * 2.4;
+        scene.add(m); sparks.push({ m, vx: Math.cos(a)*sp, vy: 1.2+Math.random()*2.2, vz: Math.sin(a)*sp, life: 0.36 });
+      }
+    }
+    let bumpCd = 0;
+    function isSpotClear(x, z, pad = 1.1) {
+      for (const o of obstacles) {
+        if (o.kind === 'wall' || o.kind === 'stall') {
+          const ca = Math.cos(-o.ang), sa = Math.sin(-o.ang);
+          const lx = (x - o.x) * ca - (z - o.z) * sa;
+          const lz = (x - o.x) * sa + (z - o.z) * ca;
+          if (Math.abs(lx) < o.hw + pad && Math.abs(lz) < o.hd + pad) return false;
+        } else {
+          if (Math.hypot(x - o.x, z - o.z) < o.r + pad) return false;
+        }
+      }
+      return true;
+    }
+    function findClearSpot(prefX, prefZ, pad = 1.15) {
+      if (isSpotClear(prefX, prefZ, pad)) return [prefX, prefZ];
+      for (let r = 1.5; r <= 7; r += 1.2) {
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const nx = prefX + Math.cos(a) * r, nz = prefZ + Math.sin(a) * r;
+          if (Math.hypot(nx, nz) < game.worldR - 1.2 && isSpotClear(nx, nz, pad)) return [nx, nz];
+        }
+      }
+      return [prefX, prefZ];
+    }
+    // Solid circle vs (circles + rotated stone walls + merchant stall) with smooth sliding & tactile feedback!
+    function resolveEntityObstacles(ent, rad, isPlayer = false) {
+      let hitKind = null, hitObs = null, hitImpact = 0;
+      for (let pass = 0; pass < 2; pass++) {
+        for (const o of obstacles) {
+          let nx = 0, nz = 0, pen = 0;
+          if (o.kind === 'wall' || o.kind === 'stall') {
+            const ca = Math.cos(-o.ang), sa = Math.sin(-o.ang);
+            const dx = ent.x - o.x, dz = ent.z - o.z;
+            const lx = dx * ca - dz * sa;
+            const lz = dx * sa + dz * ca;
+            const cx = clamp(lx, -o.hw, o.hw), cz = clamp(lz, -o.hd, o.hd);
+            let dlx = lx - cx, dlz = lz - cz;
+            const distSq = dlx * dlx + dlz * dlz;
+            if (distSq >= rad * rad) continue;
+            if (distSq > 1e-6) {
+              const d = Math.sqrt(distSq);
+              pen = rad - d;
+              dlx /= d; dlz /= d;
+            } else {
+              // Inside box fallback: push out along nearest face
+              const px = o.hw - Math.abs(lx), pz = o.hd - Math.abs(lz);
+              if (px < pz) { dlx = lx >= 0 ? 1 : -1; dlz = 0; pen = px + rad; }
+              else { dlx = 0; dlz = lz >= 0 ? 1 : -1; pen = pz + rad; }
+            }
+            const cw = Math.cos(o.ang), sw = Math.sin(o.ang);
+            nx = dlx * cw - dlz * sw;
+            nz = dlx * sw + dlz * cw;
+          } else {
+            const dx = ent.x - o.x, dz = ent.z - o.z;
+            const d = Math.hypot(dx, dz), minD = o.r + rad;
+            if (d >= minD) continue;
+            if (d > 1e-4) { nx = dx / d; nz = dz / d; pen = minD - d; }
+            else { nx = 1; nz = 0; pen = minD; }
+          }
+          ent.x += nx * pen; ent.z += nz * pen;
+          const vn = ent.vx * nx + ent.vz * nz;
+          if (vn < 0) {
+            const impact = -vn;
+            // Remove inward velocity (zero tunneling) and slide smoothly along wall/bark!
+            ent.vx -= nx * vn * 1.04;
+            ent.vz -= nz * vn * 1.04;
+            if (impact > hitImpact) { hitImpact = impact; hitKind = o.kind; hitObs = o; }
+          }
+        }
+        // Outer hard perimeter fallback inside the stone fortress ring
+        const rMax = game.worldR + 0.15 - rad;
+        const rE = Math.hypot(ent.x, ent.z);
+        if (rE > rMax) {
+          const nx = -ent.x / rE, nz = -ent.z / rE;
+          ent.x = (ent.x / rE) * rMax; ent.z = (ent.z / rE) * rMax;
+          const vn = ent.vx * nx + ent.vz * nz;
+          if (vn < 0) { ent.vx -= nx * vn; ent.vz -= nz * vn; }
+        }
+      }
+      if (isPlayer && hitObs && hitImpact > 2.2 && bumpCd <= 0) {
+        bumpCd = 0.28;
+        if (hitKind === 'tree') {
+          if (hitObs.treeRef) hitObs.treeRef.shake = Math.min(1.0, hitObs.treeRef.shake + 0.72);
+          spawnLeaves(hitObs.x, 0.8, hitObs.z, 6);
+          Audio.play('bump_wood');
+          shake = Math.max(shake, 0.08);
+        } else {
+          spawnDust(ent.x - ent.vx * 0.03, ent.y, ent.z - ent.vz * 0.03, hitKind === 'stall' ? 0xd9b38c : 0xcbd5e1, 5);
+          Audio.play(hitKind === 'stall' ? 'bump_wood' : 'bump_stone');
+          shake = Math.max(shake, 0.10);
+        }
+      }
+    }
+    function checkProjObstacle(x, z, rad = 0.28) {
+      for (const o of obstacles) {
+        if (o.kind === 'wall' || o.kind === 'stall') {
+          const ca = Math.cos(-o.ang), sa = Math.sin(-o.ang);
+          const lx = (x - o.x) * ca - (z - o.z) * sa;
+          const lz = (x - o.x) * sa + (z - o.z) * ca;
+          if (Math.abs(lx) < o.hw + rad && Math.abs(lz) < o.hd + rad) return o;
+        } else if (o.kind !== 'fountain') {
+          if (Math.hypot(x - o.x, z - o.z) < o.r + rad) return o;
+        }
+      }
+      return null;
     }
     function spawnSlash(x, y, z, yaw, col, rad = 2.4) {
       const m = new THREE.Mesh(new THREE.RingGeometry(rad*0.55, rad, 28, 1, -1.9, 3.8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
@@ -836,7 +1289,7 @@
     }
     function enterStage(id) {
       Audio.unlock(); Audio.setMode('stage');
-      game.mode = 'stage'; game.stageId = id; game.wave = 0; game.bossSpawned = false; game.paused = false; game.revived = false; game.doubled = false; game.worldR = 16.5;
+      game.mode = 'stage'; game.stageId = id; game.wave = 0; game.bossSpawned = false; game.paused = false; game.revived = false; game.doubled = false; game.worldR = 17.2;
       clearEntities();
       const st = STAGES.find(s => s.id === id) || STAGES[0];
       rebuildBiome(st.sky, st.fog, st.ground, st.ring, false);
@@ -846,22 +1299,24 @@
     }
     function enterOpenWorld() {
       Audio.unlock(); Audio.setMode('openworld');
-      game.mode = 'openworld'; game.paused = false; game.revived = false; game.worldR = 26.5;
+      game.mode = 'openworld'; game.paused = false; game.revived = false; game.worldR = 26.6;
       clearEntities();
       rebuildBiome(0x7dd3fc, 0xdbeafe, 0x4d7c3f, 0xd6d3d1, true);
       const stats = getStats();
-      Object.assign(player, { x:0, y:0, z:6, vx:0, vy:0, vz:0, grounded:true, jumps:0, maxHp:stats.maxHp, hp:stats.maxHp, invuln:1 });
+      Object.assign(player, { x:0, y:0, z:6.2, vx:0, vy:0, vz:0, grounded:true, jumps:0, maxHp:stats.maxHp, hp:stats.maxHp, invuln:1 });
       const st = STAGES[0];
-      for (let i = 0; i < 6; i++) { const a = (i/6)*Math.PI*2; spawnEnemy(false, Math.cos(a)*16, Math.sin(a)*16, st); }
-      for (let i = 0; i < 12; i++) { const a = Math.random()*6.28, r = 6 + Math.random()*17; spawnPickup(Math.cos(a)*r, Math.sin(a)*r, i%2?'coin':'power', i%2?20:24); }
-      // 3 golden treasure chests
+      for (let i = 0; i < 6; i++) { const a = (i/6)*Math.PI*2; const [ex, ez] = findClearSpot(Math.cos(a)*15.5, Math.sin(a)*15.5, 1.3); spawnEnemy(false, ex, ez, st); }
+      for (let i = 0; i < 12; i++) { const a = Math.random()*6.28, r = 6.5 + Math.random()*16; const [px, pz] = findClearSpot(Math.cos(a)*r, Math.sin(a)*r, 1.0); spawnPickup(px, pz, i%2?'coin':'power', i%2?20:24); }
+      // 3 solid textured golden treasure chests
       for (let i = 0; i < 3; i++) {
-        const a = i * 2.1 + 0.5, cx = Math.cos(a)*18, cz = Math.sin(a)*18;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.0), new THREE.MeshStandardMaterial({ color: 0x92400e, emissive: 0xf59e0b, emissiveIntensity: 0.25 }));
-        m.position.set(cx, 0.45, cz); m.castShadow = true; scene.add(m);
+        const a = i * 2.1 + 0.5;
+        const [cx, cz] = findClearSpot(Math.cos(a)*17, Math.sin(a)*17, 1.4);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.0), new THREE.MeshStandardMaterial({ color: 0x92400e, map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.14, emissive: 0xf59e0b, emissiveIntensity: 0.22 }));
+        m.position.set(cx, 0.45, cz); m.castShadow = true; m.receiveShadow = true; scene.add(m);
         chests.push({ m, x: cx, z: cz, opened: false });
+        obstacles.push({ kind: 'chest', x: cx, z: cz, r: 0.78, h: 0.9 });
       }
-      showModeUI('openworld'); showBanner('🗺️ العالم المفتوح 3D — النافورة تشفيك!', 2.2); updateUI();
+      showModeUI('openworld'); showBanner('🗺️ العالم المفتوح 3D — جدران وأشجار صلبة بملمس حقيقي!', 2.3); updateUI();
     }
 
     function handleVictory() {
@@ -920,6 +1375,22 @@
             hitEnemy(e, dmg, (dx/Math.max(0.1,d))*pwr, (dz/Math.max(0.1,d))*pwr, w.color);
             if (isFin) spawnBolt(e.x, e.z, w.color);
           }
+        }
+        // Tactile physical feedback when weapon hits trees or stone walls!
+        const hx = player.x + Math.sin(player.yaw) * Math.min(2.2, w.range * 0.6);
+        const hz = player.z + Math.cos(player.yaw) * Math.min(2.2, w.range * 0.6);
+        const hitObs = checkProjObstacle(hx, hz, 0.85);
+        if (hitObs) {
+          if (hitObs.kind === 'tree') {
+            if (hitObs.treeRef) hitObs.treeRef.shake = 1.0;
+            spawnLeaves(hitObs.x, 1.0, hitObs.z, 10);
+            Audio.play('leaf');
+          } else {
+            spawnDust(hx, player.y + 0.4, hz, 0xe2e8f0, 7);
+            spawnSparks(hx, player.y, hz, 0xfde047, 5);
+            Audio.play('hit_wall');
+          }
+          shake = Math.max(shake, 0.14);
         }
         shake = Math.max(shake, isFin ? 0.32 : 0.14);
       }
@@ -1155,8 +1626,8 @@
           if (player.y <= 0) { player.y = 0; player.vy = 0; player.grounded = true; player.jumps = 0; }
         }
         player.x += player.vx * dt; player.z += player.vz * dt;
-        const rP = Math.hypot(player.x, player.z);
-        if (rP > game.worldR) { player.x = player.x / rP * game.worldR; player.z = player.z / rP * game.worldR; }
+        bumpCd = Math.max(0, bumpCd - dt);
+        resolveEntityObstacles(player, 0.62, true);
         playerRig.root.position.set(player.x, player.y, player.z);
         playerRig.root.rotation.y = player.yaw;
         playerRig.ring.position.y = 0.1 - player.y;
@@ -1172,12 +1643,12 @@
         // Open World village interactions
         interactFn = null;
         if (game.mode === 'openworld') {
-          if (Math.hypot(player.x, player.z) < 4.0 && player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + 25 * dt); updateUI(); }
-          if (Math.hypot(player.x + 7, player.z + 5) < 3.6) { $('interactBtn').textContent = '🛒 فتح المتجر والربح'; interactFn = openShop; $('interactBtn').classList.remove('hidden'); }
+          if (Math.hypot(player.x, player.z) < 4.3 && player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + 25 * dt); updateUI(); }
+          if (Math.hypot(player.x + 7, player.z + 5) < 3.9) { $('interactBtn').textContent = '🛒 فتح المتجر والربح'; interactFn = openShop; $('interactBtn').classList.remove('hidden'); }
           else if (Math.hypot(player.x - 7, player.z + 5) < 3.6) { $('interactBtn').textContent = '🏆 دخول بوابة المراحل'; interactFn = openStages; $('interactBtn').classList.remove('hidden'); }
           else $('interactBtn').classList.add('hidden');
           chests.forEach(c => {
-            if (!c.opened && Math.hypot(c.x - player.x, c.z - player.z) < 2.2) {
+            if (!c.opened && Math.hypot(c.x - player.x, c.z - player.z) < 2.25) {
               c.opened = true; c.m.material.emissiveIntensity = 0; c.m.position.y = 0.25;
               save.coins += 80; persistSave(); Audio.play('buy'); addFloat(c.x, 1.8, c.z, '+80 🪙', '#fde047'); updateUI();
             }
@@ -1214,22 +1685,33 @@
             } else if (e.atkT <= 0 && e.hitT <= 0) e.rig.play('idle', 0.16, 1.0);
           }
           e.x += e.vx * dt; e.z += e.vz * dt;
+          resolveEntityObstacles(e, e.isBoss ? 1.15 : 0.62, false);
           e.rig.root.position.set(e.x, 0, e.z); e.rig.root.rotation.y = e.yaw;
         }
         if (game.mode === 'stage' && alive === 0) {
           const st = STAGES.find(s => s.id === game.stageId) || STAGES[0];
           if (game.wave + 1 < st.waves.length) { game.wave++; spawnStageWave(); updateUI(); }
-          else if (!game.bossSpawned) { game.bossSpawned = true; spawnEnemy(true, 0, -12, st); updateUI(); }
+          else if (!game.bossSpawned) { game.bossSpawned = true; spawnEnemy(true, 0, -11.5, st); updateUI(); }
         }
         if (game.mode === 'openworld' && alive < 4) {
-          const a = Math.random() * 6.28; spawnEnemy(false, Math.cos(a)*20, Math.sin(a)*20, STAGES[0]);
+          const a = Math.random() * 6.28;
+          const [sx, sz] = findClearSpot(Math.cos(a)*19, Math.sin(a)*19, 1.3);
+          spawnEnemy(false, sx, sz, STAGES[0]);
         }
 
-        // Projectiles & VFX
+        // Projectiles & VFX (solid obstacles stop ranged shots!)
         for (let i = projs.length - 1; i >= 0; i--) {
           const pr = projs[i]; pr.life -= dt; pr.m.position.x += pr.vx * dt; pr.m.position.z += pr.vz * dt;
           let hit = false;
           for (const e of enemies) { if (e.deadT > 0) continue; if (Math.hypot(e.x - pr.m.position.x, e.z - pr.m.position.z) < (e.isBoss ? 1.8 : 1.1)) { hitEnemy(e, pr.dmg, pr.vx*0.18, pr.vz*0.18, pr.col); hit = true; break; } }
+          if (!hit) {
+            const obs = checkProjObstacle(pr.m.position.x, pr.m.position.z, 0.32);
+            if (obs) {
+              if (obs.kind === 'tree') { if (obs.treeRef) obs.treeRef.shake = 0.85; spawnLeaves(obs.x, 1.0, obs.z, 7); Audio.play('leaf'); }
+              else { spawnDust(pr.m.position.x, 0.5, pr.m.position.z, 0xe2e8f0, 5); spawnSparks(pr.m.position.x, 0.3, pr.m.position.z, pr.col, 4); Audio.play('hit_wall'); }
+              hit = true;
+            }
+          }
           if (hit || pr.life <= 0) { scene.remove(pr.m); projs.splice(i, 1); }
         }
         for (let i = pickups.length - 1; i >= 0; i--) {
@@ -1250,20 +1732,39 @@
           if (b.life <= 0) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bolts.splice(i, 1); }
         }
         for (let i = sparks.length - 1; i >= 0; i--) {
-          const s = sparks[i]; s.life -= dt; s.vy -= 14 * dt;
-          s.m.position.x += s.vx*dt; s.m.position.y += s.vy*dt; s.m.position.z += s.vz*dt;
+          const s = sparks[i]; s.life -= dt;
+          if (s.leaf) {
+            s.vy -= 5.2 * dt;
+            s.vx += Math.sin(clock.elapsedTime * 7 + i) * 2.2 * dt;
+            s.m.rotation.x += dt * 4.5; s.m.rotation.z += dt * 3.8;
+          } else {
+            s.vy -= 14 * dt;
+          }
+          s.m.position.x += s.vx*dt; s.m.position.y = Math.max(0.08, s.m.position.y + s.vy*dt); s.m.position.z += s.vz*dt;
           if (s.life <= 0) { scene.remove(s.m); sparks.splice(i, 1); }
         }
 
-        // Camera smooth follow
+        // Camera smooth follow with gentle stone wall clearance
         shake = Math.max(0, shake - dt * 1.4);
-        const cx = player.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-        const cy = player.y + 1.8 + Math.sin(camPitch) * camDist;
-        const cz = player.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+        let cx = player.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+        let cy = player.y + 1.8 + Math.sin(camPitch) * camDist;
+        let cz = player.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+        const cR = Math.hypot(cx, cz), maxCamR = game.worldR + 6.5;
+        if (cR > maxCamR) { const sc = maxCamR / cR; cx *= sc; cz *= sc; cy += 1.4; }
         camera.position.x += (cx - camera.position.x) * (1 - Math.exp(-8 * dt)) + (Math.random()-0.5)*shake;
         camera.position.y += (cy - camera.position.y) * (1 - Math.exp(-8 * dt)) + (Math.random()-0.5)*shake;
         camera.position.z += (cz - camera.position.z) * (1 - Math.exp(-8 * dt));
         camera.lookAt(player.x, player.y + 1.35, player.z);
+      }
+
+      // Gentle breeze + impact bump sway on all trees!
+      const nowT = clock.elapsedTime;
+      for (const td of swayTrees) {
+        const breeze = Math.sin(nowT * 1.45 + td.phase) * 0.028;
+        const jolt = td.shake > 0.01 ? Math.sin(nowT * 36 + td.phase) * 0.14 * td.shake : 0;
+        td.crown.rotation.z = breeze + jolt;
+        td.crown.rotation.x = Math.cos(nowT * 1.1 + td.phase) * 0.018 + jolt * 0.5;
+        if (td.shake > 0) td.shake = Math.max(0, td.shake - dt * 2.2);
       }
 
       // Project floating damage text to screen
