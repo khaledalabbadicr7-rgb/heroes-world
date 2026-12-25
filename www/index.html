@@ -926,7 +926,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v8.0.1</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.0.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1134,7 +1134,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=8.0.1"></script>
+<script src="./js/anime_puppet.js?v=9.0.0"></script>
 <script>
 (() => {
   'use strict';
@@ -1299,7 +1299,12 @@
     return IMAGES[src];
   }
   HEROES.forEach(h => preloadImage(h.img));
-  STAGES.forEach(s => { preloadImage(s.bgImg); preloadImage(s.boss.img); });
+  STAGES.forEach(s => {
+    preloadImage(s.bgImg);
+    preloadImage(s.boss.img);
+    preloadImage(`./assets/sprites/boss_${s.boss.key}_walk.png?v=9.0.0`);
+    preloadImage(`./assets/sprites/boss_${s.boss.key}_attack.png?v=9.0.0`);
+  });
   preloadImage('./assets/bg_menu.jpg');
 
   // =========================================================
@@ -1532,16 +1537,77 @@
       g.beginPath(); g.ellipse(0, 20, 62 + Math.sin(t * 3) * 4, 23, 0, 0, Math.PI * 2); g.stroke();
       g.restore();
 
-      const img = IMAGES[e.img];
-      if (img && img.complete && img.naturalWidth > 0) {
-        const targetH = 162;
-        const targetW = targetH * (img.naturalWidth / img.naturalHeight);
+      const bKey = e.bossKey || 'dragon';
+      const walkSheet = IMAGES[`./assets/sprites/boss_${bKey}_walk.png?v=9.0.0`];
+      const atkSheet = IMAGES[`./assets/sprites/boss_${bKey}_attack.png?v=9.0.0`];
+      const useAtk = (e.telegraph === 'slam' || e.attackAnimTimer > 0) && atkSheet && atkSheet.complete && atkSheet.naturalWidth > 0;
+      const useWalk = walkSheet && walkSheet.complete && walkSheet.naturalWidth > 0;
+      const faceDir = (e.face != null ? e.face : (state.player.x < e.x ? -1 : 1));
+
+      if (useAtk || useWalk) {
+        const sheet = useAtk ? atkSheet : walkSheet;
+        const cols = 4;
+        const fw = sheet.naturalWidth / cols;
+        const fh = sheet.naturalHeight;
+        let fIdx = 0;
+        let bBobY = 0;
+        let bScaleY = 1;
+        let bLean = 0;
+
+        if (e.telegraph === 'slam') {
+          // Raising giant greatsword HIGH overhead with trembling wings before slamming down!
+          fIdx = 0;
+          bBobY = -4 + Math.sin(t * 28) * 1.4;
+          bLean = -0.04;
+        } else if (e.attackAnimTimer > 0) {
+          const pAtk = 1 - e.attackAnimTimer / (e.attackAnimDur || 0.56);
+          fIdx = Math.min(3, Math.floor(pAtk * 4));
+          bLean = fIdx === 2 ? 0.05 : 0;
+        } else if (e.telegraph === 'charge') {
+          // Heavy crouched lunge windup
+          fIdx = 1;
+          bScaleY = 0.94;
+          bLean = 0.07;
+        } else if (e.chargeTimer > 0) {
+          fIdx = 3;
+          bLean = 0.09;
+        } else if (e.moving) {
+          // Heavy stomping walk + wing flapping cycle (real weight rise/fall drawn in frames!)
+          fIdx = Math.floor((e.walkCycle || 0) * 1.25) % 4;
+          if (fIdx < 0) fIdx += 4;
+          bBobY = Math.sin((e.walkCycle || 0) * 2.5) * 1.8;
+          bLean = 0.025;
+        } else {
+          // Calm menacing idle breathing (wings rise & settle slowly!)
+          fIdx = Math.sin(t * 1.9 + e.seed) > 0.35 ? 2 : 0;
+          bScaleY = 1 + Math.sin(t * 2.2 + e.seed) * 0.018;
+        }
+
+        const targetH = 196;
+        const targetW = targetH * (fw / fh);
         g.save();
-        g.translate(0, 26 - bob);
-        if (state.player.x < e.x) g.scale(-1, 1);
+        g.translate(0, 30 + bBobY);
+        g.scale(faceDir, bScaleY);
+        if (bLean) {
+          g.translate(0, -targetH * 0.32);
+          g.rotate(bLean);
+          g.translate(0, targetH * 0.32);
+        }
         if (e.hitFlash > 0) g.filter = 'brightness(2.8) saturate(0.2)';
-        g.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
+        g.drawImage(sheet, fIdx * fw, 0, fw, fh, -targetW / 2, -targetH, targetW, targetH);
         g.restore();
+      } else {
+        const img = IMAGES[e.img];
+        if (img && img.complete && img.naturalWidth > 0) {
+          const targetH = 162;
+          const targetW = targetH * (img.naturalWidth / img.naturalHeight);
+          g.save();
+          g.translate(0, 26 - bob);
+          if (state.player.x < e.x) g.scale(-1, 1);
+          if (e.hitFlash > 0) g.filter = 'brightness(2.8) saturate(0.2)';
+          g.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
+          g.restore();
+        }
       }
       g.restore();
       return;
@@ -1669,12 +1735,13 @@
   function spawnEnemy(type, x, y, isBoss = false, bossDef = null) {
     if (isBoss && bossDef) {
       state.enemies.push({
-        type, name: bossDef.name, isBoss: true, img: bossDef.img, aura: bossDef.aura,
+        type, bossKey: bossDef.key, name: bossDef.name, isBoss: true, img: bossDef.img, aura: bossDef.aura,
         x, y, vx: 0, vy: 0, radius: bossDef.radius,
         hp: bossDef.hp, maxHp: bossDef.hp, dmg: bossDef.dmg, speed: bossDef.speed,
         coins: bossDef.rewardCoins, xp: bossDef.rewardXp,
         hitFlash: 0, seed: Math.random() * 10, atkCd: 0.9,
-        aiTimer: 2.2, telegraph: null, telegraphTimer: 0, chargeAngle: 0, chargeTimer: 0, summonedHalf: false
+        aiTimer: 2.2, telegraph: null, telegraphTimer: 0, chargeAngle: 0, chargeTimer: 0, summonedHalf: false,
+        walkCycle: 0, attackAnimTimer: 0, attackAnimDur: 0.56, moving: false, face: -1
       });
       return;
     }
@@ -2228,26 +2295,37 @@
       }
 
       if (e.isBoss) {
+        if (e.attackAnimTimer > 0) e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
+        e.moving = false;
+        if (Math.abs(p.x - e.x) > 8) e.face = p.x < e.x ? -1 : 1;
         if (e.telegraph) {
           e.telegraphTimer -= dt;
           if (e.telegraphTimer <= 0) {
             if (e.telegraph === 'charge') { e.chargeTimer = 0.45; AudioFX.play('heavy'); }
             else if (e.telegraph === 'slam') {
+              e.attackAnimDur = 0.48; e.attackAnimTimer = 0.48;
               AudioFX.play('cannon'); burst(e.x, e.y, e.aura || '#ef4444', 28, 260); state.shake = Math.max(state.shake, 12);
               if (dP < 150 + p.radius) damagePlayer(e.dmg * 1.25);
             }
             e.telegraph = null;
           }
         } else if (e.chargeTimer > 0) {
+          e.moving = true;
+          e.walkCycle = (e.walkCycle || 0) + dt * 11;
           e.chargeTimer -= dt; e.x += Math.cos(e.chargeAngle) * 440 * dt; e.y += Math.sin(e.chargeAngle) * 440 * dt;
         } else {
           const chase = dP < 700 || state.mode === 'stage';
-          if (chase && dP > 54) { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
+          if (chase && dP > 54) {
+            e.moving = true;
+            e.walkCycle = (e.walkCycle || 0) + dt * (e.speed / 28);
+            e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt;
+          }
           e.aiTimer -= dt;
           if (e.aiTimer <= 0 && chase) {
             const roll = Math.random();
             if (roll < 0.36) { e.telegraph = 'charge'; e.telegraphTimer = 0.75; e.chargeAngle = ang; e.aiTimer = 3.2; }
             else if (roll < 0.7) {
+              e.attackAnimDur = 0.56; e.attackAnimTimer = 0.56;
               AudioFX.play('magic');
               for (let k = 0; k < 8; k++) {
                 const a = ang + (k * Math.PI * 2) / 8;
@@ -2280,7 +2358,11 @@
         if (d < minD && d > 0.01) { const push = (minD - d) * 0.3; e.x += (dx / d) * push; e.y += (dy / d) * push; o.x -= (dx / d) * push; o.y -= (dy / d) * push; }
       }
       resolveObstacles(e);
-      if (dP < e.radius + p.radius - 3 && e.atkCd <= 0) { e.atkCd = e.isBoss ? 1.0 : 0.95; damagePlayer(e.dmg); }
+      if (dP < e.radius + p.radius - 3 && e.atkCd <= 0) {
+        e.atkCd = e.isBoss ? 1.0 : 0.95;
+        if (e.isBoss && !(e.attackAnimTimer > 0)) { e.attackAnimDur = 0.52; e.attackAnimTimer = 0.52; }
+        damagePlayer(e.dmg);
+      }
     }
 
     // Stage Progression
@@ -3018,7 +3100,7 @@
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=18').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=19').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
