@@ -47,6 +47,10 @@ namespace HeroesWorld.UI
         public void OnHeavyRaiseDown() => _holdingHeavy = true;
         public void OnHeavyRaiseUp() { _holdingHeavy = false; player?.ReleaseHeavySlam(); }
         public void OnDodgeButtonPressed() => player?.TriggerDodge();
+        public void OnKickButtonPressed() => player?.TriggerTyphoonKick();
+        public void OnCrouchButtonPressed() => player?.ToggleCrouch();
+        public void OnSprintButtonPressed() => player?.ToggleSprint();
+        public void OnBowButtonPressed() => player?.TriggerBow();
         public void OnLockOnButtonPressed() => orbitCamera?.ToggleLockOn();
         public void OnPotionPressed()
         {
