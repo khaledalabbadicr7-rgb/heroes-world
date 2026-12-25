@@ -51,19 +51,19 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v12.0.0
+      - name: Publish APK to GitHub Release v12.1.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.0.0
-          name: "أرض الأبطال v12.0.0 — بطل 3D حقيقي بدوران 360° ومفاصل 76 حركة داخل عالم الـ 2D!"
+          tag_name: v12.1.0
+          name: "أرض الأبطال v12.1.0 — أبطال ووحوش وزعماء 3D + 3 أعمدة أثرية صلبة وأشجار بأوراق وجذع حقيقي!"
           body: |
-            إصدار **v12.0.0** الضخم من لعبة **أرض الأبطال (Land of Heroes)**!
-            - **دمج مجسم 3D حقيقي بعظام ومفاصل (`Hero3DBridge`) داخل شاشة الـ 2D نفسها!**
-            - دوران **360° حقيقي 100%** (أمام / خلف / جانبي / كل الزوايا القطرية) بنعومة `lerpAngle` — عند الحركة للأعلى يظهر ظهر البطل، وللأسفل يظهر وجهه تماماً مثل وضع الـ `3D`!
-            - **76 حركة بشرية حقيقية** (`Idle`, `Walking_A`, `Running_A`, `Jump_Full_Short`, `Jump_Land`, `1H_Melee_Attack_Slice_Horizontal`, `1H_Melee_Attack_Chop`, `2H_Melee_Attack_Spin`, `Unarmed_Melee_Attack_Kick`, `Block`, `Spellcast_Raise`, `Dodge_Forward`, `Cheer`) مع خفض الورك وثني الركبتين عند الانحناء والهبوط!
-            - يحتفظ بكل خلفيات الـ **2D** المرسومة، الأشجار الصلبة والجدران الحجرية، الموسيقى، المتجر، نظام الربح، الـ 8 أبطال، وجميع الأزرار!
-            - **العب 2D مع البطل 3D فوراً:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1200
-            - **العب 3D الكاملة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1200
+            إصدار **v12.1.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - **الأعداء والزعماء تحوّلوا أيضاً إلى مجسمات `3D` حقيقية** (`Skeleton_Minion.glb` للوحوش + `Skeleton_Warrior.glb` للزعماء!) بدوران **`360°` كامل** وحركات هيكلية حقيقية وهالات مختلفة لكل زعيم داخل عالم الـ **2D**!
+            - **أعمدة حجرية أثرية حقيقية** (مجموعات من **3 أعمدة** محفورة ومكسورة بأسلوب المعابد القديمة مع قواعد مدرّجة وتشققات وطحالب ولبلاب متسلّق) — صلبة 100% عند المشي أو الضرب بالسيف!
+            - **أشجار بلوط حقيقية** بجذوع لحاء محفورة وجذور بارزة وأغصان متشعّبة وأكثر من **500 ورقة شجر مرسومة فرادى** بإضاءة وظلال متدرجة وتمايل طبيعي وتناثر أوراق عند الاصطدام!
+            - **سلاح فريد لكل بطل `3D`** مع إخفاء الأسلحة المكررة وضبط الحجم ليتطابق مع العالم والوحوش!
+            - **العب فوراً (2D + شخصيات/وحوش/زعماء 3D):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1210
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1210
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:

@@ -964,7 +964,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.0.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.1.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1032,7 +1032,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1200" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1210" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1144,7 +1144,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.0.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.1.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1193,8 +1193,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.0.0"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.0.0"></script>
+<script src="./js/anime_puppet.js?v=12.1.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.1.0"></script>
 <script>
 (() => {
   'use strict';
@@ -2272,6 +2272,12 @@ ${prod.title}
     g.beginPath(); g.arc(0, 0, shRx, 0, Math.PI * 2); g.fill();
     g.restore();
 
+    // True 360° rigged 3D skeletal Bosses & Small Monsters (Skeleton_Warrior / Skeleton_Minion)!
+    if (window.Hero3DBridge && window.Hero3DBridge.drawEnemy(g, e, t, { playerX: state.player.x, playerY: state.player.y })) {
+      g.restore();
+      return;
+    }
+
     if (e.isBoss) {
       // ===== BOSSES: EXACT SAME SMOOTH LUCY-STYLE GAIT, WIND RIBBONS, Z-LEAP & COMPASS RING =====
       const bHeading = typeof e.heading === 'number' ? e.heading : Math.atan2(state.player.y - e.y, state.player.x - e.x);
@@ -2789,53 +2795,56 @@ ${prod.title}
       state.obstacles.push({ x: cx, y: cy, r: 42, kind: 'fountain' });
       state.obstacles.push({ x: cx - 190, y: cy - 110, r: 34, kind: 'merchant' });
       state.obstacles.push({ x: cx + 190, y: cy - 110, r: 34, kind: 'portal' });
-      // Signature solid trees & carved stone walls framing the village clearing (immediately visible & touchable!)
+      // Signature REAL solid oak trees framing the village clearing (real bark, branches & hundreds of leaves!)
       const heroTrees = [
-        [cx - 310, cy + 55, 1.18], [cx + 310, cy + 55, 1.14],
-        [cx - 290, cy - 220, 1.08], [cx + 290, cy - 220, 1.10],
-        [cx - 180, cy + 250, 1.05], [cx + 185, cy + 250, 1.08]
+        [cx - 305, cy + 75, 1.18, 0], [cx + 305, cy + 75, 1.14, 1],
+        [cx - 265, cy - 235, 1.08, 2], [cx + 265, cy - 235, 1.10, 0],
+        [cx - 180, cy + 255, 1.06, 1], [cx + 185, cy + 255, 1.08, 2]
       ];
-      heroTrees.forEach(([tx, ty, sc], idx) => state.obstacles.push({ x: tx, y: ty, r: 24 * sc, kind: 'tree', scale: sc, phase: idx * 1.1, shake: 0 }));
-      // Real solid stone ruin walls framing the sanctuary entrance & flanks (true flat wall collision!)
-      state.obstacles.push({ x: cx - 395, y: cy - 75, hw: 62, hh: 22, r: 62, kind: 'stone_wall', seed: 1.2 });
-      state.obstacles.push({ x: cx + 395, y: cy - 75, hw: 62, hh: 22, r: 62, kind: 'stone_wall', seed: 2.7 });
-      state.obstacles.push({ x: cx - 135, y: cy - 255, hw: 58, hh: 20, r: 58, kind: 'stone_wall', seed: 4.1 });
-      state.obstacles.push({ x: cx + 135, y: cy - 255, hw: 58, hh: 20, r: 58, kind: 'stone_wall', seed: 5.5 });
-      // Solid textured trees with bark & swaying crowns across the Open World
+      heroTrees.forEach(([tx, ty, sc, v], idx) => state.obstacles.push({ x: tx, y: ty, r: 24 * sc, kind: 'tree', scale: sc, variant: v, phase: idx * 1.1, shake: 0 }));
+      // Signature TRIOS of 3 REAL solid carved broken ancient stone columns (just like the painted ruins!)
+      const colTrios = [
+        // Left sanctuary 3-column ruin colonnade (walkable gaps between each solid column!)
+        [cx - 430, cy - 90, 27, 0], [cx - 355, cy - 135, 25, 2], [cx - 310, cy - 55, 24, 1],
+        // Right sanctuary 3-column ruin colonnade
+        [cx + 325, cy - 60, 25, 1], [cx + 375, cy - 135, 26, 0], [cx + 445, cy - 85, 24, 2]
+      ];
+      colTrios.forEach(([px, py, pr, pv], i) => state.obstacles.push({ x: px, y: py, r: pr, kind: 'column', variant: pv, seed: i * 1.3 }));
+      // Solid textured real-leaf oak trees across the Open World
       for (let i = 0; i < 24; i++) {
         const x = rand(120, state.worldW - 120), y = rand(120, state.worldH - 120);
-        if (dist(x, y, cx, cy) < 340) continue;
-        if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 130)) continue;
+        if (dist(x, y, cx, cy) < 350) continue;
+        if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 135)) continue;
         const sc = rand(0.95, 1.28);
-        state.obstacles.push({ x, y, r: 24 * sc, kind: 'tree', scale: sc, phase: rand(0, 6.28), shake: 0 });
+        state.obstacles.push({ x, y, r: 24 * sc, kind: 'tree', scale: sc, variant: i % 3, phase: rand(0, 6.28), shake: 0 });
       }
-      // Solid carved stone ruin walls / pillars across biomes
-      for (let i = 0; i < 12; i++) {
-        const x = rand(180, state.worldW - 180), y = rand(180, state.worldH - 180);
-        if (dist(x, y, cx, cy) < 380) continue;
-        if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 140)) continue;
-        const hw = rand(46, 68);
-        state.obstacles.push({ x, y, hw, hh: 22, r: hw, kind: 'stone_wall', seed: i * 1.7 });
+      // Solid ancient carved stone columns across all Open World biomes
+      for (let i = 0; i < 16; i++) {
+        const x = rand(160, state.worldW - 160), y = rand(160, state.worldH - 160);
+        if (dist(x, y, cx, cy) < 400) continue;
+        if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 115)) continue;
+        state.obstacles.push({ x, y, r: rand(24, 29), kind: 'column', variant: i % 3, seed: i * 1.7 });
       }
       // Subtle crystals/boulders along biome edges
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 14; i++) {
         const x = rand(100, state.worldW - 100), y = rand(100, state.worldH - 100);
-        if (dist(x, y, cx, cy) < 320) continue;
+        if (dist(x, y, cx, cy) < 330) continue;
         if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 95)) continue;
         state.obstacles.push({ x, y, r: rand(20, 26), kind: (x > cx && y > cy) ? 'ember_crystal' : 'crystal' });
       }
     } else {
       state.worldW = 1440; state.worldH = 840;
-      // Keep arena clearing open while framing edges with real solid stone walls & trees!
       const cx = state.worldW / 2, cy = state.worldH / 2;
+      // 4 real solid oak trees at arena corners
       [
-        [cx - 495, cy - 230, 1.05], [cx + 495, cy - 230, 1.05],
-        [cx - 495, cy + 230, 1.05], [cx + 495, cy + 230, 1.05]
-      ].forEach(([tx, ty, sc], i) => state.obstacles.push({ x: tx, y: ty, r: 24 * sc, kind: 'tree', scale: sc, phase: i * 1.4, shake: 0 }));
-      state.obstacles.push({ x: cx - 320, y: cy - 295, hw: 62, hh: 21, r: 62, kind: 'stone_wall', seed: 1.5 });
-      state.obstacles.push({ x: cx + 320, y: cy - 295, hw: 62, hh: 21, r: 62, kind: 'stone_wall', seed: 3.1 });
-      state.obstacles.push({ x: cx - 320, y: cy + 295, hw: 62, hh: 21, r: 62, kind: 'stone_wall', seed: 4.7 });
-      state.obstacles.push({ x: cx + 320, y: cy + 295, hw: 62, hh: 21, r: 62, kind: 'stone_wall', seed: 6.2 });
+        [cx - 515, cy - 210, 1.08, 0], [cx + 515, cy - 210, 1.08, 1],
+        [cx - 515, cy + 215, 1.08, 2], [cx + 515, cy + 215, 1.08, 0]
+      ].forEach(([tx, ty, sc, v], i) => state.obstacles.push({ x: tx, y: ty, r: 24 * sc, kind: 'tree', scale: sc, variant: v, phase: i * 1.4, shake: 0 }));
+      // Two dramatic 3-column ancient temple ruins framing the stage clearing (walk around & bump into every pillar!)
+      [
+        [cx - 355, cy - 275, 25, 0], [cx - 265, cy - 305, 23, 2], [cx - 190, cy - 265, 24, 1],
+        [cx + 190, cy - 265, 24, 1], [cx + 265, cy - 305, 23, 2], [cx + 355, cy - 275, 25, 0]
+      ].forEach(([px, py, pr, pv], i) => state.obstacles.push({ x: px, y: py, r: pr, kind: 'column', variant: pv, seed: i * 2.1 }));
     }
     // Atmospheric drifting petals / embers / fireflies
     const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
@@ -3084,7 +3093,7 @@ ${prod.title}
           if (o.kind === 'tree') {
             o.shake = 1.0; burst(o.x, o.y - 36, '#4ade80', 10, 140); burst(o.x, o.y - 24, '#16a34a', 5, 100);
             AudioFX.play('leaf'); state.shake = Math.max(state.shake, 3.2); break;
-          } else if (o.kind === 'stone_wall' || o.kind === 'crystal' || o.kind === 'ember_crystal') {
+          } else if (o.kind === 'column' || o.kind === 'stone_wall' || o.kind === 'crystal' || o.kind === 'ember_crystal') {
             burst(hx, hy, '#e2e8f0', 7, 125); burst(hx, hy, '#fde047', 4, 155);
             AudioFX.play('hit_wall'); state.shake = Math.max(state.shake, 4.2); break;
           }
@@ -4247,97 +4256,327 @@ ${prod.title}
     return _barkPatCache2D;
   }
 
+  const _colCache2D = {}, _treeCache2D = {};
+  function getColumnSprite2D(variant, biome) {
+    const key = `${variant}_${biome}`;
+    if (_colCache2D[key]) return _colCache2D[key];
+    const W = 156, H = 232, oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+    const g = oc.getContext('2d');
+    const isDes = biome === 'desert', isVol = biome === 'volcano';
+    const cLight = isDes ? '#e8cfa0' : (isVol ? '#6e6563' : '#b8c0c4');
+    const cMid   = isDes ? '#c2a26e' : (isVol ? '#47403e' : '#7b858d');
+    const cDark  = isDes ? '#7d623b' : (isVol ? '#262120' : '#404852');
+    const cLine  = isDes ? 'rgba(62,42,20,0.62)' : 'rgba(18,22,28,0.68)';
+    let s = 3137 + variant * 977 + (isDes ? 41 : isVol ? 89 : 13);
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+    const cx = W / 2, baseY = H - 24;
+    const colH = variant === 0 ? 156 : (variant === 1 ? 128 : 96);
+    const colW = variant === 1 ? 46 : 48;
+    const topY = baseY - colH;
+
+    // 1) Stepped carved square plinth foundation
+    const drawBlock = (x, y, w, h) => {
+      const bg = g.createLinearGradient(x, y, x + w, y);
+      bg.addColorStop(0, cLight); bg.addColorStop(0.55, cMid); bg.addColorStop(1, cDark);
+      g.fillStyle = bg; g.beginPath(); g.roundRect(x, y, w, h, 3); g.fill();
+      g.fillStyle = 'rgba(255,250,235,0.22)'; g.fillRect(x + 2, y + 1, w - 4, 3);
+      g.strokeStyle = cLine; g.lineWidth = 1.5; g.stroke();
+    };
+    drawBlock(cx - 42, baseY - 12, 84, 18);
+    drawBlock(cx - 34, baseY - 26, 68, 16);
+
+    if (variant === 1) {
+      // Carved rectangular temple obelisk pillar with recessed panel & ancient runes
+      const sg = g.createLinearGradient(cx - colW / 2, topY, cx + colW / 2, topY);
+      sg.addColorStop(0, cLight); sg.addColorStop(0.52, cMid); sg.addColorStop(1, cDark);
+      g.fillStyle = sg;
+      g.beginPath();
+      g.moveTo(cx - colW / 2, baseY - 24);
+      g.lineTo(cx - colW / 2 + 2, topY + 12);
+      g.lineTo(cx - colW / 2 + 12, topY);
+      g.lineTo(cx + colW / 2 - 4, topY + 6);
+      g.lineTo(cx + colW / 2 - 2, baseY - 24);
+      g.closePath(); g.fill(); g.strokeStyle = cLine; g.lineWidth = 1.6; g.stroke();
+      // Recessed carved inner panel + horizontal course seams
+      g.strokeStyle = 'rgba(15,20,28,0.36)'; g.lineWidth = 1.4;
+      g.strokeRect(cx - 13, topY + 22, 26, colH - 54);
+      for (let yy = baseY - 56; yy > topY + 20; yy -= 34) {
+        g.beginPath(); g.moveTo(cx - colW / 2 + 2, yy); g.lineTo(cx + colW / 2 - 2, yy + 2); g.stroke();
+      }
+      // Broken top bevel face
+      g.fillStyle = cLight;
+      g.beginPath(); g.moveTo(cx - colW / 2 + 2, topY + 12); g.lineTo(cx - colW / 2 + 12, topY); g.lineTo(cx + colW / 2 - 4, topY + 6); g.lineTo(cx + colW / 2 - 10, topY + 16); g.closePath(); g.fill();
+    } else {
+      // Tall/Medium Greek-Fantasy Fluted Cylindrical Column!
+      const hw = colW * 0.5;
+      // Molded torus collar ring at base
+      const tg = g.createLinearGradient(cx - hw - 6, baseY - 34, cx + hw + 6, baseY - 34);
+      tg.addColorStop(0, cLight); tg.addColorStop(0.5, cMid); tg.addColorStop(1, cDark);
+      g.fillStyle = tg; g.beginPath(); g.ellipse(cx, baseY - 27, hw + 7, 8, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = cLine; g.lineWidth = 1.4; g.stroke();
+
+      // Main cylindrical shaft with jagged broken crown
+      const sg = g.createLinearGradient(cx - hw, topY, cx + hw, topY);
+      sg.addColorStop(0, cLight); sg.addColorStop(0.32, cLight); sg.addColorStop(0.62, cMid); sg.addColorStop(1, cDark);
+      g.save();
+      g.beginPath();
+      g.moveTo(cx - hw, baseY - 26);
+      g.lineTo(cx - hw + 2.5, topY + 12);
+      // Jagged ancient broken top edge
+      g.lineTo(cx - hw * 0.55, topY + 2);
+      g.lineTo(cx - hw * 0.15, topY + 14);
+      g.lineTo(cx + hw * 0.30, topY + 4);
+      g.lineTo(cx + hw * 0.72, topY + 16);
+      g.lineTo(cx + hw - 2.5, topY + 20);
+      g.lineTo(cx + hw, baseY - 26);
+      g.closePath();
+      g.fillStyle = sg; g.fill();
+      g.clip();
+      // Carved vertical flutes (deep concave grooves + highlight edge!)
+      for (let f = -3; f <= 3; f++) {
+        const fx = cx + f * (hw * 0.27);
+        g.strokeStyle = 'rgba(14,18,26,0.34)'; g.lineWidth = 3.2;
+        g.beginPath(); g.moveTo(fx, topY); g.lineTo(fx, baseY - 24); g.stroke();
+        g.strokeStyle = 'rgba(255,252,240,0.22)'; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(fx - 2.2, topY); g.lineTo(fx - 2.2, baseY - 24); g.stroke();
+      }
+      // Stacked stone drum joints
+      g.strokeStyle = 'rgba(12,16,22,0.52)'; g.lineWidth = 1.8;
+      for (let yy = baseY - 58; yy > topY + 16; yy -= 36) {
+        g.beginPath(); g.moveTo(cx - hw - 4, yy); g.quadraticCurveTo(cx, yy + 5, cx + hw + 4, yy); g.stroke();
+      }
+      // Stone weathering grain & chipped cracks
+      for (let i = 0; i < 150; i++) {
+        g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.16)';
+        g.fillRect(cx - hw + rnd() * colW, topY + rnd() * colH, 1.5 + rnd() * 2.5, 1.5 + rnd() * 2.5);
+      }
+      g.restore();
+      // Crisp outer contour
+      g.strokeStyle = cLine; g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(cx - hw, baseY - 26); g.lineTo(cx - hw + 2.5, topY + 12);
+      g.lineTo(cx - hw * 0.55, topY + 2); g.lineTo(cx - hw * 0.15, topY + 14);
+      g.lineTo(cx + hw * 0.30, topY + 4); g.lineTo(cx + hw * 0.72, topY + 16);
+      g.lineTo(cx + hw - 2.5, topY + 20); g.lineTo(cx + hw, baseY - 26); g.stroke();
+      // Sunlit broken top face
+      g.fillStyle = cLight;
+      g.beginPath(); g.ellipse(cx, topY + 14, hw * 0.85, 6.5, 0.08, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = cLine; g.lineWidth = 1.2; g.stroke();
+    }
+
+    // 2) Fallen stone drum rubble beside base (variant 2) & pebbles
+    if (variant === 2) {
+      g.save(); g.translate(cx + 36, baseY + 2); g.rotate(0.28);
+      g.fillStyle = cMid; g.beginPath(); g.roundRect(-14, -9, 28, 18, 5); g.fill();
+      g.fillStyle = cLight; g.beginPath(); g.ellipse(-10, 0, 5, 8.5, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = cLine; g.lineWidth = 1.4; g.stroke(); g.restore();
+    }
+    for (let i = 0; i < 6; i++) {
+      const px = cx + (rnd() - 0.5) * 86, py = baseY + (rnd() - 0.3) * 16;
+      g.fillStyle = rnd() > 0.5 ? cMid : cDark;
+      g.beginPath(); g.ellipse(px, py, 3 + rnd() * 4.5, 2 + rnd() * 2.8, rnd() * 3, 0, Math.PI * 2); g.fill();
+    }
+
+    // 3) Creeping hand-painted ivy vines & real tiny pointed leaves!
+    if (!isVol) {
+      const drawIvy = (startX, startY, dir, len) => {
+        g.strokeStyle = '#254d1e'; g.lineWidth = 2.0;
+        g.beginPath(); g.moveTo(startX, startY);
+        for (let i = 1; i <= 5; i++) {
+          const ix = startX + dir * Math.sin(i * 1.1) * 12 + dir * i * 3;
+          const iy = startY + (len / 5) * i;
+          g.lineTo(ix, iy);
+        }
+        g.stroke();
+        for (let i = 0; i < 11; i++) {
+          const t = i / 10;
+          const lx = startX + dir * Math.sin(t * 5.5) * 12 + dir * t * 14 + (rnd() - 0.5) * 8;
+          const ly = startY + t * len + (rnd() - 0.5) * 6;
+          g.save(); g.translate(lx, ly); g.rotate(rnd() * Math.PI * 2);
+          g.fillStyle = isDes ? (i % 2 ? '#6e7f42' : '#4a5c2d') : (i % 3 === 0 ? '#65a30d' : (i % 2 === 0 ? '#3b7a2c' : '#1f4d20'));
+          g.beginPath(); g.ellipse(0, 0, 5.2, 2.7, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      };
+      drawIvy(cx - 18, baseY - 46, 1, 44);
+      if (variant !== 2) drawIvy(cx + 12, topY + 18, -1, 48);
+    }
+
+    _colCache2D[key] = oc;
+    return oc;
+  }
+
+  function getTreeSprite2D(variant) {
+    if (_treeCache2D[variant]) return _treeCache2D[variant];
+    const W = 260, H = 290, cx = W / 2, baseY = H - 30;
+    const ocT = document.createElement('canvas'); ocT.width = W; ocT.height = H;
+    const ocC = document.createElement('canvas'); ocC.width = W; ocC.height = H;
+    const gt = ocT.getContext('2d'), gc = ocC.getContext('2d');
+    let s = 7717 + variant * 1331;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+    // A) GNARLED REAL BARK TRUNK + SPREADING ROOTS + CROOKED BRANCHES
+    gt.save();
+    // Soil mound & fallen dry leaves
+    gt.fillStyle = 'rgba(56,42,24,0.72)';
+    gt.beginPath(); gt.ellipse(cx, baseY + 4, 34, 12, 0, 0, Math.PI * 2); gt.fill();
+    for (let i = 0; i < 12; i++) {
+      gt.fillStyle = i % 2 ? '#4d7c32' : '#7a5a2c';
+      gt.beginPath(); gt.ellipse(cx + (rnd() - 0.5) * 86, baseY + 2 + (rnd() - 0.3) * 18, 4.5, 2, rnd() * 3, 0, Math.PI * 2); gt.fill();
+    }
+    // Wide flared root trunk silhouette
+    const tGrad = gt.createLinearGradient(cx - 26, baseY - 120, cx + 26, baseY - 120);
+    tGrad.addColorStop(0, '#6e472a'); tGrad.addColorStop(0.32, '#825534'); tGrad.addColorStop(0.68, '#4e2f19'); tGrad.addColorStop(1, '#261409');
+    gt.beginPath();
+    gt.moveTo(cx - 14, baseY - 108);
+    gt.quadraticCurveTo(cx - 16, baseY - 40, cx - 32, baseY + 8);
+    gt.quadraticCurveTo(cx - 14, baseY + 14, cx - 8, baseY + 6);
+    gt.quadraticCurveTo(cx, baseY + 15, cx + 9, baseY + 7);
+    gt.quadraticCurveTo(cx + 17, baseY + 14, cx + 33, baseY + 8);
+    gt.quadraticCurveTo(cx + 17, baseY - 38, cx + 14, baseY - 108);
+    gt.closePath();
+    gt.fillStyle = tGrad; gt.fill();
+    // 55+ deep furrowed real bark ridges & wood knots!
+    gt.save(); gt.clip();
+    for (let i = 0; i < 55; i++) {
+      const bx = cx - 30 + rnd() * 60;
+      const y1 = baseY + 12, y2 = baseY - 110;
+      gt.strokeStyle = rnd() > 0.4 ? 'rgba(24,11,4,0.62)' : 'rgba(182,130,86,0.34)';
+      gt.lineWidth = 1.0 + rnd() * 2.2;
+      gt.beginPath(); gt.moveTo(bx, y1);
+      gt.bezierCurveTo(bx + (rnd()-0.5)*10, baseY - 35, bx + (rnd()-0.5)*10, baseY - 75, bx * 0.35 + cx * 0.65, y2);
+      gt.stroke();
+    }
+    // Wood knot & green lichen specks
+    gt.fillStyle = '#1f1006'; gt.beginPath(); gt.ellipse(cx - 4, baseY - 48, 4.5, 7, 0.1, 0, Math.PI * 2); gt.fill();
+    for (let i = 0; i < 8; i++) {
+      gt.fillStyle = 'rgba(116,158,82,0.28)';
+      gt.beginPath(); gt.arc(cx - 12 + rnd() * 22, baseY - 18 - rnd() * 44, 2 + rnd() * 3.5, 0, Math.PI * 2); gt.fill();
+    }
+    gt.restore();
+    gt.strokeStyle = 'rgba(22,11,5,0.68)'; gt.lineWidth = 1.3; gt.stroke();
+    gt.restore();
+
+    // Crooked reaching tree branches drawn onto canopy layer so they sway naturally WITH the leaves!
+    const drawBranch = (x0, y0, ang, len, w) => {
+      const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+      gc.strokeStyle = '#3d2413'; gc.lineWidth = w; gc.lineCap = 'round';
+      gc.beginPath(); gc.moveTo(x0, y0);
+      gc.quadraticCurveTo((x0 + x1) * 0.5 + (rnd() - 0.5) * 14, (y0 + y1) * 0.5, x1, y1);
+      gc.stroke();
+      gc.strokeStyle = 'rgba(170,120,76,0.35)'; gc.lineWidth = Math.max(1, w * 0.3);
+      gc.beginPath(); gc.moveTo(x0 - 1, y0); gc.lineTo(x1 - 1, y1); gc.stroke();
+      return [x1, y1];
+    };
+    const branches = [
+      drawBranch(cx - 4, baseY - 96, -2.35, 62, 11),
+      drawBranch(cx + 4, baseY - 98, -0.78, 60, 11),
+      drawBranch(cx - 2, baseY - 102, -1.92, 74, 9.5),
+      drawBranch(cx + 3, baseY - 102, -1.24, 70, 9.5),
+      drawBranch(cx, baseY - 104, -1.58, 86, 8)
+    ];
+
+    // B) ~520 INDIVIDUALLY PAINTED OAK LEAF BLADES across 4 lighting depth layers!
+    const clusters = [
+      // Outer side branch clusters
+      [cx - 64 + (variant - 1) * 6, baseY - 132, 46, 36],
+      [cx + 62 + (variant - 1) * 4, baseY - 128, 45, 36],
+      // Deep center body
+      [cx, baseY - 142, 56, 44],
+      // Upper left & right crown sprays
+      [cx - 42, baseY - 178, 48, 38],
+      [cx + 40, baseY - 174, 46, 36],
+      // Tall sunlit crown tip
+      [cx + (variant === 0 ? -8 : 8), baseY - 208, 44, 34]
+    ];
+    branches.forEach(([bx, by]) => clusters.push([bx, by - 14, 34, 28]));
+
+    const drawLeaf = (lx, ly, len, wid, ang, col) => {
+      gc.save(); gc.translate(lx, ly); gc.rotate(ang);
+      gc.fillStyle = col;
+      gc.beginPath();
+      gc.moveTo(-len * 0.5, 0);
+      gc.quadraticCurveTo(0, -wid, len * 0.55, 0);
+      gc.quadraticCurveTo(0, wid, -len * 0.5, 0);
+      gc.fill();
+      gc.restore();
+    };
+    const deepCols = ['#0e2b15', '#15381b', '#1b4420'];
+    const midCols  = ['#225624', '#2c6c28', '#387d2e', '#468c2e'];
+    const litCols  = ['#5ea02d', '#74b632', '#8dc93a'];
+    const sunCols  = ['#a3d944', '#bce85d'];
+
+    // Pass 1: Deep interior forest shadows behind branches
+    clusters.forEach(([ox, oy, rx, ry]) => {
+      for (let i = 0; i < 18; i++) {
+        const a = rnd() * 6.28, rr = Math.sqrt(rnd());
+        drawLeaf(ox + Math.cos(a) * rx * rr, oy + Math.sin(a) * ry * rr + 6, 15 + rnd() * 9, 7 + rnd() * 4, rnd() * 6.28, deepCols[i % 3]);
+      }
+    });
+    // Pass 2: Rich mid-canopy oak leaf sprays
+    clusters.forEach(([ox, oy, rx, ry]) => {
+      for (let i = 0; i < 24; i++) {
+        const a = rnd() * 6.28, rr = Math.sqrt(rnd()) * 0.96;
+        drawLeaf(ox + Math.cos(a) * rx * rr, oy + Math.sin(a) * ry * rr, 13 + rnd() * 8, 5.5 + rnd() * 3.5, rnd() * 6.28, midCols[i % 4]);
+      }
+    });
+    // Pass 3: Sunlit leaves catching upper-left warm light!
+    clusters.forEach(([ox, oy, rx, ry]) => {
+      for (let i = 0; i < 14; i++) {
+        const a = -Math.PI * 0.98 + rnd() * Math.PI * 1.15;
+        const rr = 0.28 + rnd() * 0.72;
+        drawLeaf(ox + Math.cos(a) * rx * rr - 5, oy + Math.sin(a) * ry * rr - 6, 11 + rnd() * 6, 4.8 + rnd() * 2.6, rnd() * 6.28, litCols[i % 3]);
+      }
+    });
+    // Pass 4: Crisp golden-lime outer edge leaf tips
+    clusters.slice(2).forEach(([ox, oy, rx, ry]) => {
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI * 0.95 + rnd() * Math.PI * 0.95;
+        drawLeaf(ox + Math.cos(a) * rx * (0.6 + rnd() * 0.36) - 6, oy + Math.sin(a) * ry * (0.55 + rnd() * 0.4) - 8, 9 + rnd() * 5, 3.8 + rnd() * 2.2, rnd() * 6.28, sunCols[i % 2]);
+      }
+    });
+
+    // Grass tufts anchoring trunk base on top
+    for (const [gx, gy] of [[-18, 10], [-7, 13], [11, 12], [22, 9]]) {
+      gt.fillStyle = '#3f6e28';
+      gt.beginPath(); gt.moveTo(cx + gx - 4, baseY + gy); gt.lineTo(cx + gx - 1, baseY + gy - 11); gt.lineTo(cx + gx + 2, baseY + gy); gt.lineTo(cx + gx + 6, baseY + gy - 9); gt.lineTo(cx + gx + 8, baseY + gy); gt.fill();
+    }
+
+    _treeCache2D[variant] = { trunk: ocT, canopy: ocC, w: W, h: H, baseY };
+    return _treeCache2D[variant];
+  }
+
   function drawObstacle(o, t) {
     ctx.save(); ctx.translate(o.x, o.y);
-    if (o.kind === 'stone_wall') {
-      const hw = o.hw || 30, hh = o.hh || 20, wallH = 38;
-      // Ground contact shadow matching full wall footprint
-      ctx.fillStyle = 'rgba(20,28,18,0.40)';
-      ctx.beginPath(); ctx.ellipse(0, hh + 6, hw + 10, 12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-hw - 3, -hh + 6, (hw + 3) * 2, hh * 2 + 5, 8); ctx.fill();
-      // Textured stone front face (warm weathered granite tint blending with grass!)
-      ctx.fillStyle = getStonePat2D() || '#647080';
-      ctx.beginPath(); ctx.roundRect(-hw, -wallH + 10, hw * 2, wallH + hh - 8, 5); ctx.fill();
-      ctx.fillStyle = 'rgba(138,128,96,0.18)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(24,32,42,0.68)'; ctx.lineWidth = 1.8; ctx.stroke();
-      // Warm sunlit beveled stone top walkway coping (3D top thickness!)
-      const capG = ctx.createLinearGradient(0, -wallH, 0, -wallH + 16);
-      capG.addColorStop(0, '#c2c8c4'); capG.addColorStop(0.55, '#8f999d'); capG.addColorStop(1, '#5e6974');
-      ctx.fillStyle = capG;
-      ctx.beginPath(); ctx.roundRect(-hw - 3, -wallH, (hw + 3) * 2, 16, 4); ctx.fill();
-      ctx.fillStyle = 'rgba(255,250,232,0.34)'; ctx.fillRect(-hw, -wallH + 1.5, hw * 2, 3);
-      ctx.strokeStyle = 'rgba(20,28,36,0.62)'; ctx.lineWidth = 1.4; ctx.stroke();
-      // Battlement merlons with warm bevel
-      const mCnt = Math.max(2, Math.floor(hw / 26));
-      for (let i = 0; i < mCnt; i++) {
-        const mx = -hw + 12 + (i / Math.max(1, mCnt - 1)) * (hw * 2 - 42);
-        ctx.fillStyle = getStonePat2D() || '#6d7886';
-        ctx.beginPath(); ctx.roundRect(mx, -wallH - 11, 20, 12, 2.5); ctx.fill();
-        ctx.fillStyle = 'rgba(255,250,224,0.28)'; ctx.fillRect(mx + 1, -wallH - 10, 18, 2.5);
-        ctx.strokeStyle = 'rgba(20,28,36,0.62)'; ctx.lineWidth = 1.3; ctx.stroke();
-      }
-      // Subtle weathered crack
-      ctx.strokeStyle = 'rgba(18,24,32,0.48)'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-hw * 0.35, -10); ctx.lineTo(-hw * 0.25, 4); ctx.lineTo(-hw * 0.31, hh - 4); ctx.stroke();
-      // Painterly hanging moss & ivy vines!
-      const drawMoss = (mx, my, mr) => {
-        ctx.fillStyle = '#3f6e34'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#6ea844'; ctx.beginPath(); ctx.arc(mx - mr * 0.25, my - mr * 0.25, mr * 0.65, 0, Math.PI * 2); ctx.fill();
-      };
-      drawMoss(-hw + 13, hh - 1, 7.5); drawMoss(-hw + 21, hh + 1, 5.5);
-      drawMoss(hw - 15, hh - 2, 6.8); drawMoss(-hw * 0.1, -wallH + 14, 5.5);
-      drawMoss(hw * 0.42, -wallH + 15, 6.0);
+    if (o.kind === 'column' || o.kind === 'stone_wall') {
+      const biome = state.mode === 'openworld'
+        ? (o.x > 1400 && o.y < 1000 ? 'desert' : (o.x > 1400 && o.y > 1000 ? 'volcano' : 'limestone'))
+        : (state.stageId === 3 ? 'desert' : (state.stageId === 5 ? 'volcano' : 'limestone'));
+      const spr = getColumnSprite2D(o.variant || 0, biome);
+      // Soft diagonal cast shadow on grass
+      ctx.fillStyle = 'rgba(14,22,14,0.38)';
+      ctx.beginPath(); ctx.ellipse(16, 12, o.r * 1.65, o.r * 0.52, -0.18, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(spr, -spr.width / 2, -(spr.height - 24) + 12);
     } else if (o.kind === 'tree') {
-      // Soft dappled ground shadow matching full painted canopy!
-      ctx.fillStyle = 'rgba(16,32,16,0.36)';
-      ctx.beginPath(); ctx.ellipse(4, 15, o.r * 1.95, o.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
       const sc = o.scale || 1.0;
+      const spr = getTreeSprite2D(o.variant || 0);
       if (o.shake > 0) o.shake = Math.max(0, o.shake - 0.042);
-      const sway = Math.sin(t * 2.1 + (o.phase || 0)) * 2.8 + (o.shake ? Math.sin(t * 42) * 9 * o.shake : 0);
-      ctx.scale(sc, sc);
-      // Warm dirt/grass root collar
-      ctx.fillStyle = 'rgba(72,56,34,0.68)';
-      ctx.beginPath(); ctx.ellipse(0, 12, 24, 9.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Flared organic roots + real bark-textured trunk
+      const swayAng = Math.sin(t * 1.9 + (o.phase || 0)) * 0.022 + (o.shake ? Math.sin(t * 42) * 0.065 * o.shake : 0);
+      // Leafy dappled ground shadow
+      ctx.fillStyle = 'rgba(12,26,12,0.36)';
+      ctx.beginPath(); ctx.ellipse(14 * sc, 14 * sc, 78 * sc, 26 * sc, -0.06, 0, Math.PI * 2); ctx.fill();
       ctx.save();
-      ctx.beginPath(); ctx.moveTo(-10, -40); ctx.lineTo(10, -40); ctx.quadraticCurveTo(11, -6, 19, 12);
-      ctx.quadraticCurveTo(10, 16, 4, 13); ctx.lineTo(0, 9); ctx.lineTo(-5, 14);
-      ctx.quadraticCurveTo(-13, 17, -19, 12); ctx.quadraticCurveTo(-11, -6, -10, -40); ctx.closePath();
-      ctx.fillStyle = getBarkPat2D() || '#5c381f'; ctx.fill();
-      // Warm sunlit cylindrical shading over bark texture
-      const tg = ctx.createLinearGradient(-16, 0, 16, 0);
-      tg.addColorStop(0, 'rgba(20,10,4,0.48)'); tg.addColorStop(0.36, 'rgba(255,220,168,0.22)'); tg.addColorStop(1, 'rgba(14,7,3,0.56)');
-      ctx.fillStyle = tg; ctx.fill();
-      ctx.strokeStyle = 'rgba(34,18,8,0.62)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.scale(sc, sc);
+      // Solid planted bark trunk & flared roots
+      ctx.drawImage(spr.trunk, -spr.w / 2, -spr.baseY + 12);
+      // Gently swaying upper branches + 520 individual painted oak leaves!
+      ctx.save();
+      ctx.translate(0, -82);
+      ctx.rotate(swayAng);
+      ctx.drawImage(spr.canopy, -spr.w / 2, -(spr.baseY - 94));
       ctx.restore();
-      // Small grass tufts hugging trunk base
-      ctx.fillStyle = '#4d7c32';
-      [[-15,12],[14,13],[-6,15]].forEach(([gx,gy]) => {
-        ctx.beginPath(); ctx.moveTo(gx-4,gy); ctx.lineTo(gx-1,gy-8); ctx.lineTo(gx+2,gy); ctx.lineTo(gx+5,gy-7); ctx.lineTo(gx+7,gy); ctx.fill();
-      });
-      // LUSH ORGANIC HAND-PAINTED OAK CANOPY (soft overlapping leaf puffs — zero pointy edges!)
-      const drawLeafPuff = (ox, oy, rx, ry, colDeep, colMid, colSun) => {
-        const g = ctx.createRadialGradient(ox - rx * 0.25, oy - ry * 0.32, rx * 0.12, ox, oy, Math.max(rx, ry));
-        g.addColorStop(0, colSun); g.addColorStop(0.55, colMid); g.addColorStop(1, colDeep);
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.ellipse(ox, oy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(18,46,20,0.34)'; ctx.lineWidth = 1.2; ctx.stroke();
-        // Dappled sunlit leaf highlights on top edge
-        ctx.fillStyle = 'rgba(232,255,196,0.26)';
-        ctx.beginPath(); ctx.ellipse(ox - rx * 0.28, oy - ry * 0.38, rx * 0.32, ry * 0.20, -0.25, 0, Math.PI * 2); ctx.fill();
-      };
-      // Deep shadow canopy base
-      drawLeafPuff(sway * 0.45 - 16, -34, 24, 19, '#193d1f', '#255a27', '#3f7d2f');
-      drawLeafPuff(sway * 0.48 + 16, -33, 23, 18, '#193d1f', '#255a27', '#3c772e');
-      drawLeafPuff(sway * 0.55, -28, 25, 19, '#16381c', '#205124', '#38702c');
-      // Lush sunlit mid canopy puffs
-      drawLeafPuff(sway * 0.72 - 19, -49, 25, 21, '#205124', '#367c2e', '#65a30d');
-      drawLeafPuff(sway * 0.76 + 18, -48, 24, 20, '#205124', '#31722b', '#5ea12e');
-      drawLeafPuff(sway * 0.84, -46, 29, 24, '#1d4c23', '#3b8330', '#74b838');
-      // Bright sunlit top crown puffs (Genshin Impact golden-green canopy!)
-      drawLeafPuff(sway * 0.96 - 10, -64, 23, 19, '#2b6b28', '#4fa036', '#a3e635');
-      drawLeafPuff(sway * 0.98 + 11, -63, 22, 18, '#2b6b28', '#4a9834', '#98dc3b');
-      drawLeafPuff(sway * 1.05, -74, 20, 16, '#367c2e', '#65b43c', '#bef264');
+      ctx.restore();
     } else if (o.kind === 'fountain') {
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath(); ctx.ellipse(0, 14, o.r * 1.15, o.r * 0.44, 0, 0, Math.PI * 2); ctx.fill();
@@ -4950,13 +5189,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1200')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1210')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1200', '1');
+        sessionStorage.setItem('hw_reloaded_v1210', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=36').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=37').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

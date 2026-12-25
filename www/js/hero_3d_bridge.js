@@ -13,6 +13,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
+import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 
 const HERO_MODELS = {
   lucy:     { url: './assets/models/Knight.glb',       scale: 1.00, tint: 0x34d399, atk3: '2H_Melee_Attack_Spin' },
@@ -24,6 +25,21 @@ const HERO_MODELS = {
   noyan:    { url: './assets/models/Rogue_Hooded.glb', scale: 1.02, tint: 0x38bdf8, atk3: '1H_Melee_Attack_Stab' },
   sezen:    { url: './assets/models/Rogue_Hooded.glb', scale: 0.97, tint: 0xeab308, atk3: 'Dualwield_Melee_Attack_Chop' }
 };
+const ENEMY_STYLES = {
+  slime:    { scale: 0.86, tint: 0x34d399 },
+  boar:     { scale: 0.96, tint: 0xb45309 },
+  goblin:   { scale: 0.88, tint: 0x4ade80 },
+  crow:     { scale: 0.82, tint: 0x818cf8 },
+  bandit:   { scale: 0.96, tint: 0xf59e0b },
+  skeleton: { scale: 0.98, tint: 0xcbd5e1 },
+  scorpion: { scale: 0.94, tint: 0xfacc15 },
+  knight:   { scale: 1.06, tint: 0x38bdf8 },
+  lava_beast:{ scale: 1.08, tint: 0xf97316 },
+  imp:      { scale: 0.84, tint: 0xef4444 },
+  shadow:   { scale: 0.96, tint: 0xa855f7 },
+  sandmage: { scale: 0.98, tint: 0xfde047 },
+  golem:    { scale: 1.16, tint: 0x64748b }
+};
 
 function lerpAngle(a, b, t) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -33,11 +49,13 @@ const SIZE = 320;
 let renderer = null, scene = null, camera = null, rimLight = null;
 let ready = false, failed = false;
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const gltfCache = new Map();
 const loadingSet = new Set();
 
 let currentHeroId = null;
-let rig = null; // { root, model, mixer, actions, activeKey, activeAction, yaw, lastTime, spineBone, hipsBone, baseHipsY }
+let rig = null;
+let minionRig = null, bossRig = null;
 
 function initGL() {
   if (ready || failed) return ready;
@@ -277,16 +295,153 @@ function drawSlashRibbon(g, groundY, jumpZ, heading, combo, sp, heavy, col, edge
   g.restore();
 }
 
+function ensureEnemyRigs() {
+  if (!initGL()) return;
+  const loadOne = (key, url, scale, assign) => {
+    if (loadingSet.has(url)) return;
+    if (gltfCache.has(url)) {
+      const r = buildRig(key, gltfCache.get(url));
+      r.root.visible = false;
+      r.baseScale = scale;
+      scene.add(r.root);
+      assign(r);
+      return;
+    }
+    loadingSet.add(url);
+    loader.load(url, gltf => {
+      gltfCache.set(url, gltf);
+      loadingSet.delete(url);
+      const r = buildRig(key, gltf);
+      r.root.visible = false;
+      r.baseScale = scale;
+      scene.add(r.root);
+      assign(r);
+    }, undefined, err => {
+      loadingSet.delete(url);
+      console.warn('Hero3DBridge enemy load failed:', url, err);
+    });
+  };
+  if (!minionRig) loadOne('__minion', './assets/models/Skeleton_Minion.glb', 1.0, r => { minionRig = r; });
+  if (!bossRig) loadOne('__boss', './assets/models/Skeleton_Warrior.glb', 1.24, r => { bossRig = r; });
+}
+
+function showOnlyRig(target) {
+  if (rig) rig.root.visible = (rig === target);
+  if (minionRig) minionRig.root.visible = (minionRig === target);
+  if (bossRig) bossRig.root.visible = (bossRig === target);
+}
+
+function poseClipAt(r, key, timeSec) {
+  const act = r.actions[key] || r.actions.idle;
+  if (!act) return;
+  if (r.activeAction && r.activeAction !== act) {
+    r.activeAction.stop();
+  }
+  act.setLoop(THREE.LoopRepeat, Infinity);
+  act.enabled = true;
+  act.setEffectiveWeight(1);
+  act.setEffectiveTimeScale(1);
+  act.play();
+  const dur = Math.max(0.05, act.getClip().duration || 1);
+  act.time = ((timeSec % dur) + dur) % dur;
+  r.activeKey = key;
+  r.activeAction = act;
+  r.mixer.update(0);
+}
+
+function parseHexColor(val, fallback) {
+  if (typeof val === 'number') return val;
+  if (typeof val === 'string' && val.startsWith('#')) {
+    const n = parseInt(val.slice(1), 16);
+    if (!Number.isNaN(n)) return n;
+  }
+  return fallback;
+}
+
 window.Hero3DBridge = {
   preload(heroId) {
     ensureHero(heroId);
+    ensureEnemyRigs();
   },
   isReady(heroId) {
     return ensureHero(heroId);
   },
+  drawEnemy(g, e, t, opts = {}) {
+    if (!initGL()) return false;
+    ensureEnemyRigs();
+    const isBoss = !!e.isBoss;
+    const r = isBoss ? bossRig : minionRig;
+    if (!r) return false;
+
+    const eSpd = Math.hypot(e.vx || 0, e.vy || 0);
+    const heading = typeof e.heading === 'number'
+      ? e.heading
+      : (eSpd > 4 ? Math.atan2(e.vy, e.vx) : Math.atan2((opts.playerY || e.y) - e.y, (opts.playerX || e.x) - e.x));
+    // True 360° Three.js rotation facing heading (front, back, sides, diagonals!)
+    r.root.rotation.y = Math.atan2(Math.cos(heading), Math.sin(heading));
+
+    const st = ENEMY_STYLES[e.type] || { scale: 0.96, tint: 0xa855f7 };
+    const colHex = isBoss ? parseHexColor(e.aura, 0xef4444) : parseHexColor(e.rim || e.color, st.tint);
+    rimLight.color.setHex(colHex);
+
+    const sc = isBoss ? 1.24 : st.scale;
+    r.model.scale.setScalar(sc);
+    r.model.position.y = 0;
+    r.model.rotation.x = eSpd > 25 ? 0.08 : 0;
+
+    // Pick exact 3D skeletal clip driven independently per enemy phase!
+    const phase = (e.seed || 0) * 0.7;
+    if (e.hitFlash > 0) {
+      poseClipAt(r, 'hit', 0.14);
+    } else if (e.attackAnimTimer > 0) {
+      const pAtk = 1 - e.attackAnimTimer / (e.attackAnimDur || 0.52);
+      poseClipAt(r, isBoss ? 'atk3' : 'atk1', Math.min(0.95, Math.max(0, pAtk)) * 0.85);
+    } else if (e.telegraph === 'slam' || e.telegraph === 'charge' || e.aiState === 'windup') {
+      poseClipAt(r, 'raise', t * 0.65 + phase);
+    } else if (e.chargeTimer > 0) {
+      poseClipAt(r, 'run', t * 1.65 + phase);
+    } else if (eSpd > 12) {
+      const walkKey = (eSpd > (isBoss ? 105 : 85)) ? 'run' : 'walk';
+      poseClipAt(r, walkKey, Math.abs(e.walkCycle || t * 2) * 0.28 + phase);
+    } else {
+      poseClipAt(r, 'idle', t * 0.95 + phase);
+    }
+
+    showOnlyRig(r);
+    renderer.render(scene, camera);
+
+    const hopZ = isBoss ? Math.max(0, e.z || 0) : ((e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
+    const drawH = isBoss ? 228 : (138 * (st.scale / 0.96));
+    const footOff = isBoss ? 44 : Math.round(drawH * 0.22);
+    const groundY = isBoss ? 24 : (e.radius * 0.78);
+
+    // Sleek subtle 360° aura ring on ground (stronger crimson/gold ring for Bosses!)
+    if (isBoss) {
+      g.save();
+      g.translate(0, groundY); g.scale(1, 0.42); g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = e.aura || '#ef4444'; g.globalAlpha = 0.78; g.lineWidth = 4.5;
+      g.beginPath(); g.arc(0, 0, 56 + Math.sin(t * 6) * 3, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    } else if (e.aiState === 'windup') {
+      g.save();
+      g.translate(0, groundY); g.scale(1, 0.42);
+      g.strokeStyle = '#fb7185'; g.lineWidth = 3.2;
+      g.beginPath(); g.arc(0, 0, e.radius * 1.45, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    g.save();
+    if (e.hitFlash > 0) g.filter = 'brightness(2.4) saturate(0.2)';
+    g.drawImage(renderer.domElement, -drawH / 2, groundY + footOff - hopZ - drawH, drawH, drawH);
+    g.filter = 'none';
+    g.restore();
+    return true;
+  },
   draw(g, p, hero, styleObj, t, opts = {}) {
     const heroId = (hero && hero.id) || 'lucy';
     if (!ensureHero(heroId) || !rig) return null;
+    ensureEnemyRigs();
+    showOnlyRig(rig);
 
     const dt = rig.lastTime > 0 ? Math.min(0.05, Math.max(0.001, t - rig.lastTime)) : 0.016;
     rig.lastTime = t;
@@ -303,7 +458,6 @@ window.Hero3DBridge = {
     const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
 
     // 1) TRUE 360° THREE.JS ROTATION matching 2D heading!
-    //    2D (Right=+x, Down=+y) -> Three.js (Right=+X, Front/Camera=+Z)
     const heading = typeof p.heading === 'number'
       ? p.heading
       : (moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || p.face || 1) : ((p.face || 1) < 0 ? Math.PI : 0));
@@ -350,10 +504,8 @@ window.Hero3DBridge = {
       playClip(rig, 'idle', 0.18, 1.0, false);
     }
 
-    // Advance real 3D skeletal mixer!
     rig.mixer.update(dt);
 
-    // 3) Real 3D Crouch / Knee-Drop / Forward Lean / Bow posture layered seamlessly on the skeleton!
     const tgtCrouch = crouching ? 1 : 0;
     rig.crouchBlend += (tgtCrouch - rig.crouchBlend) * (1 - Math.exp(-13 * dt));
     const tgtBow = bowAmt;
@@ -361,19 +513,15 @@ window.Hero3DBridge = {
 
     const landDrop = rig.landTimer > 0 ? Math.sin((rig.landTimer / 0.24) * Math.PI) * 0.16 : 0;
     rig.model.position.y = -(rig.crouchBlend * 0.20 + landDrop);
-    // Subtle athletic forward torso lean when sprinting/crouching/landing (true 3D pitch!)
     const sprintLean = (moving && !crouching) ? Math.min(0.16, speedRatio * 0.11) : 0;
     rig.model.rotation.x = sprintLean + rig.crouchBlend * 0.22 + rig.bowBlend * 0.42;
 
-    // Gentle style tint on rim light (ريفي green / متمدن cyan / قروي gold)
     if (styleObj && styleObj.id === 'urban') rimLight.color.setHex(0x38bdf8);
     else if (styleObj && styleObj.id === 'villager') rimLight.color.setHex(0xfbbf24);
     else rimLight.color.setHex(def.tint || 0x34d399);
 
-    // Render crystal-clear transparent 3D hero frame!
     renderer.render(scene, camera);
 
-    // 4) Ground shadow + 360° directional compass ring on 2D arena
     const airScale = Math.max(0.36, 1 - jumpZ / 165);
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.42)';
@@ -383,7 +531,6 @@ window.Hero3DBridge = {
     drawCompass360(g, groundY, heading, glowCol, '#fff7d6', moving || p.dashTimer > 0 || !!slashData, 37);
     g.restore();
 
-    // 5) Composite the REAL 3D skeletal hero onto the 2D arena (full Y-sorted depth!)
     const targetH = (opts.height || 152) * 1.24;
     const drawW = targetH;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
@@ -393,7 +540,6 @@ window.Hero3DBridge = {
     g.filter = 'none';
     g.restore();
 
-    // 6) Elemental 3D-perspective slash ribbon + kick vortex + raise rune circle!
     if (slashData) {
       drawSlashRibbon(g, groundY, jumpZ + liftY, heading, slashData.combo, slashData.sp, slashData.heavy, glowCol, '#ffffff');
     }
@@ -436,11 +582,13 @@ window.Hero3DBridge = {
   }
 };
 
-// Preload default hero immediately!
+// Preload hero + enemy + boss 3D rigs immediately!
 try {
   const raw = localStorage.getItem('heroes_world_save_v1');
   const savedHero = raw ? (JSON.parse(raw).selectedHeroId || 'lucy') : 'lucy';
   ensureHero(savedHero);
+  ensureEnemyRigs();
 } catch (_) {
   ensureHero('lucy');
+  ensureEnemyRigs();
 }
