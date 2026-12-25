@@ -964,7 +964,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v11.1.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v11.2.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1032,7 +1032,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1110" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1120" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1144,7 +1144,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v11.1.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v11.2.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1193,7 +1193,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=10.0.0"></script>
+<script src="./js/anime_puppet.js?v=11.2.0"></script>
 <script>
 (() => {
   'use strict';
@@ -3643,10 +3643,13 @@ ${prod.title}
         }
       }
       p.turnPop += (1 - p.turnPop) * Math.min(1, dt * 18);
-      p.displayYaw = typeof p.displayYaw === 'number' ? (p.displayYaw + (p.face - p.displayYaw) * Math.min(1, dt * 18)) : p.face;
-      p.scaleX = p.face * p.turnPop;
+      // True continuous 360° yaw driven by heading angle (zero backwards snap-flip!)
+      const targetYawCos = Math.cos(typeof p.heading === 'number' ? p.heading : (p.face < 0 ? Math.PI : 0));
+      p.smoothYaw = typeof p.smoothYaw === 'number' ? (p.smoothYaw + (targetYawCos - p.smoothYaw) * Math.min(1, dt * 14)) : targetYawCos;
+      p.displayYaw = p.smoothYaw;
+      p.scaleX = (p.smoothYaw >= 0 ? 1 : -1) * p.turnPop;
       // Natural velocity-driven forward tilt (zero awkward sideways tilt when moving up/down)
-      const attackLean = p.swingTimer > 0 ? p.face * 0.14 * (p.swingTimer / p.swingDur) : 0;
+      const attackLean = p.swingTimer > 0 ? (p.smoothYaw >= 0 ? 1 : -1) * 0.14 * (p.swingTimer / p.swingDur) : 0;
       const targetLean = (p.moveDirX * p.speedRatio * 0.12) + attackLean;
       p.lean += (targetLean - p.lean) * Math.min(1, dt * 11);
     }
@@ -4456,14 +4459,7 @@ ${prod.title}
         ctx.beginPath(); ctx.ellipse(0, 16, (30 + Math.sin(state.time * 4) * 2) * zScale, 11 * zScale, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        // Directional chevron pointer around feet aura so walking/aim direction is unmistakably clear
-        ctx.save();
-        ctx.translate(Math.cos(p.aim) * 34, 16 + Math.sin(p.aim) * 12);
-        ctx.rotate(p.aim);
-        ctx.fillStyle = p.moving ? '#ffe6a3' : stObj.aura;
-        ctx.globalAlpha = p.moving ? 0.92 : 0.5;
-        ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-4, -5); ctx.lineTo(-2, 0); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill();
-        ctx.restore();
+        // Sleek 360° directional compass ring is rendered seamlessly by AnimePuppet.drawCompass360(p.heading)
 
         // Elemental sword aura flare rising behind hero during combos & heavy sword raise!
         if (p.auraBoost > 0.08 || p.charging) {
@@ -4946,13 +4942,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1110')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1120')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1110', '1');
+        sessionStorage.setItem('hw_reloaded_v1120', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=34').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=35').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

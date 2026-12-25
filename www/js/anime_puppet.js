@@ -122,7 +122,8 @@
     if (p.charging && (hs.raise || hs.attack)) return hs.raise ? 'raise' : 'attack';
     if (p.swingTimer > 0 && hs.attack) return 'attack';
     if (p.bowTimer > 0 && hs.idle) return 'idle';
-    if (((!p.grounded && (p.z || 0) > 6) || (p.moving && (p.speedRatio || 0) > 0.08)) && hs.run) return 'run';
+    if (p.bowTimer > 0 && hs.attack) return 'idle_from_attack';
+    if ((p.crouching || (!p.grounded && (p.z || 0) > 6) || (p.grounded && (p.kneeBend || 0) > 0.32) || (p.moving && (p.speedRatio || 0) > 0.08)) && hs.run) return 'run';
     if (hs.idle) return 'idle';
     if (hs.attack) return 'idle_from_attack';
     if (hs.run) return 'idle_from_run';
@@ -149,6 +150,7 @@
     const spd = isRunning ? Math.min(1, Math.max(0.25, p.speedRatio || (actualSpeed / 220))) : 0;
     const cyc = walkCyc;
 
+    const isDeepLand = stateKey === 'run' && !airborneCheck(p) && !isRunning && !crouching && (p.kneeBend || 0) > 0.32;
     if (stateKey === 'idle_from_attack') {
       frameIdx = sheet.idleFrame != null ? sheet.idleFrame : (total - 1);
     } else if (stateKey === 'idle_from_run') {
@@ -163,10 +165,16 @@
       const s = 1 - p.swingTimer / (p.swingDur || 0.24);
       if (p.isHeavySlam) frameIdx = Math.min(total - 1, 1 + Math.floor(s * (total - 1)));
       else frameIdx = Math.min(total - 1, Math.floor(s * total));
+    } else if (crouching) {
+      // REAL deep bent-knee pose (Frame 1) — alternates Frame 1 <-> Frame 2 when crouch-walking!
+      frameIdx = isRunning ? (1 + (Math.floor(Math.abs(walkCyc) * 0.65) % 2)) : 1;
+    } else if (isDeepLand) {
+      // Brief bent-knee landing squat absorb frame!
+      frameIdx = 1;
     } else if (isAirJumpFrame && !isRunning) {
       frameIdx = (p.vz || 0) > 0 ? Math.min(total - 1, 2) : Math.min(total - 1, 3);
     } else if (isRunning) {
-      frameIdx = Math.floor(Math.abs(walkCyc) * 0.85) % total;
+      frameIdx = Math.floor(Math.abs(walkCyc) * 0.88) % total;
       if (frameIdx < 0) frameIdx += total;
     } else {
       frameIdx = sheet.idleFrame != null ? sheet.idleFrame : 0;
@@ -187,79 +195,80 @@
     const torsoLean = typeof p.torsoLean === 'number' ? p.torsoLean : 0;
     const liftY = (p.raiseLift || 0) * (isRaiseHold ? 0.85 : 0.6);
 
-    // ===== Subtle, Natural Whole-Body Weight Physics (NO cutout/bobblehead!) =====
-    // The real vertical stride, bent knees, arm swing & aligned head movement
-    // are drawn organically inside the 4 hand-crafted animation frames.
+    // ===== Dynamic Human Weight, Thigh-Drive, Knee-Absorb & Combat Lunge =====
     let bobY = 0;
     let bodyPitch = 0;
     let sxDyn = 1;
     let syDyn = 1;
+    let slashData = null;
+    let lungeOffX = 0, lungeOffY = 0;
+
+    // Unified 360° heading (smoothly rotated in index.html — NEVER snaps!)
+    const heading = typeof p.heading === 'number'
+      ? p.heading
+      : (p.moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || face) : (face < 0 ? Math.PI : 0));
+    const hSin = Math.sin(heading);
+    const hCos = Math.cos(heading);
 
     if (isRunning) {
       const bounce = Math.abs(Math.sin(walkCyc));
-      bobY = -bounce * (4.2 * spd);
-      bodyPitch = 0.035 * spd;
-      sxDyn = 1 + bounce * 0.014 * spd;
-      syDyn = 1 - bounce * 0.016 * spd;
+      const waistTwist = Math.sin(walkCyc) * 0.032 * spd;
+      bobY = -bounce * (crouching ? 2.6 : 4.8 * spd);
+      bodyPitch = 0.04 * spd + waistTwist;
+      sxDyn = 1 + bounce * 0.016 * spd;
+      syDyn = 1 - bounce * 0.018 * spd;
     } else if (isRaiseHold) {
       const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
-      bobY = -2.0 * ch + Math.sin(t * 14) * 0.8;
-      bodyPitch = -0.05 * ch;
+      bobY = -1.5 * ch + Math.sin(t * 14) * 0.8;
+      bodyPitch = -0.06 * ch;
     } else if (p.kickTimer > 0) {
       const k = 1 - p.kickTimer / (p.kickDur || 0.34);
       const ks = Math.sin(k * Math.PI);
-      bobY = -3.0 * ks;
-      bodyPitch = -0.045 * ks;
+      bobY = -5.0 * ks;
+      bodyPitch = -0.06 * ks;
+      lungeOffX = hCos * 18 * ks;
+      lungeOffY = hSin * 8 * ks;
     } else if (p.swingTimer > 0) {
       const s = 1 - p.swingTimer / (p.swingDur || 0.24);
       const combo = p.lastCombo || 1;
-      bodyPitch = p.isHeavySlam ? lerp(-0.06, 0.08, s) : (combo === 2 ? lerp(0.05, -0.05, s) : lerp(-0.05, 0.07, s));
+      const punch = Math.sin(s * Math.PI);
+      lungeOffX = hCos * (p.isHeavySlam ? 18 : (combo === 3 ? 20 : 12)) * punch;
+      lungeOffY = hSin * (p.isHeavySlam ? 9 : 6) * punch;
+      bodyPitch = p.isHeavySlam ? lerp(-0.08, 0.14, s) : (combo === 2 ? lerp(0.08, -0.07, s) : lerp(-0.06, 0.11, s));
+      slashData = { combo, sp: s, heavy: !!p.isHeavySlam };
     } else {
-      // Calm, natural chest breathing while standing idle
+      // Calm living chest breathing while standing idle
       const br = Math.sin(t * 2.4);
       syDyn = 1 + br * 0.016;
       sxDyn = 1 - br * 0.008;
       bodyPitch = Math.sin(t * 1.2) * 0.012;
     }
 
-    if (crouching) {
-      sxDyn *= 1.06;
-      syDyn *= 0.84;
-      bodyPitch += 0.08;
-    }
-    if (kneeBend > 0.02) {
-      sxDyn *= 1 + kneeBend * (airborne ? 0.05 : 0.075);
-      syDyn *= 1 - kneeBend * (airborne ? 0.09 : 0.13);
-      if (!airborne) bobY += kneeBend * 5.2;
-    }
-    if (bowAmt > 0.01) {
-      bodyPitch += bowAmt * 0.42;
+    if (kneeBend > 0.02 && !crouching) {
+      sxDyn *= 1 + kneeBend * (airborne ? 0.04 : 0.06);
+      syDyn *= 1 - kneeBend * (airborne ? 0.07 : 0.10);
+      if (!airborne) bobY += kneeBend * 6.5;
     }
     if (p.hitFlash > 0) {
-      bodyPitch -= 0.06;
+      bodyPitch -= 0.07;
     }
 
-    // ===== Graceful Genshin Impact Upright Posture + Smooth 360° Heading =====
-    const heading = typeof p.heading === 'number'
-      ? p.heading
-      : (p.moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || face) : (face < 0 ? Math.PI : 0));
-    const hSin = Math.sin(heading);
-    const hCos = Math.cos(heading);
+    // ===== True Smooth 360° Yaw Foreshortening (NO sudden backwards snap-flip!) =====
     const isSprinting = !!p.isSprinting && isRunning;
     const isDashing = p.dashTimer > 0;
-    const rawYaw = typeof p.displayYaw === 'number' ? p.displayYaw : face;
-    const yawMag = Math.max(0.32, Math.abs(rawYaw));
-    // Keep hero gracefully upright (forward athletic lean ONLY — never falls over sideways!)
-    const sprintBoost = isDashing ? 0.16 : (isSprinting ? 0.085 : 0);
-    const diagLean = isRunning ? (hSin * Math.abs(hCos) * 0.06 * spd) : 0;
-    const depthX360 = isRunning ? (1 - Math.abs(hSin) * 0.08 * spd) : 1;
-    const depthY360 = isRunning ? (1 + hSin * 0.025 * spd) : 1;
+    const smoothFace = (typeof p.smoothYaw === 'number') ? (p.smoothYaw >= 0 ? 1 : -1) : face;
+    const rawYaw = (typeof p.smoothYaw === 'number') ? Math.abs(p.smoothYaw) : Math.abs(hCos);
+    // Natural 3/4 to front/side perspective width (minimum 0.66 so hero never flattens thin when walking up/down!)
+    const yawWidth360 = 0.66 + 0.34 * Math.min(1, rawYaw * 1.2);
+    const sprintBoost = isDashing ? 0.17 : (isSprinting ? 0.095 : 0);
+    const diagLean = isRunning ? (hSin * Math.abs(hCos) * 0.065 * spd) : 0;
+    const depthY360 = 1 + hSin * 0.03 * (isRunning ? spd : 0.4);
 
-    // Horizontal 360° waist-swirl on Combo 3 (keeps head upright, eyes level — true Genshin swirl!)
+    // Full 360° spinning whirlwind waist rotation on Combo 3 (like 3D's 2H_Melee_Attack_Spin!)
     const swirlX = (p.swingTimer > 0 && p.lastCombo === 3)
       ? Math.cos((1 - p.swingTimer / (p.swingDur || 0.24)) * Math.PI * 2)
       : 1;
-    const safeSwirl = Math.abs(swirlX) < 0.28 ? (swirlX < 0 ? -0.28 : 0.28) : swirlX;
+    const safeSwirl = Math.abs(swirlX) < 0.34 ? (swirlX < 0 ? -0.34 : 0.34) : swirlX;
 
     const cfg = (typeof window !== 'undefined' && window.GAME_CONFIG) || null;
     const sqX = typeof p.squashX === 'number' ? p.squashX : 1;
@@ -268,21 +277,21 @@
     const breathAmp = (cfg && cfg.player && cfg.player.breathAmp) || 0.016;
     const breathRate = (cfg && cfg.player && cfg.player.breathRate) || 2.4;
     const idleBreath = (!isRunning && !isDashing && !isRaiseHold) ? (Math.sin(t * breathRate) * breathAmp) : 0;
-    const dashStretchX = isDashing ? 1.12 : (isSprinting ? 1.04 : 1);
+    const dashStretchX = isDashing ? 1.13 : (isSprinting ? 1.04 : 1);
     const dashStretchY = isDashing ? 0.90 : 1;
-    const sx = sxDyn * sqX * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
+    const sx = sxDyn * sqX * yawWidth360 * dashStretchX * safeSwirl;
     const sy = (syDyn + idleBreath) * sqY * dashStretchY;
-    const tilt = bodyPitch + sprintBoost + diagLean + torsoLean * 0.65 + turnLean * face;
+    const tilt = bodyPitch + sprintBoost + diagLean + torsoLean * 0.72 + turnLean * smoothFace;
 
-    // 1. Dynamic Ground Contact Shadow + Sleek Minimalist Genshin Directional Ring (planted on ground!)
+    // 1. Dynamic Ground Contact Shadow + Sleek 360° Directional Compass Ring
     const totalAir = Math.max(0, liftY - bobY + jumpZ);
     const airScale = Math.max(0.36, 1 - totalAir / 165);
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.42)';
     g.beginPath();
-    g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
+    g.ellipse(lungeOffX * 0.45, groundY + lungeOffY * 0.25, (crouching ? 34 : 30) * airScale, 10.5 * airScale, 0, 0, Math.PI * 2);
     g.fill();
-    drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', isRunning || isDashing, 38);
+    drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', isRunning || isDashing || !!slashData, 39);
     g.restore();
 
     // 1B. Curving Elemental Wind Ribbons during Fast Sprint / Dash / Jump
@@ -302,7 +311,7 @@
       g.translate(0, groundY - jumpZ - drawH * 0.42);
       g.rotate(heading);
       g.globalCompositeOperation = 'lighter';
-      const wLen = isDashing ? 92 : (isSprinting ? 74 : 50);
+      const wLen = isDashing ? 96 : (isSprinting ? 78 : 52);
       for (let i = -1; i <= 1; i++) {
         const yOff = i * 16 + Math.sin(t * 16 + i * 2) * 3;
         g.strokeStyle = i === 0 ? (pal.wEdge || '#fff') : glowCol;
@@ -351,7 +360,7 @@
       g.save();
       g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 6; i++) {
-        const px = Math.sin(t * 2.4 + i * 1.4) * 38 + face * 14;
+        const px = Math.sin(t * 2.4 + i * 1.4) * 38 + smoothFace * 14;
         const py = -112 + ((t * 42 + i * 24) % 128);
         g.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#fde68a';
         g.globalAlpha = bowAmt * 0.9;
@@ -360,39 +369,117 @@
       g.restore();
     }
 
-    // 3B. Dynamic Speed-Synced Trailing Scarf / Cape Ribbon
-    if (isRunning || isDashing) {
-      drawFlowingScarf(g, -face * 6, groundY - jumpZ - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0) + (airborne ? 0.35 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 42);
+    // 3B. Dynamic Speed-Synced Trailing Scarf / Cape Ribbon orbiting 360° behind hero!
+    if (isRunning || isDashing || slashData) {
+      drawFlowingScarf(g, -hCos * 8, groundY - jumpZ - drawH * (crouching ? 0.56 : 0.66) + bobY, heading, Math.min(1.3, spd + (isDashing ? 0.4 : 0) + (slashData ? 0.35 : 0) + (airborne ? 0.35 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 44);
     }
 
-    // 4. Render Crisp, Upright Hand-Drawn Anime Sprite (Head + Body 100% locked!)
+    // 4. Render Crisp Hand-Drawn Anime Hero with REAL Waist-Pivot Bow/Crouch & Smooth 360° Yaw!
     g.save();
-    g.translate(0, groundY - jumpZ - liftY + 8 + bobY);
+    g.translate(lungeOffX, groundY - jumpZ - liftY + 8 + bobY + lungeOffY);
     if (p.flipAngle) {
       g.translate(0, -drawH * 0.45);
       g.rotate(p.flipAngle);
       g.translate(0, drawH * 0.45);
     }
-    g.scale(face * sx, sy * depthY360);
-    if (tilt) {
-      const pivotY = bowAmt > 0.01 ? -drawH * 0.25 : -drawH * 0.30;
-      g.translate(0, pivotY);
-      g.rotate(tilt);
-      g.translate(0, -pivotY);
-    }
+    g.scale(smoothFace * sx, sy * depthY360);
     if (isRaiseHold) {
       g.translate(Math.sin(t * 36) * 0.9, 0);
     }
     g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : ((styleObj && styleObj.filter) || 'none');
-    g.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+
+    if (bowAmt > 0.02) {
+      // REAL SAMURAI BOW: legs/boots anchored straight on ground, ONLY waist->chest->head bends forward!
+      const hipFrac = 0.58;
+      const hipSy = fh * hipFrac;
+      const legSh = fh - hipSy;
+      const hipDy = -drawH * (1 - hipFrac);
+      const legDh = drawH * (1 - hipFrac);
+      const upDh = drawH * hipFrac;
+      g.drawImage(img, colIdx * fw, rowIdx * fh + hipSy, fw, legSh, -drawW / 2, hipDy, drawW, legDh);
+      g.save();
+      g.translate(0, hipDy + 3);
+      g.rotate(bowAmt * 0.52);
+      g.drawImage(img, colIdx * fw, rowIdx * fh, fw, hipSy + 8, -drawW / 2, -upDh - 3, drawW, upDh + 8);
+      g.restore();
+    } else if (crouching) {
+      // REAL HUMAN CROUCH: bent-knee Frame 1 legs compress & widen firmly on ground + hips drop + torso/head lean forward at waist!
+      const hipFrac = 0.56;
+      const hipSy = fh * hipFrac;
+      const legSh = fh - hipSy;
+      const legScaleY = 0.78;
+      const legDh = drawH * (1 - hipFrac) * legScaleY;
+      const upDh = drawH * hipFrac;
+      g.save();
+      g.scale(1.12, 1.0);
+      g.drawImage(img, colIdx * fw, rowIdx * fh + hipSy - 3, fw, legSh + 3, -drawW / 2, -legDh - 3, drawW, legDh + 3);
+      g.restore();
+      g.save();
+      g.translate(4, -legDh + 5);
+      g.rotate(0.22 + (isRunning ? Math.sin(walkCyc) * 0.05 : 0));
+      g.drawImage(img, colIdx * fw, rowIdx * fh, fw, hipSy + 10, -drawW / 2, -upDh, drawW, upDh + 10);
+      g.restore();
+    } else {
+      // Crisp full-body 1-piece frame (zero sliced weapon, zero detached head!)
+      if (tilt) {
+        const pivotY = -drawH * 0.30;
+        g.translate(0, pivotY);
+        g.rotate(tilt);
+        g.translate(0, -pivotY);
+      }
+      g.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+    }
     g.filter = 'none';
     g.restore();
 
+    // 5. 3D-Style Elemental Crescent Slash Ribbon aimed at exact 360° heading!
+    if (slashData) {
+      const { combo, sp, heavy } = slashData;
+      const alpha = Math.sin(sp * Math.PI);
+      const r = heavy ? 86 : (combo === 3 ? 78 : 68);
+      const startA = combo === 2 ? 0.95 : (combo === 3 ? 0 : -1.55);
+      const endA = combo === 2 ? -1.45 : (combo === 3 ? Math.PI * 2 : 0.90);
+      const curA = startA + (endA - startA) * (1 - Math.pow(1 - sp, 2.4));
+      const tailA = combo === 3 ? curA - Math.PI * 1.35 : (curA + (combo === 2 ? 1.15 : -1.15));
+      g.save();
+      g.translate(lungeOffX, groundY - jumpZ - drawH * 0.44 - liftY + bobY + lungeOffY);
+      g.rotate(heading);
+      g.scale(1, combo === 3 ? 0.56 : 0.82); // true 3D angled ground-plane perspective!
+      g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round';
+      g.strokeStyle = combo === 3 ? '#fde047' : pal.wCol;
+      g.globalAlpha = alpha * 0.82;
+      g.lineWidth = heavy ? 20 : (combo === 3 ? 16 : 13);
+      g.beginPath(); g.arc(0, 0, r, Math.min(tailA, curA), Math.max(tailA, curA)); g.stroke();
+      g.strokeStyle = '#ffffff';
+      g.globalAlpha = alpha * 0.92;
+      g.lineWidth = heavy ? 6 : 4;
+      g.beginPath(); g.arc(0, 0, r + 2, Math.min(tailA, curA), Math.max(tailA, curA)); g.stroke();
+      g.restore();
+    }
+
+    // 6. Golden Wind Vortex aimed along exact 360° heading during High Kick!
+    if (p.kickTimer > 0) {
+      const k = 1 - p.kickTimer / (p.kickDur || 0.34);
+      g.save();
+      g.translate(lungeOffX + hCos * 24, groundY - jumpZ - drawH * 0.32 - liftY + bobY + hSin * 12);
+      g.rotate(heading);
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = '#ffe6a3';
+      g.globalAlpha = 0.9 * Math.sin(k * Math.PI);
+      g.lineWidth = 8.5; g.lineCap = 'round';
+      g.beginPath(); g.ellipse(8, 0, 50 + k * 24, 18 + k * 7, -0.18, -Math.PI * 0.4, Math.PI * 0.9); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3.2;
+      g.beginPath(); g.ellipse(8, 0, 42 + k * 20, 12 + k * 5, -0.18, -Math.PI * 0.3, Math.PI * 0.78); g.stroke();
+      g.restore();
+    }
+
     return {
-      x: isRaiseHold ? face * 14 : Math.cos(heading) * 48,
-      y: isRaiseHold ? -drawH - jumpZ - liftY + 12 + bobY : -drawH * 0.48 - jumpZ - liftY + bobY + Math.sin(heading) * 14
+      x: isRaiseHold ? smoothFace * 14 : hCos * 52 + lungeOffX,
+      y: isRaiseHold ? -drawH - jumpZ - liftY + 12 + bobY : -drawH * 0.46 - jumpZ - liftY + bobY + hSin * 18 + lungeOffY
     };
   }
+  function airborneCheck(p) { return !p.grounded && (p.z || 0) > 4; }
 
   // ===== Smooth Tapered Anatomical Limb Helper (ZERO boxy rectangles!) =====
   function drawTaperedLimb(g, x1, y1, x2, y2, r1, r2, fill, hiCol, outlineCol) {

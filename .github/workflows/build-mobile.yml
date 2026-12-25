@@ -51,18 +51,19 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v11.1.0
+      - name: Publish APK to GitHub Release v11.2.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v11.1.0
-          name: "أرض الأبطال v11.1.0 — جدران وأشجار بملمس حقيقي وتصادم صلب (3D + 2D)!"
+          tag_name: v11.2.0
+          name: "أرض الأبطال v11.2.0 — حركة بشرية مثل 3D في الـ 2D (دوران 360° ناعم + قتال + ركبة وانحناء وفخذ حقيقي)!"
           body: |
-            إصدار **v11.1.0** من لعبة **أرض الأبطال (Land of Heroes)**!
-            - خامات **PBR + Bump Maps** حقيقية للجدران الحجرية، لحاء الأشجار، أوراق الشجر، الأرضية، الصخور، ومتجر الخشب في وضع **3D**.
-            - تصادم فيزيائي صلب 100% (لا يمكن تخطي الجدران أو الأشجار أو النافورة أو المتجر أو الصخور!) مع انزلاق ناعم + غبار حجري وتناثر أوراق خضراء واهتزاز الشجرة عند الاصطدام أو الضرب بالسيف + أصوات ملمس حقيقية.
-            - ترقية نسخة **2D** أيضاً بأسوار حجرية محفورة وأشجار بلحاء وجذور وتصادم صلب وانزلاق ناعم.
-            - **العب 3D مباشرة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1110
-            - **العب 2D مباشرة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1110
+            إصدار **v11.2.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - دوران **360° ناعم ومستمر** (`smoothYaw` مرتبط بزاوية `heading`) لجميع الأبطال الثمانية بدون أي انقلاب فجائي أو تسطيح نحيف!
+            - **انحناء حقيقي (Crouch)** بثني الركبتين وخفض الورك وإمالة الجذع من الخصر للأمام + مشي منحني + **تحية الساموراي** بثبات القدمين وانحناء الجذع فقط!
+            - **امتصاص هبوط حقيقي** بالركبتين عند النزول من القفز + رفع الفخذ أثناء الصعود + قفزة هوائية قتالية!
+            - **قتال 2D مثل الـ 3D:** اندفاع للأمام مع كل ضربة + شريط هلالي ثلاثي الأبعاد (`Combo 1` ضربة أفقية ← `Combo 2` ضربة عكسية ← `Combo 3` إعصار **360° كامل**!) + دوامة ركلة ذهبية موجّهة بزاوية **360°**!
+            - **العب 2D مباشرة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1120
+            - **العب 3D مباشرة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1120
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:
