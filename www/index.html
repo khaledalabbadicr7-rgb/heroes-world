@@ -107,10 +107,8 @@
     flex-wrap: wrap;
     padding: 8px 14px;
     border-radius: 16px;
-    background: rgba(11, 15, 22, 0.68);
+    background: rgba(10, 14, 22, 0.88);
     border: 1px solid var(--gold-line);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 10px 30px rgba(0,0,0,0.4);
   }
 
@@ -192,10 +190,8 @@
     position: relative;
     border-radius: 20px;
     padding: 12px 14px 14px;
-    background: linear-gradient(180deg, rgba(12, 16, 24, 0.42) 0%, rgba(11, 15, 22, 0.84) 72%);
+    background: linear-gradient(180deg, rgba(12, 16, 24, 0.72) 0%, rgba(10, 14, 22, 0.94) 72%);
     border: 1px solid var(--gold-line);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -341,10 +337,8 @@
   .roster-panel {
     border-radius: 20px;
     padding: 14px;
-    background: var(--obsidian);
+    background: rgba(10, 14, 22, 0.90);
     border: 1px solid var(--gold-line);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     display: flex;
     flex-direction: column;
     gap: 11px;
@@ -500,13 +494,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(11, 15, 22, 0.8);
+    background: rgba(10, 14, 22, 0.90);
     border: 1px solid var(--gold-line);
     border-radius: 14px;
     padding: 6px 9px;
     min-width: 196px;
     max-width: 265px;
-    backdrop-filter: blur(8px);
     pointer-events: auto;
     box-shadow: 0 6px 20px rgba(0,0,0,0.45);
   }
@@ -602,14 +595,13 @@
   .hud-btn {
     padding: 7px 10px;
     border-radius: 11px;
-    background: rgba(11, 15, 22, 0.84);
+    background: rgba(10, 14, 22, 0.92);
     border: 1px solid var(--gold-line);
     font-size: 12px;
     font-weight: 800;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    backdrop-filter: blur(6px);
   }
   .hud-btn.gold { background: rgba(240, 202, 117, 0.2); border-color: var(--gold); color: var(--gold-bright); }
 
@@ -720,8 +712,7 @@
     position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     font-weight: 800; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-    border: 2px solid rgba(255, 235, 190, 0.55);
-    backdrop-filter: blur(4px);
+    border: 2px solid rgba(255, 235, 190, 0.65);
   }
   .pad-btn:active, .pad-btn.pressed { transform: scale(0.91); filter: brightness(1.2); }
   #btnAttack {
@@ -915,8 +906,7 @@
   /* ===== MODALS ===== */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 30;
-    background: rgba(5, 8, 12, 0.78);
-    backdrop-filter: blur(6px);
+    background: rgba(5, 8, 12, 0.88);
     display: flex; align-items: center; justify-content: center;
     padding: calc(14px + var(--safe-top)) 12px calc(14px + var(--safe-bottom));
     touch-action: pan-y;
@@ -992,7 +982,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.3.1</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.4.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1061,7 +1051,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1231" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1240" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1174,7 +1164,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.3.1</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.4.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1182,6 +1172,7 @@
       <button class="btn-emerald" id="btnPauseShop">🛒 فتح متجر الأسلحة</button>
       <button class="btn-secondary" id="btnSwitchMode">🗺️ الانتقال للعالم المفتوح</button>
       <button class="btn-secondary" id="btnPauseStages">🏆 قائمة المراحل</button>
+      <button class="btn-secondary" id="btnPauseQuality">💎 جودة الرسوم: عالية HD</button>
       <button class="btn-secondary" id="btnPauseMute">🔊 كتم / تشغيل الصوت</button>
       <button class="btn-secondary" id="btnBackHome">👤 تغيير البطل أو المظهر</button>
     </div>
@@ -1223,8 +1214,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.3.1"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.3.1"></script>
+<script src="./js/anime_puppet.js?v=12.4.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.4.0"></script>
 <script>
 (() => {
   'use strict';
@@ -1844,7 +1835,7 @@
     selectedHeroId: 'lucy', selectedStyleId: 'rural',
     ownedWeapons: ['wood_blade', 'steel_sword'], equippedWeapon: 'steel_sword',
     potions: 2, armor: 0, boots: 0, charm: 0, unlockedStage: 1, muted: false,
-    noAds: false, dailyAdDate: '', dailyAdCount: 0, lastAdTime: 0, totalAdsWatched: 0, stagesSinceAd: 0, purchases: []
+    noAds: false, dailyAdDate: '', dailyAdCount: 0, lastAdTime: 0, totalAdsWatched: 0, stagesSinceAd: 0, purchases: [], gfxQuality: 'hd'
   };
   function loadSave() {
     try {
@@ -2018,15 +2009,33 @@ ${prod.title}
   const mctx = minimapCanvas.getContext('2d');
   const el = id => document.getElementById(id);
 
-  let viewW = window.innerWidth, viewH = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+  let viewW = window.innerWidth, viewH = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.75);
   let _cachedMistG = null, _cachedVg = null, _cachedMistStage = -1, _cachedGradW = 0, _cachedGradH = 0;
-  let _hudSyncTimer = 0, _renderFrameCount = 0;
+  let _cachedOwCrossH = null, _cachedOwCrossV = null, _cachedOwVillageG = null;
+  let _lastInteractLabel = '', _hudSyncTimer = 0, _renderFrameCount = 0;
+  function getGfxQuality() {
+    const q = save.gfxQuality;
+    return (q === 'ultra' || q === 'smooth' || q === 'hd') ? q : 'hd';
+  }
+  function getDprCap() {
+    const q = getGfxQuality();
+    return q === 'ultra' ? 2.0 : (q === 'smooth' ? 1.25 : 1.75);
+  }
+  function applyGfxQuality() {
+    const q = getGfxQuality();
+    if (window.Hero3DBridge && window.Hero3DBridge.setQuality) window.Hero3DBridge.setQuality(q);
+    const qb = el('btnPauseQuality');
+    if (qb) qb.textContent = q === 'ultra' ? '💎 جودة الرسوم: فائقة Ultra' : (q === 'smooth' ? '⚡ جودة الرسوم: سلسة 60 FPS' : '💎 جودة الرسوم: عالية HD');
+    resize();
+  }
   function resize() {
     viewW = window.innerWidth; viewH = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+    dpr = Math.min(window.devicePixelRatio || 1, getDprCap());
     canvas.width = Math.floor(viewW * dpr);
     canvas.height = Math.floor(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = getGfxQuality() === 'smooth' ? 'medium' : 'high';
     _cachedMistG = null; _cachedVg = null; _cachedGradW = 0; _cachedGradH = 0;
   }
   window.addEventListener('resize', resize);
@@ -2424,8 +2433,8 @@ ${prod.title}
           g.rotate(bLean);
           g.translate(0, targetH * 0.30);
         }
-        if (e.hitFlash > 0) g.filter = 'brightness(2.8) saturate(0.2)';
         g.drawImage(sheet, fIdx * fw, 0, fw, fh, -targetW / 2, -targetH, targetW, targetH);
+        if (e.hitFlash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.52; g.fillStyle = '#fffbeb'; g.beginPath(); g.ellipse(0, -targetH * 0.45, targetW * 0.34, targetH * 0.38, 0, 0, Math.PI * 2); g.fill(); }
         g.restore();
       } else {
         const img = IMAGES[e.img];
@@ -2435,8 +2444,8 @@ ${prod.title}
           g.save();
           g.translate(0, 26 - hopZ);
           if (state.player.x < e.x) g.scale(-1, 1);
-          if (e.hitFlash > 0) g.filter = 'brightness(2.8) saturate(0.2)';
           g.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
+          if (e.hitFlash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.52; g.fillStyle = '#fffbeb'; g.beginPath(); g.ellipse(0, -targetH * 0.45, targetW * 0.34, targetH * 0.38, 0, 0, Math.PI * 2); g.fill(); }
           g.restore();
         }
       }
@@ -2503,9 +2512,8 @@ ${prod.title}
       g.translate(0, r * 0.80 - bobM);
       g.scale(mFace * mYaw * (typeof e.squashX === 'number' ? e.squashX : 1), breathM * (typeof e.squashY === 'number' ? e.squashY : 1));
       if (leanM) { g.translate(0, -drawH * 0.35); g.rotate(leanM); g.translate(0, drawH * 0.35); }
-      if (flash) g.filter = 'brightness(2.8) saturate(0.2)';
       g.drawImage(pmImg, fIdx * fw, 0, fw, fh, -drawW / 2, -drawH, drawW, drawH);
-      g.filter = 'none';
+      if (flash) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.fillStyle = '#fffbeb'; g.beginPath(); g.ellipse(0, -drawH * 0.46, drawW * 0.32, drawH * 0.36, 0, 0, Math.PI * 2); g.fill(); }
       g.restore();
       if (e.hp < e.maxHp) {
         const bw = 42, pct = Math.max(0, e.hp / e.maxHp);
@@ -3922,9 +3930,13 @@ ${prod.title}
         }
       }
     }
-    const promptEl = el('interactPrompt');
-    if (state.interactTarget) { promptEl.textContent = state.interactTarget.label; promptEl.classList.remove('hidden'); }
-    else promptEl.classList.add('hidden');
+    const nextLbl = state.interactTarget ? state.interactTarget.label : '';
+    if (nextLbl !== _lastInteractLabel) {
+      _lastInteractLabel = nextLbl;
+      const promptEl = el('interactPrompt');
+      if (nextLbl) { promptEl.textContent = nextLbl; promptEl.classList.remove('hidden'); }
+      else promptEl.classList.add('hidden');
+    }
 
     // Chests
     for (const c of state.chests) {
@@ -4367,24 +4379,23 @@ ${prod.title}
 
       // Soft biome crossroads & central sanctuary ring
       const cx = 1400, cy = 1000;
-      // Soft biome crossroads & mist blend to hide sharp quadrant seams
-      const hBlend = ctx.createLinearGradient(0, cy - 110, 0, cy + 110);
-      hBlend.addColorStop(0, 'rgba(196, 162, 108, 0)');
-      hBlend.addColorStop(0.5, 'rgba(196, 162, 108, 0.78)');
-      hBlend.addColorStop(1, 'rgba(196, 162, 108, 0)');
-      ctx.fillStyle = hBlend; ctx.fillRect(0, cy - 110, state.worldW, 220);
-
-      const vBlend = ctx.createLinearGradient(cx - 110, 0, cx + 110, 0);
-      vBlend.addColorStop(0, 'rgba(196, 162, 108, 0)');
-      vBlend.addColorStop(0.5, 'rgba(196, 162, 108, 0.78)');
-      vBlend.addColorStop(1, 'rgba(196, 162, 108, 0)');
-      ctx.fillStyle = vBlend; ctx.fillRect(cx - 110, 0, 220, state.worldH);
-
-      const vGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 290);
-      vGrad.addColorStop(0, 'rgba(240, 202, 117, 0.34)');
-      vGrad.addColorStop(0.75, 'rgba(52, 211, 153, 0.14)');
-      vGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = vGrad;
+      if (!_cachedOwCrossH) {
+        _cachedOwCrossH = ctx.createLinearGradient(0, cy - 110, 0, cy + 110);
+        _cachedOwCrossH.addColorStop(0, 'rgba(196, 162, 108, 0)');
+        _cachedOwCrossH.addColorStop(0.5, 'rgba(196, 162, 108, 0.78)');
+        _cachedOwCrossH.addColorStop(1, 'rgba(196, 162, 108, 0)');
+        _cachedOwCrossV = ctx.createLinearGradient(cx - 110, 0, cx + 110, 0);
+        _cachedOwCrossV.addColorStop(0, 'rgba(196, 162, 108, 0)');
+        _cachedOwCrossV.addColorStop(0.5, 'rgba(196, 162, 108, 0.78)');
+        _cachedOwCrossV.addColorStop(1, 'rgba(196, 162, 108, 0)');
+        _cachedOwVillageG = ctx.createRadialGradient(cx, cy, 40, cx, cy, 290);
+        _cachedOwVillageG.addColorStop(0, 'rgba(240, 202, 117, 0.34)');
+        _cachedOwVillageG.addColorStop(0.75, 'rgba(52, 211, 153, 0.14)');
+        _cachedOwVillageG.addColorStop(1, 'rgba(0,0,0,0)');
+      }
+      ctx.fillStyle = _cachedOwCrossH; ctx.fillRect(0, cy - 110, state.worldW, 220);
+      ctx.fillStyle = _cachedOwCrossV; ctx.fillRect(cx - 110, 0, 220, state.worldH);
+      ctx.fillStyle = _cachedOwVillageG;
       ctx.beginPath(); ctx.arc(cx, cy, 290, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(240, 202, 117, 0.6)'; ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
       ctx.beginPath(); ctx.arc(cx, cy, 255, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
@@ -4395,6 +4406,7 @@ ${prod.title}
 
       // ===== SHIMMERING COASTAL SEA (Ghost of Tsushima / God of War inspired) =====
       const drawSea = (sx, sy, rx, ry, deepCol, shallowCol, label) => {
+        if (sx + rx * 1.2 < state.cam.x || sx - rx * 1.2 > state.cam.x + viewW || sy + ry * 1.2 < state.cam.y || sy - ry * 1.2 > state.cam.y + viewH) return;
         ctx.save();
         // Outer sandy wet shore
         const sg = ctx.createRadialGradient(sx, sy, rx * 0.4, sx, sy, rx * 1.15);
@@ -4472,9 +4484,11 @@ ${prod.title}
     const wallTint = isDes ? 'rgba(217,170,98,0.42)' : (isVol ? 'rgba(42,24,22,0.52)' : 'rgba(15,23,42,0.16)');
     const drawStoneEdge = (x1, y1, x2, y2) => {
       const horiz = y1 === y2, len = horiz ? Math.abs(x2 - x1) : Math.abs(y2 - y1), step = 54;
+      const minX = state.cam.x - 64, maxX = state.cam.x + viewW + 64, minY = state.cam.y - 64, maxY = state.cam.y + viewH + 64;
       ctx.save();
       for (let d = 0; d < len; d += step) {
         const bx = horiz ? x1 + d : x1, by = horiz ? y1 : y1 + d;
+        if (bx + step < minX || bx > maxX || by + step < minY || by > maxY) continue;
         const bw = horiz ? Math.min(step - 2, len - d) : 32, bh = horiz ? 32 : Math.min(step - 2, len - d);
         ctx.fillStyle = stonePat || ((Math.floor(d / step) % 2 === 0) ? '#556275' : '#465366');
         ctx.fillRect(bx, by, bw, bh);
@@ -4492,14 +4506,21 @@ ${prod.title}
     drawStoneEdge(0, state.worldH - 32, state.worldW, state.worldH - 32);
     drawStoneEdge(0, 0, 0, state.worldH);
     drawStoneEdge(state.worldW - 32, 0, state.worldW - 32, state.worldH);
-    // Corner carved fortress towers + warm brazier flames
+    // Corner carved fortress towers + cached warm brazier glow
+    if (!window.__hwBrazierGlow) {
+      const bc = document.createElement('canvas'); bc.width = bc.height = 48;
+      const bg = bc.getContext('2d');
+      const gl = bg.createRadialGradient(24, 24, 2, 24, 24, 22);
+      gl.addColorStop(0, '#fef08a'); gl.addColorStop(0.5, 'rgba(249,115,22,0.65)'); gl.addColorStop(1, 'rgba(249,115,22,0)');
+      bg.fillStyle = gl; bg.beginPath(); bg.arc(24, 24, 22, 0, Math.PI * 2); bg.fill();
+      window.__hwBrazierGlow = bc;
+    }
     [[18,18],[state.worldW-18,18],[18,state.worldH-18],[state.worldW-18,state.worldH-18]].forEach(([tx,ty]) => {
+      if (tx + 30 < state.cam.x || tx - 30 > state.cam.x + viewW || ty + 30 < state.cam.y || ty - 30 > state.cam.y + viewH) return;
       ctx.fillStyle = stonePat || '#475569';
       ctx.fillRect(tx - 18, ty - 18, 36, 36);
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(tx - 18, ty - 18, 36, 36);
-      const gl = ctx.createRadialGradient(tx, ty, 2, tx, ty, 22);
-      gl.addColorStop(0, '#fef08a'); gl.addColorStop(0.5, 'rgba(249,115,22,0.65)'); gl.addColorStop(1, 'rgba(249,115,22,0)');
-      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tx, ty, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(window.__hwBrazierGlow, tx - 24, ty - 24);
     });
   }
 
@@ -4936,26 +4957,26 @@ ${prod.title}
       ctx.restore();
     }
 
-    // Pre-baked Real Metallic Gold Coin sprites (ZERO per-frame gradient allocations!)
+    // Pre-baked Ultra-Crisp 96x96 Real Metallic Gold Coin sprites (2x sharper, ZERO per-frame allocations!)
     if (!window.__hwCoinFace) {
-      const cf = document.createElement('canvas'); cf.width = 48; cf.height = 48;
-      const cc = cf.getContext('2d'); const cx = 24, cy = 24, cr = 21;
+      const cf = document.createElement('canvas'); cf.width = 96; cf.height = 96;
+      const cc = cf.getContext('2d'); cc.scale(2, 2); const cx = 24, cy = 24, cr = 21;
       const fg = cc.createRadialGradient(cx - 7, cy - 8, 2, cx, cy, cr);
-      fg.addColorStop(0, '#fffbeb'); fg.addColorStop(0.28, '#fef08a'); fg.addColorStop(0.68, '#f59e0b'); fg.addColorStop(1, '#92400e');
+      fg.addColorStop(0, '#fffbeb'); fg.addColorStop(0.26, '#fef08a'); fg.addColorStop(0.66, '#f59e0b'); fg.addColorStop(1, '#92400e');
       cc.fillStyle = fg; cc.beginPath(); cc.arc(cx, cy, cr, 0, Math.PI * 2); cc.fill();
-      cc.strokeStyle = '#78350f'; cc.lineWidth = 2.8; cc.stroke();
-      cc.strokeStyle = '#fef9c3'; cc.lineWidth = 2.0; cc.beginPath(); cc.arc(cx, cy, cr - 4.0, 0, Math.PI * 2); cc.stroke();
-      cc.strokeStyle = 'rgba(146,64,14,0.78)'; cc.lineWidth = 1.6; cc.beginPath(); cc.arc(cx, cy, cr - 6.4, 0, Math.PI * 2); cc.stroke();
+      cc.strokeStyle = '#78350f'; cc.lineWidth = 2.6; cc.stroke();
+      cc.strokeStyle = '#fef9c3'; cc.lineWidth = 2.0; cc.beginPath(); cc.arc(cx, cy, cr - 3.8, 0, Math.PI * 2); cc.stroke();
+      cc.strokeStyle = 'rgba(146,64,14,0.82)'; cc.lineWidth = 1.5; cc.beginPath(); cc.arc(cx, cy, cr - 6.2, 0, Math.PI * 2); cc.stroke();
       cc.translate(cx, cy);
-      cc.fillStyle = '#b45309'; cc.beginPath(); cc.moveTo(0, -9.5); cc.lineTo(3.2, -2.9); cc.lineTo(9.5, 0); cc.lineTo(3.2, 2.9); cc.lineTo(0, 9.5); cc.lineTo(-3.2, 2.9); cc.lineTo(-9.5, 0); cc.lineTo(-3.2, -2.9); cc.closePath(); cc.fill();
-      cc.fillStyle = '#fef9c3'; cc.beginPath(); cc.moveTo(-0.8, -8.0); cc.lineTo(2.0, -2.4); cc.lineTo(7.0, -0.7); cc.lineTo(1.5, 2.0); cc.lineTo(-0.8, 6.6); cc.lineTo(-2.6, 1.5); cc.lineTo(-7.2, -0.7); cc.lineTo(-2.5, -2.8); cc.closePath(); cc.fill();
+      cc.fillStyle = '#b45309'; cc.beginPath(); cc.moveTo(0, -9.8); cc.lineTo(3.2, -2.9); cc.lineTo(9.8, 0); cc.lineTo(3.2, 2.9); cc.lineTo(0, 9.8); cc.lineTo(-3.2, 2.9); cc.lineTo(-9.8, 0); cc.lineTo(-3.2, -2.9); cc.closePath(); cc.fill();
+      cc.fillStyle = '#fef9c3'; cc.beginPath(); cc.moveTo(-0.8, -8.2); cc.lineTo(2.0, -2.4); cc.lineTo(7.2, -0.7); cc.lineTo(1.5, 2.0); cc.lineTo(-0.8, 6.8); cc.lineTo(-2.6, 1.5); cc.lineTo(-7.4, -0.7); cc.lineTo(-2.5, -2.8); cc.closePath(); cc.fill();
       window.__hwCoinFace = cf;
 
-      const cgC = document.createElement('canvas'); cgC.width = 56; cgC.height = 56;
+      const cgC = document.createElement('canvas'); cgC.width = 96; cgC.height = 96;
       const gg = cgC.getContext('2d');
-      const rdg = gg.createRadialGradient(28, 28, 3, 28, 28, 26);
-      rdg.addColorStop(0, 'rgba(254,240,138,0.52)'); rdg.addColorStop(0.55, 'rgba(245,158,11,0.20)'); rdg.addColorStop(1, 'rgba(245,158,11,0)');
-      gg.fillStyle = rdg; gg.beginPath(); gg.arc(28, 28, 26, 0, Math.PI * 2); gg.fill();
+      const rdg = gg.createRadialGradient(48, 48, 5, 48, 48, 44);
+      rdg.addColorStop(0, 'rgba(254,240,138,0.56)'); rdg.addColorStop(0.55, 'rgba(245,158,11,0.22)'); rdg.addColorStop(1, 'rgba(245,158,11,0)');
+      gg.fillStyle = rdg; gg.beginPath(); gg.arc(48, 48, 44, 0, Math.PI * 2); gg.fill();
       window.__hwCoinGlow = cgC;
     }
     const cullX = viewW * 0.8 + 180, cullY = viewH * 0.8 + 200;
@@ -5615,6 +5636,13 @@ ${prod.title}
   function toggleMute() { AudioFX.unlock(); AudioFX.enabled = !AudioFX.enabled; AudioFX.syncMute(); save.muted = !AudioFX.enabled; persistSave(); updateMenuStats(); showToast(AudioFX.enabled ? '🔊 تم تشغيل الموسيقى والصوت' : '🔇 تم كتم الموسيقى والصوت'); }
   el('menuMuteBtn').addEventListener('click', toggleMute);
   el('btnPauseMute').addEventListener('click', toggleMute);
+  function cycleGfxQuality() {
+    const order = ['hd', 'ultra', 'smooth'];
+    const next = order[(order.indexOf(getGfxQuality()) + 1) % order.length];
+    save.gfxQuality = next; persistSave(); applyGfxQuality();
+    showToast(next === 'ultra' ? '💎 الجودة: فائقة Ultra' : (next === 'smooth' ? '⚡ الجودة: سلسة 60 FPS' : '💎 الجودة: عالية HD'));
+  }
+  el('btnPauseQuality')?.addEventListener('click', cycleGfxQuality);
 
   // Touch Controls (multi-touch isolated via pointerId + e.stopPropagation!)
   const joyZone = el('joystickZone'), joyKnob = el('joyKnob'), JOY_MAX = 42;
@@ -5690,17 +5718,17 @@ ${prod.title}
     else if (AudioFX.enabled) AudioFX.startMusic(AudioFX.musicMode);
   });
   AudioFX.unlock();
-  updateMenuStats(); renderHeroGrid(); resize();
+  updateMenuStats(); renderHeroGrid(); applyGfxQuality();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1231')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1240')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1231', '1');
+        sessionStorage.setItem('hw_reloaded_v1240', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=40').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=41').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

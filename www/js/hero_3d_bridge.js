@@ -45,7 +45,9 @@ function lerpAngle(a, b, t) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 }
 
-const SIZE = 224;
+let heroSize = 304;
+let bossCacheSize = 240;
+let minionCacheSize = 176;
 let renderer = null, scene = null, camera = null, rimLight = null;
 let ready = false, failed = false;
 const loader = new GLTFLoader();
@@ -53,11 +55,14 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const gltfCache = new Map();
 const loadingSet = new Set();
 
-// Mobile FPS Boost: LRU pose-cache for 3D enemy/boss frames (avoids 10+ WebGL renders per frame!)
+// Zero-thrash LRU pose-cache for 3D enemy/boss frames (guarantees <= 2 WebGL calls/frame!)
 const enemyPoseCache = new Map();
-const MAX_POSE_CACHE = 96;
+const enemyFallbackByClip = new Map();
+const enemyFallbackByRig = { B: null, M: null };
+const MAX_POSE_CACHE = 220;
 let cacheFillsThisFrame = 0;
 let lastHeroFrameTag = -1;
+let qualityMode = 'hd';
 
 let currentHeroId = null;
 let rig = null;
@@ -67,14 +72,14 @@ function initGL() {
   if (ready || failed) return ready;
   try {
     const off = document.createElement('canvas');
-    off.width = SIZE; off.height = SIZE;
-    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: false, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    off.width = heroSize; off.height = heroSize;
+    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: true, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     renderer.setPixelRatio(1);
-    renderer.setSize(SIZE, SIZE, false);
+    renderer.setSize(heroSize, heroSize, false);
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.22;
 
     scene = new THREE.Scene();
     // 3/4 isometric camera matching the exact 2D painted arena angle!
@@ -82,17 +87,15 @@ function initGL() {
     camera.position.set(0, 3.05, 6.2);
     camera.lookAt(0, 0.98, 0);
 
-    const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x3f6212, 1.35);
+    // Lean 3-light rig (saves ~25% fragment shader math vs 4 lights on mobile GPUs!)
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x3f6212, 1.55);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff7dc, 2.25);
+    const sun = new THREE.DirectionalLight(0xfff7dc, 2.45);
     sun.position.set(4, 8, 5);
     scene.add(sun);
-    rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+    rimLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
     rimLight.position.set(-5, 4, -5);
     scene.add(rimLight);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.55);
-    fill.position.set(0, 2, 6);
-    scene.add(fill);
 
     ready = true;
     return true;
@@ -149,13 +152,15 @@ function buildRig(heroId, gltf) {
       if (!shinR && n.includes('lowerleg') && n.includes('.r')) shinR = o;
     }
     if (o.isMesh && o.material) {
-      o.material = o.material.clone();
-      o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
-      // Match Lucy's ranger tunic/cape warmth & Misa's golden dawn guard!
+      // Match Lucy's ranger tunic/cape warmth & Misa's golden dawn guard! (Avoid cloning materials for every mesh!)
       if (heroId === 'lucy' && o.name === 'Knight_Cape' && o.material.color) {
+        o.material = o.material.clone();
         o.material.color.setHex(0x15803d);
+        o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
       } else if (heroId === 'misa' && o.name === 'Knight_Cape' && o.material.color) {
+        o.material = o.material.clone();
         o.material.color.setHex(0xca8a04);
+        o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
       }
     }
   });
@@ -439,6 +444,22 @@ function parseHexColor(val, fallback) {
 }
 
 window.Hero3DBridge = {
+  setQuality(mode) {
+    const m = (mode === 'ultra' || mode === 'smooth' || mode === 'hd') ? mode : 'hd';
+    if (m === qualityMode && ready) return;
+    qualityMode = m;
+    if (m === 'ultra') { heroSize = 360; bossCacheSize = 272; minionCacheSize = 208; }
+    else if (m === 'smooth') { heroSize = 224; bossCacheSize = 180; minionCacheSize = 128; }
+    else { heroSize = 304; bossCacheSize = 240; minionCacheSize = 176; }
+    enemyPoseCache.clear();
+    enemyFallbackByClip.clear();
+    enemyFallbackByRig.B = null;
+    enemyFallbackByRig.M = null;
+    if (renderer) {
+      renderer.setSize(heroSize, heroSize, false);
+    }
+  },
+  getQuality() { return qualityMode; },
   preload(heroId) {
     ensureHero(heroId);
     ensureEnemyRigs();
@@ -453,6 +474,7 @@ window.Hero3DBridge = {
     const r = isBoss ? bossRig : minionRig;
     if (!r) return false;
 
+    const rigTag = isBoss ? 'B' : 'M';
     const eSpd = Math.hypot(e.vx || 0, e.vy || 0);
     const heading = typeof e.heading === 'number'
       ? e.heading
@@ -460,74 +482,77 @@ window.Hero3DBridge = {
     // Reset per-frame enemy render budget whenever hero time ticks
     if (Math.abs(t - lastHeroFrameTag) > 0.002) { lastHeroFrameTag = t; cacheFillsThisFrame = 0; }
 
-    // True 360° Three.js rotation facing heading (quantized to 24 crisp angles for LRU cache!)
-    const yawBins = isBoss ? 24 : 16;
+    // True 360° Three.js rotation facing heading (clean angle bins — zero cache thrashing!)
+    const yawBins = isBoss ? 16 : 12;
     const rawYaw = Math.atan2(Math.cos(heading), Math.sin(heading));
     const qYawBin = ((Math.round((rawYaw / (Math.PI * 2)) * yawBins) % yawBins) + yawBins) % yawBins;
     const qYaw = (qYawBin / yawBins) * Math.PI * 2;
 
     const st = ENEMY_STYLES[e.type] || { scale: 0.96, tint: 0xa855f7 };
-    const colHex = isBoss ? parseHexColor(e.aura, 0xef4444) : parseHexColor(e.rim || e.color, st.tint);
+    const colStr = isBoss ? (e.aura || '#ef4444') : (e.rim || e.color || '#a855f7');
 
-    // Pick exact 3D skeletal clip & quantized phase
+    // Pick exact 3D skeletal clip & quantized phase (zero colHex multiplication in cache key!)
     const phase = (e.seed || 0) * 0.7;
     let clipKey = 'idle', poseT = t * 0.95 + phase, pBin = 0;
+    const pBins = isBoss ? 6 : 4;
     if (e.hitFlash > 0) {
       clipKey = 'hit'; poseT = 0.14; pBin = 0;
     } else if (e.attackAnimTimer > 0) {
       clipKey = isBoss ? 'atk3' : 'atk1';
       const pAtk = Math.min(0.95, Math.max(0, 1 - e.attackAnimTimer / (e.attackAnimDur || 0.52)));
-      pBin = Math.floor(pAtk * 6);
-      poseT = (pBin / 6) * 0.85;
+      pBin = Math.floor(pAtk * pBins);
+      poseT = (pBin / pBins) * 0.85;
     } else if (e.telegraph === 'slam' || e.telegraph === 'charge' || e.aiState === 'windup') {
       clipKey = 'raise'; pBin = Math.floor((t * 4 + phase) % 4); poseT = (pBin / 4) * 0.75;
     } else if (e.chargeTimer > 0) {
-      clipKey = 'run'; pBin = Math.floor((t * 8 + phase) % 6); poseT = (pBin / 6) * 0.7;
+      clipKey = 'run'; pBin = Math.floor((t * 7 + phase) % pBins); poseT = (pBin / pBins) * 0.7;
     } else if (eSpd > 12) {
       clipKey = (eSpd > (isBoss ? 105 : 85)) ? 'run' : 'walk';
-      pBin = Math.floor((Math.abs(e.walkCycle || t * 2) * 1.4 + phase) % 6);
-      poseT = (pBin / 6) * 0.85;
+      pBin = Math.floor((Math.abs(e.walkCycle || t * 2) * 1.25 + phase) % pBins);
+      poseT = (pBin / pBins) * 0.85;
     } else {
-      clipKey = 'idle'; pBin = Math.floor((t * 2.5 + phase) % 4); poseT = (pBin / 4) * 1.0;
+      clipKey = 'idle'; pBin = Math.floor((t * 2.2 + phase) % 3); poseT = (pBin / 3) * 1.0;
     }
 
-    const cacheKey = `${isBoss ? 'B' : 'M'}_${colHex.toString(16)}_${clipKey}_${qYawBin}_${pBin}_${eSpd > 25 ? 1 : 0}`;
+    const leanFlag = eSpd > 25 ? 1 : 0;
+    const cacheKey = `${rigTag}_${clipKey}_${qYawBin}_${pBin}_${leanFlag}`;
+    const clipFallbackKey = `${rigTag}_${clipKey}`;
     let sprite = enemyPoseCache.get(cacheKey);
-    if (!sprite && cacheFillsThisFrame < 2) {
+
+    if (sprite) {
+      // Refresh LRU order (O(1) Map move)
+      enemyPoseCache.delete(cacheKey);
+      enemyPoseCache.set(cacheKey, sprite);
+    } else if (cacheFillsThisFrame < 1 || !enemyFallbackByRig[rigTag]) {
+      // Max 1 WebGL enemy bake per frame (except very first frame for this rig!)
       cacheFillsThisFrame++;
       r.root.rotation.y = qYaw;
-      rimLight.color.setHex(colHex);
-      r.model.scale.setScalar(isBoss ? 1.24 : st.scale);
+      rimLight.color.setHex(isBoss ? 0xfbbf24 : 0xdbeafe);
+      rimLight.intensity = isBoss ? 1.45 : 1.2;
+      r.model.scale.setScalar(isBoss ? 1.24 : 0.96);
       r.model.position.y = 0;
-      r.model.rotation.x = eSpd > 25 ? 0.08 : 0;
+      r.model.rotation.x = leanFlag ? 0.08 : 0;
       poseClipAt(r, clipKey, poseT);
       showOnlyRig(r);
       renderer.render(scene, camera);
 
-      const cs = isBoss ? 192 : 128;
+      const cs = isBoss ? bossCacheSize : minionCacheSize;
       sprite = document.createElement('canvas');
       sprite.width = cs; sprite.height = cs;
-      sprite.getContext('2d').drawImage(renderer.domElement, 0, 0, cs, cs);
+      const sg = sprite.getContext('2d');
+      sg.imageSmoothingEnabled = true;
+      sg.imageSmoothingQuality = 'high';
+      sg.drawImage(renderer.domElement, 0, 0, cs, cs);
       if (enemyPoseCache.size >= MAX_POSE_CACHE) {
         const oldestKey = enemyPoseCache.keys().next().value;
         enemyPoseCache.delete(oldestKey);
       }
       enemyPoseCache.set(cacheKey, sprite);
-    } else if (sprite) {
-      // Refresh LRU order
-      enemyPoseCache.delete(cacheKey);
-      enemyPoseCache.set(cacheKey, sprite);
+      enemyFallbackByClip.set(clipFallbackKey, sprite);
+      enemyFallbackByRig[rigTag] = sprite;
     } else {
-      // Instant fallback to closest cached canvas or live render without exceeding frame budget
-      r.root.rotation.y = rawYaw;
-      rimLight.color.setHex(colHex);
-      r.model.scale.setScalar(isBoss ? 1.24 : st.scale);
-      r.model.position.y = 0;
-      r.model.rotation.x = eSpd > 25 ? 0.08 : 0;
-      poseClipAt(r, clipKey, poseT);
-      showOnlyRig(r);
-      renderer.render(scene, camera);
-      sprite = renderer.domElement;
+      // ZERO synchronous WebGL stall! Reuse closest already-baked pose until next frame fills cache
+      sprite = enemyFallbackByClip.get(clipFallbackKey) || enemyFallbackByRig[rigTag];
     }
 
     const hopZ = isBoss ? Math.max(0, e.z || 0) : ((e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
@@ -535,11 +560,11 @@ window.Hero3DBridge = {
     const footOff = isBoss ? 44 : Math.round(drawH * 0.22);
     const groundY = isBoss ? 24 : (e.radius * 0.78);
 
-    // Sleek subtle 360° aura ring on ground (stronger crimson/gold ring for Bosses!)
+    // Distinct per-type colored aura ring on ground (differentiates enemy types with ZERO extra WebGL cost!)
     if (isBoss) {
       g.save();
       g.translate(0, groundY); g.scale(1, 0.42); g.globalCompositeOperation = 'lighter';
-      g.strokeStyle = e.aura || '#ef4444'; g.globalAlpha = 0.78; g.lineWidth = 4.5;
+      g.strokeStyle = colStr; g.globalAlpha = 0.82; g.lineWidth = 4.6;
       g.beginPath(); g.arc(0, 0, 56 + Math.sin(t * 6) * 3, 0, Math.PI * 2); g.stroke();
       g.restore();
     } else if (e.aiState === 'windup') {
@@ -548,14 +573,20 @@ window.Hero3DBridge = {
       g.strokeStyle = '#fb7185'; g.lineWidth = 3.2;
       g.beginPath(); g.arc(0, 0, e.radius * 1.45, 0, Math.PI * 2); g.stroke();
       g.restore();
+    } else {
+      g.save();
+      g.translate(0, groundY); g.scale(1, 0.42);
+      g.strokeStyle = colStr; g.globalAlpha = 0.38; g.lineWidth = 2.0;
+      g.beginPath(); g.arc(0, 0, e.radius * 1.05, 0, Math.PI * 2); g.stroke();
+      g.restore();
     }
 
     g.drawImage(sprite, -drawH / 2, groundY + footOff - hopZ - drawH, drawH, drawH);
-    // Ultra-fast additive hit flash (replaces catastrophic CPU g.filter!)
+    // Ultra-fast additive hit flash (zero CPU filter!)
     if (e.hitFlash > 0) {
       g.save();
       g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = 0.52;
+      g.globalAlpha = 0.56;
       g.fillStyle = '#fffbeb';
       g.beginPath(); g.ellipse(0, groundY - hopZ - drawH * 0.38, drawH * 0.22, drawH * 0.28, 0, 0, Math.PI * 2); g.fill();
       g.restore();

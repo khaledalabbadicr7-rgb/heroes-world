@@ -1,10 +1,10 @@
-const CACHE_NAME = 'heroes-world-v40';
+const CACHE_NAME = 'heroes-world-v41';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './js/anime_puppet.js?v=12.3.1',
-  './js/hero_3d_bridge.js?v=12.3.1',
+  './js/anime_puppet.js?v=12.4.0',
+  './js/hero_3d_bridge.js?v=12.4.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -78,7 +78,8 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  const isCode = e.request.destination === 'document' || e.request.destination === 'script' || e.request.url.endsWith('.html') || e.request.url.endsWith('.js');
+  const uPath = new URL(e.request.url).pathname;
+  const isCode = e.request.destination === 'document' || e.request.destination === 'script' || uPath.endsWith('.html') || uPath.endsWith('.js');
   if (isCode) {
     // Network-First so new game updates always appear immediately on phones!
     e.respondWith(
