@@ -51,15 +51,19 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v6.0.0
+      - name: Publish APK to GitHub Release v7.0.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.0.0
-          name: "أرض الأبطال v6.0.0 — رسومات أنمي حقيقية وحركة انسيابية وركلة إعصارية"
+          tag_name: v7.0.0
+          name: "أرض الأبطال v7.0.0 — رفع القدمين والجري الطبيعي + رفع السيف فوق الرأس + انحناء الركبة + تحية الساموراي"
           body: |
-            أول إصدار رسمي للتجربة من لعبة **أرض الأبطال (Land of Heroes)**!
-            - **أندرويد:** حمّل ملف `app-debug.apk` أدناه وثبّته على جوالك مباشرة.
-            - **آيفون أو أندرويد بدون تثبيت (PWA):** افتح https://khaledalabbadicr7-rgb.github.io/heroes-world/ وأضفه للشاشة الرئيسية.
+            إصدار **v7.0.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - حركة مشي وجري مفصلية حقيقية برفع القدمين وتأرجح الساقين وانحناء الركبتين وظل مستقل لكل قدم.
+            - رفع السيف والذراع فوق الرأس مع هالة وصواعق برق أثناء الشحن (`رفع السيف`).
+            - كومبو 3 ضربات متتالية بسيف متوهّج + الركلة الإعصارية الحقيقية برفع الساق نحو العدو.
+            - زر **🙇 انحناء** لثني الركبتين والتسلل، وزر **🙏 تحية** لانحناء الساموراي مع بتلات متطايرة.
+            - **أندرويد:** احذف النسخة القديمة أولاً إذا ظهر «التطبيق غير مثبت»، ثم حمّل وثبّت `app-debug.apk`.
+            - **اللعب الفوري بدون تثبيت (PWA):** https://khaledalabbadicr7-rgb.github.io/heroes-world/
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:
