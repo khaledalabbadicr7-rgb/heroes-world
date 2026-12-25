@@ -51,19 +51,19 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v11.2.0
+      - name: Publish APK to GitHub Release v12.0.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v11.2.0
-          name: "أرض الأبطال v11.2.0 — حركة بشرية مثل 3D في الـ 2D (دوران 360° ناعم + قتال + ركبة وانحناء وفخذ حقيقي)!"
+          tag_name: v12.0.0
+          name: "أرض الأبطال v12.0.0 — بطل 3D حقيقي بدوران 360° ومفاصل 76 حركة داخل عالم الـ 2D!"
           body: |
-            إصدار **v11.2.0** من لعبة **أرض الأبطال (Land of Heroes)**!
-            - دوران **360° ناعم ومستمر** (`smoothYaw` مرتبط بزاوية `heading`) لجميع الأبطال الثمانية بدون أي انقلاب فجائي أو تسطيح نحيف!
-            - **انحناء حقيقي (Crouch)** بثني الركبتين وخفض الورك وإمالة الجذع من الخصر للأمام + مشي منحني + **تحية الساموراي** بثبات القدمين وانحناء الجذع فقط!
-            - **امتصاص هبوط حقيقي** بالركبتين عند النزول من القفز + رفع الفخذ أثناء الصعود + قفزة هوائية قتالية!
-            - **قتال 2D مثل الـ 3D:** اندفاع للأمام مع كل ضربة + شريط هلالي ثلاثي الأبعاد (`Combo 1` ضربة أفقية ← `Combo 2` ضربة عكسية ← `Combo 3` إعصار **360° كامل**!) + دوامة ركلة ذهبية موجّهة بزاوية **360°**!
-            - **العب 2D مباشرة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1120
-            - **العب 3D مباشرة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1120
+            إصدار **v12.0.0** الضخم من لعبة **أرض الأبطال (Land of Heroes)**!
+            - **دمج مجسم 3D حقيقي بعظام ومفاصل (`Hero3DBridge`) داخل شاشة الـ 2D نفسها!**
+            - دوران **360° حقيقي 100%** (أمام / خلف / جانبي / كل الزوايا القطرية) بنعومة `lerpAngle` — عند الحركة للأعلى يظهر ظهر البطل، وللأسفل يظهر وجهه تماماً مثل وضع الـ `3D`!
+            - **76 حركة بشرية حقيقية** (`Idle`, `Walking_A`, `Running_A`, `Jump_Full_Short`, `Jump_Land`, `1H_Melee_Attack_Slice_Horizontal`, `1H_Melee_Attack_Chop`, `2H_Melee_Attack_Spin`, `Unarmed_Melee_Attack_Kick`, `Block`, `Spellcast_Raise`, `Dodge_Forward`, `Cheer`) مع خفض الورك وثني الركبتين عند الانحناء والهبوط!
+            - يحتفظ بكل خلفيات الـ **2D** المرسومة، الأشجار الصلبة والجدران الحجرية، الموسيقى، المتجر، نظام الربح، الـ 8 أبطال، وجميع الأزرار!
+            - **العب 2D مع البطل 3D فوراً:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1200
+            - **العب 3D الكاملة:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1200
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:

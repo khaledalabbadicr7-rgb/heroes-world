@@ -964,7 +964,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v11.2.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.0.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1032,7 +1032,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1120" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1200" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1144,7 +1144,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v11.2.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.0.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1193,7 +1193,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=11.2.0"></script>
+<script src="./js/anime_puppet.js?v=12.0.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.0.0"></script>
 <script>
 (() => {
   'use strict';
@@ -4474,10 +4475,16 @@ ${prod.title}
           ctx.beginPath(); ctx.arc(0, auraY, aRad, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
-        // Articulated Multi-Layer AnimePuppet v7 (lifting boots, bent knees, crouch, bow, raised sword!)
-        if (window.AnimePuppet) {
+        // True 360° rigged 3D skeletal hero composited live onto the 2D painted world (falls back seamlessly to AnimePuppet while GLB loads!)
+        let tip = null;
+        if (window.Hero3DBridge) {
+          tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: 152 });
+        }
+        if (!tip && window.AnimePuppet) {
           const heroImg = IMAGES[hero.img];
-          const tip = window.AnimePuppet.draw(ctx, heroImg, p, hero, stObj, state.time, { height: 152 });
+          tip = window.AnimePuppet.draw(ctx, heroImg, p, hero, stObj, state.time, { height: 152 });
+        }
+        if (tip) {
           p.swordTipX = tip.x;
           p.swordTipY = tip.y;
         }
@@ -4730,6 +4737,7 @@ ${prod.title}
       card.addEventListener('click', () => {
         AudioFX.unlock(); AudioFX.play('click');
         save.selectedHeroId = h.id; persistSave(); updateMenuStats(); renderHeroGrid();
+        window.Hero3DBridge?.preload(h.id);
       });
       grid.appendChild(card);
     }
@@ -4942,13 +4950,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1120')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1200')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1120', '1');
+        sessionStorage.setItem('hw_reloaded_v1200', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=35').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=36').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
