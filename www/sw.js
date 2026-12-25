@@ -1,9 +1,9 @@
-const CACHE_NAME = 'heroes-world-v13';
+const CACHE_NAME = 'heroes-world-v14';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './js/anime_puppet.js?v=7.1.0',
+  './js/anime_puppet.js?v=7.5.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -21,6 +21,14 @@ const ASSETS = [
   './assets/hero_bedromen.png',
   './assets/hero_noyan.png',
   './assets/hero_sezen.png',
+  './assets/heads/head_lucy.png?v=7.5.0',
+  './assets/heads/head_bousy.png?v=7.5.0',
+  './assets/heads/head_lolita.png?v=7.5.0',
+  './assets/heads/head_misa.png?v=7.5.0',
+  './assets/heads/head_teoman.png?v=7.5.0',
+  './assets/heads/head_bedromen.png?v=7.5.0',
+  './assets/heads/head_noyan.png?v=7.5.0',
+  './assets/heads/head_sezen.png?v=7.5.0',
   './assets/boss_ogre.png',
   './assets/boss_warlord.png',
   './assets/boss_scorpion.png',
