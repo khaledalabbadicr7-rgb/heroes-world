@@ -926,7 +926,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال</h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v7.5.2</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1134,7 +1134,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=7.5.1"></script>
+<script src="./js/anime_puppet.js?v=7.5.2"></script>
 <script>
 (() => {
   'use strict';
@@ -3018,7 +3018,7 @@
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=15').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=16').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

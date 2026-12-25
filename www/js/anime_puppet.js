@@ -23,49 +23,49 @@
       torso: '#1e3a5f', armor: '#d4a34a', armorHi: '#fde68a', armorSh: '#7c5319',
       thigh: '#262b38', boot: '#8a622a', bootHi: '#e6c175', cape: '#9f1d28', capeEdge: '#f5b742',
       skin: '#f3d0b5', glove: '#4b3621', wType: 'greatsword', wCol: '#fbbf24', wEdge: '#fff7d6',
-      headScale: 1.0, bulky: 1.06, capeLen: 56, headNeckX: 0.47, headNeckY: 0.90, headRatio: 1.19
+      headScale: 1.0, bulky: 1.06, capeLen: 56, headNeckX: 0.47, headNeckY: 0.90, headRatio: 1.19, hairCol: '#24222c', ribbonCol: '#9f1d28'
     },
     lucy: {
       torso: '#1e6b58', armor: '#f4eed7', armorHi: '#ffffff', armorSh: '#124236',
       thigh: '#322b2e', boot: '#6e472b', bootHi: '#c48f60', cape: '#1f7a63', capeEdge: '#f4d38c',
       skin: '#f8d7c0', glove: '#4f3524', wType: 'sword', wCol: '#38bdf8', wEdge: '#e0f7ff',
-      headScale: 1.08, bulky: 0.90, capeLen: 46, headNeckX: 0.63, headNeckY: 0.90, headRatio: 1.55
+      headScale: 1.08, bulky: 0.90, capeLen: 46, headNeckX: 0.63, headNeckY: 0.90, headRatio: 1.55, hairCol: '#b05b38', ribbonCol: '#f4d38c'
     },
     bousy: {
       torso: '#6c4223', armor: '#3f6e34', armorHi: '#8ed06b', armorSh: '#223d1b',
       thigh: '#f1ccb0', boot: '#7d4f28', bootHi: '#d4a26a', cape: '#3f6e34', capeEdge: '#d9c273',
       skin: '#f9d8c0', glove: '#5e3a1e', wType: 'bow', wCol: '#4ade80', wEdge: '#ecfdf5',
-      headScale: 1.02, bulky: 0.88, capeLen: 44, headNeckX: 0.49, headNeckY: 0.89, headRatio: 1.20
+      headScale: 1.02, bulky: 0.88, capeLen: 44, headNeckX: 0.49, headNeckY: 0.89, headRatio: 1.20, hairCol: '#d4a156', ribbonCol: '#4ade80'
     },
     lolita: {
       torso: '#3e2c6b', armor: '#9e54b3', armorHi: '#e9d5ff', armorSh: '#241740',
       thigh: '#f7d8c5', boot: '#46337a', bootHi: '#f4c763', cape: '#432d7c', capeEdge: '#f4c763',
       skin: '#fce0ce', glove: '#6c3f8a', wType: 'staff', wCol: '#c084fc', wEdge: '#f5f3ff',
-      headScale: 1.06, bulky: 0.88, capeLen: 48, headNeckX: 0.50, headNeckY: 0.90, headRatio: 1.51
+      headScale: 1.06, bulky: 0.88, capeLen: 48, headNeckX: 0.50, headNeckY: 0.90, headRatio: 1.51, hairCol: '#5b428a', ribbonCol: '#c084fc'
     },
     misa: {
       torso: '#1e5f68', armor: '#dce4ec', armorHi: '#ffffff', armorSh: '#7e8fa2',
       thigh: '#323845', boot: '#b8c4d1', bootHi: '#ffffff', cape: '#1d6f73', capeEdge: '#f1cf6f',
       skin: '#f7d7c3', glove: '#a8b5c2', wType: 'sword', wCol: '#fde047', wEdge: '#ffffff',
-      headScale: 1.06, bulky: 0.96, capeLen: 50, headNeckX: 0.60, headNeckY: 0.90, headRatio: 1.65
+      headScale: 1.06, bulky: 0.96, capeLen: 50, headNeckX: 0.60, headNeckY: 0.90, headRatio: 1.65, hairCol: '#242933', ribbonCol: '#1d6f73'
     },
     bedromen: {
       torso: '#7a4b25', armor: '#967b4d', armorHi: '#e3c88c', armorSh: '#4a381d',
       thigh: '#2f2924', boot: '#6e5633', bootHi: '#c4a162', cape: '#a65722', capeEdge: '#e3b868',
       skin: '#e8bc9a', glove: '#4d3a24', wType: 'axe', wCol: '#fb923c', wEdge: '#ffedd5',
-      headScale: 0.96, bulky: 1.24, capeLen: 42, headNeckX: 0.48, headNeckY: 0.82, headRatio: 0.99
+      headScale: 0.96, bulky: 1.24, capeLen: 42, headNeckX: 0.48, headNeckY: 0.82, headRatio: 0.99, hairCol: '#593d28', ribbonCol: '#a65722'
     },
     noyan: {
       torso: '#23314a', armor: '#8c99ad', armorHi: '#e2e8f0', armorSh: '#141d2e',
       thigh: '#1f293d', boot: '#4a5568', bootHi: '#93c5fd', cape: '#234c80', capeEdge: '#93c5fd',
       skin: '#f5d2b8', glove: '#2b3545', wType: 'spear', wCol: '#38bdf8', wEdge: '#e0f2fe',
-      headScale: 0.98, bulky: 0.98, capeLen: 58, headNeckX: 0.55, headNeckY: 0.86, headRatio: 0.96
+      headScale: 0.98, bulky: 0.98, capeLen: 58, headNeckX: 0.55, headNeckY: 0.86, headRatio: 0.96, hairCol: '#1d2738', ribbonCol: '#38bdf8'
     },
     sezen: {
       torso: '#1f2b2e', armor: '#2f827c', armorHi: '#facc15', armorSh: '#10181a',
       thigh: '#262b30', boot: '#4e3b2d', bootHi: '#2fb0a6', cape: '#26857f', capeEdge: '#facc15',
       skin: '#f3cfa9', glove: '#2d231c', wType: 'daggers', wCol: '#facc15', wEdge: '#fefce8',
-      headScale: 1.04, bulky: 0.90, capeLen: 52, headNeckX: 0.59, headNeckY: 0.92, headRatio: 1.36
+      headScale: 1.04, bulky: 0.90, capeLen: 52, headNeckX: 0.59, headNeckY: 0.92, headRatio: 1.36, hairCol: '#c48f3d', ribbonCol: '#facc15'
     },
   };
 
@@ -688,62 +688,108 @@
       g.beginPath(); g.ellipse(0, -torsoLen + 1, tw * 0.85, 5.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.restore();
 
-      // 4E. CONNECTED NECK + NATURAL HUMAN HEAD MOTION (nods, breathes, follows sword/kick/run/bow!)
-      const headAimNod = (typeof p.aim === 'number' && !bowAmt && !p.charging) ? Math.sin(p.aim) * 0.14 : 0;
-      let headTilt = fullLean * 0.72 + headAimNod;
+      // 4E. CONNECTED NECK + EXPRESSIVE LIVE2D HEAD & HAIR-WIND MOTION
+      const headAimNod = (typeof p.aim === 'number' && !bowAmt && !p.charging) ? Math.sin(p.aim) * 0.18 : 0;
+      let headTilt = fullLean * 0.88 + headAimNod;
       let headBobY = 0;
       let headShiftX = 0;
+      let hairLag = 0;
 
       if (moving) {
-        // Overlapping action: head nods slightly behind footsteps & tilts dynamically into the run!
+        // Bold, clearly visible runner's overlapping head nod & bob behind footsteps!
         const nPhase = cyc * 2 - 0.65;
-        headTilt += Math.sin(nPhase) * (0.09 + 0.09 * spd) + (crouching ? 0.10 : 0.10 * spd);
-        headBobY += Math.sin(nPhase - 0.35) * (1.8 + 1.6 * spd);
-        headShiftX += Math.cos(cyc - 0.4) * (1.4 * spd);
+        headTilt += Math.sin(nPhase) * (0.14 + 0.14 * spd) + (crouching ? 0.18 : 0.14 * spd);
+        headBobY += Math.sin(nPhase - 0.35) * (2.6 + 2.8 * spd);
+        headShiftX += Math.cos(cyc - 0.35) * (2.6 * spd);
+        hairLag = 4.5 + 7.5 * spd + Math.sin(t * 14) * 3.2;
       } else {
-        // Alive subtle breathing nod & gentle look-around while standing idle
-        headTilt += Math.sin(t * 2.4 - 0.55) * 0.065;
-        headBobY += Math.sin(t * 2.4 - 0.85) * 1.1;
-        headShiftX += Math.sin(t * 1.15) * 1.1;
+        // Clearly alive breathing nod & gentle side-to-side head sway while idle
+        headTilt += Math.sin(t * 2.5 - 0.5) * 0.105;
+        headBobY += Math.sin(t * 2.5 - 0.8) * 2.2;
+        headShiftX += Math.sin(t * 1.4) * 1.8;
+        hairLag = 2.0 + Math.sin(t * 3.4) * 2.6;
       }
 
       if (crouching) {
-        headTilt += 0.14;
+        headTilt += 0.22;
       }
       if (bowAmt > 0.02) {
-        headTilt = fullLean * 1.15;
-        headBobY += bowAmt * 1.5;
+        headTilt = fullLean * 1.25;
+        headBobY += bowAmt * 2.2;
+        hairLag += 5.0 * bowAmt;
       }
       if (p.charging) {
-        // Looks UP heroically at the blazing raised sword with charging tremor!
+        // Looks unmistakably UP at the blazing raised sword!
         const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
-        headTilt = -0.32 * ch + Math.sin(t * 34) * 0.025 * ch;
-        headBobY -= 1.2 * ch;
+        headTilt = -0.52 * ch + Math.sin(t * 34) * 0.03 * ch;
+        headBobY -= 2.0 * ch;
+        hairLag = 6.0 * ch + Math.sin(t * 28) * 3.0;
       } else if (p.kickTimer > 0) {
         const k = 1 - p.kickTimer / (p.kickDur || 0.34);
-        headTilt = -0.26 * Math.sin(k * Math.PI);
+        headTilt = -0.44 * Math.sin(k * Math.PI);
+        hairLag = 9.0 * Math.sin(k * Math.PI);
       } else if (p.swingTimer > 0) {
         const sp = 1 - p.swingTimer / (p.swingDur || 0.24);
         const combo = p.lastCombo || 1;
-        if (p.isHeavySlam || combo === 1) headTilt = lerp(-0.24, 0.28, sp);
-        else if (combo === 2) headTilt = lerp(0.18, -0.22, sp);
-        else headTilt = 0.22 * Math.sin(sp * Math.PI * 2);
+        if (p.isHeavySlam || combo === 1) headTilt = lerp(-0.38, 0.46, sp);
+        else if (combo === 2) headTilt = lerp(0.28, -0.36, sp);
+        else headTilt = 0.34 * Math.sin(sp * Math.PI * 2);
+        hairLag = 10.0 * Math.sin(sp * Math.PI);
       }
-      if (p.hitFlash > 0) headTilt -= 0.28;
+      if (p.hitFlash > 0) {
+        headTilt -= 0.50;
+        hairLag = 9.0;
+      }
 
       const hxFinal = neckX + headShiftX;
       const hyFinal = neckY + headBobY;
 
       // Shaded anatomical neck bridge prevents any gap between collar and chin when head tilts/nods
-      drawTaperedLimb(g, shX, shY + 2, hxFinal, hyFinal + 2, 4.8 * scale, 4.0 * scale, pal.skin, pal.armorSh, '#1f1824');
+      drawTaperedLimb(g, shX, shY + 2, hxFinal, hyFinal + 2, 4.9 * scale, 4.1 * scale, pal.skin, pal.armorSh, '#1f1824');
 
       g.save();
       g.translate(hxFinal, hyFinal);
       g.rotate(headTilt);
+
+      // Flowing secondary hair tail / headband ribbon streaming dynamically behind head!
+      g.save();
+      const rbWave = Math.sin(t * (running ? 14 : 4.2)) * (running ? 7 : 3.2);
+      g.beginPath();
+      g.moveTo(-4, -18 * scale);
+      g.quadraticCurveTo(-14 - hairLag * 0.7, -14 * scale + rbWave * 0.6, -22 - hairLag * 1.3, -4 * scale + rbWave);
+      g.quadraticCurveTo(-13 - hairLag * 0.5, -9 * scale + rbWave * 0.5, -2, -13 * scale);
+      g.closePath();
+      g.fillStyle = pal.hairCol || pal.cape;
+      g.fill();
+      g.strokeStyle = '#1f1824'; g.lineWidth = 1.2; g.stroke();
+      // Accent ribbon strand
+      g.strokeStyle = pal.ribbonCol || pal.capeEdge;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(-5, -16 * scale);
+      g.quadraticCurveTo(-16 - hairLag * 0.85, -10 * scale - rbWave * 0.4, -24 - hairLag * 1.45, -1 * scale + rbWave * 1.1);
+      g.stroke();
+      g.restore();
+
       if (headImg && headImg.complete && headImg.naturalWidth > 0) {
         const hh = 40 * scale * pal.headScale;
         const hw = hh * (headImg.naturalWidth / headImg.naturalHeight);
-        g.drawImage(headImg, -hw * pal.headNeckX, -hh * pal.headNeckY, hw, hh);
+        // 6-strip Live2D hair/gaze parallax: chin stays pinned to neck, hair sways smoothly in the wind!
+        const hStrips = 6;
+        const shSrc = headImg.naturalHeight / hStrips;
+        const dhDst = hh / hStrips;
+        for (let i = 0; i < hStrips; i++) {
+          const v = (i + 0.5) / hStrips; // 0 = top of hair, 1 = chin
+          const fromChin = 1 - v;
+          const swayX = -Math.pow(fromChin, 1.4) * (hairLag * 0.42);
+          const gazeX = (moving ? 1.8 * spd : Math.sin(t * 1.4) * 1.0) * (1 - Math.abs(v - 0.55));
+          g.drawImage(
+            headImg,
+            0, Math.max(0, i * shSrc - 0.5), headImg.naturalWidth, shSrc + 1.0,
+            -hw * pal.headNeckX + swayX + gazeX, -hh * pal.headNeckY + i * dhDst - 0.5,
+            hw, dhDst + 1.2
+          );
+        }
       } else {
         g.fillStyle = pal.skin; g.beginPath(); g.arc(0, -14, 12, 0, Math.PI * 2); g.fill();
       }
