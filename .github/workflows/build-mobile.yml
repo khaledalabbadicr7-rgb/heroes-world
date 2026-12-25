@@ -54,7 +54,7 @@ jobs:
       - name: Publish APK to GitHub Release v9.5.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v9.5.0
+          tag_name: v9.6.0
           name: "أرض الأبطال v9.5.0 — تدوير الأرجل والأذرع بـ walkCycle للأبطال والأعداء مع عصا التحكم"
           body: |
             إصدار **v9.5.0** من لعبة **أرض الأبطال (Land of Heroes)**!

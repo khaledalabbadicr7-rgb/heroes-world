@@ -171,6 +171,10 @@
     const drawH = targetH * (sheet.scale || 1.16);
     const drawW = drawH * (fw / fh);
     const groundY = 16;
+    const jumpZ = Math.max(0, p.z || 0);
+    const airborne = !p.grounded && jumpZ > 4;
+    const kneeBend = Math.max(0, Math.min(1, p.kneeBend || 0));
+    const torsoLean = typeof p.torsoLean === 'number' ? p.torsoLean : 0;
     const liftY = (p.raiseLift || 0) * (isRaiseHold ? 0.85 : 0.6);
 
     // ===== Subtle, Natural Whole-Body Weight Physics (NO cutout/bobblehead!) =====
@@ -213,6 +217,11 @@
       syDyn *= 0.84;
       bodyPitch += 0.08;
     }
+    if (kneeBend > 0.02) {
+      sxDyn *= 1 + kneeBend * (airborne ? 0.05 : 0.075);
+      syDyn *= 1 - kneeBend * (airborne ? 0.09 : 0.13);
+      if (!airborne) bobY += kneeBend * 5.2;
+    }
     if (bowAmt > 0.01) {
       bodyPitch += bowAmt * 0.42;
     }
@@ -253,11 +262,11 @@
     const dashStretchY = isDashing ? 0.90 : 1;
     const sx = sxDyn * sqX * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
     const sy = (syDyn + idleBreath) * sqY * dashStretchY;
-    const tilt = bodyPitch + sprintBoost + diagLean + turnLean * face;
+    const tilt = bodyPitch + sprintBoost + diagLean + torsoLean * 0.65 + turnLean * face;
 
-    // 1. Dynamic Ground Contact Shadow + Sleek Minimalist Genshin Directional Ring
-    const totalAir = Math.max(0, liftY - bobY);
-    const airScale = Math.max(0.45, 1 - totalAir / 62);
+    // 1. Dynamic Ground Contact Shadow + Sleek Minimalist Genshin Directional Ring (planted on ground!)
+    const totalAir = Math.max(0, liftY - bobY + jumpZ);
+    const airScale = Math.max(0.36, 1 - totalAir / 165);
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.42)';
     g.beginPath();
@@ -266,10 +275,21 @@
     drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', isRunning || isDashing, 38);
     g.restore();
 
-    // 1B. Curving Elemental Wind Ribbons during Fast Sprint / Dash (Genshin sprint feel!)
+    // 1B. Curving Elemental Wind Ribbons during Fast Sprint / Dash / Jump
+    if (airborne && Math.abs(p.vz || 0) > 120) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.translate(0, groundY - jumpZ + 10);
+      g.scale(1, 0.36);
+      g.strokeStyle = glowCol;
+      g.globalAlpha = Math.min(0.65, Math.abs(p.vz) / 620);
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(0, 0, 32 + Math.sin(t * 24) * 4, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
     if ((isRunning && (isSprinting || spd > 0.72)) || isDashing) {
       g.save();
-      g.translate(0, groundY - drawH * 0.42);
+      g.translate(0, groundY - jumpZ - drawH * 0.42);
       g.rotate(heading);
       g.globalCompositeOperation = 'lighter';
       const wLen = isDashing ? 92 : (isSprinting ? 74 : 50);
@@ -332,12 +352,12 @@
 
     // 3B. Dynamic Speed-Synced Trailing Scarf / Cape Ribbon
     if (isRunning || isDashing) {
-      drawFlowingScarf(g, -face * 6, groundY - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 42);
+      drawFlowingScarf(g, -face * 6, groundY - jumpZ - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0) + (airborne ? 0.35 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 42);
     }
 
     // 4. Render Crisp, Upright Hand-Drawn Anime Sprite (Head + Body 100% locked!)
     g.save();
-    g.translate(0, groundY - liftY + 8 + bobY);
+    g.translate(0, groundY - jumpZ - liftY + 8 + bobY);
     if (p.flipAngle) {
       g.translate(0, -drawH * 0.45);
       g.rotate(p.flipAngle);
@@ -360,7 +380,7 @@
 
     return {
       x: isRaiseHold ? face * 14 : Math.cos(heading) * 48,
-      y: isRaiseHold ? -drawH - liftY + 12 + bobY : -drawH * 0.48 - liftY + bobY + Math.sin(heading) * 14
+      y: isRaiseHold ? -drawH - jumpZ - liftY + 12 + bobY : -drawH * 0.48 - jumpZ - liftY + bobY + Math.sin(heading) * 14
     };
   }
 
@@ -619,6 +639,10 @@
       }
 
       const groundY = 16;
+      const jumpZ = Math.max(0, p.z || 0);
+      const airborne = !p.grounded && jumpZ > 4;
+      const kneeBend = Math.max(0, Math.min(1, p.kneeBend || 0));
+      const torsoLean = typeof p.torsoLean === 'number' ? p.torsoLean : 0;
       const cyc = p.runCycle || 0;
       const spd = p.speedRatio || 0;
       const moving = !!p.moving && spd > 0.08;
@@ -706,7 +730,11 @@
       const breathAmp = (cfg && cfg.player && cfg.player.breathAmp) || 0.018;
       const breathRate = (cfg && cfg.player && cfg.player.breathRate) || 2.4;
       const idleBreath = (!moving && !isDashing && !isRaiseHold) ? (Math.sin(t * breathRate) * breathAmp) : 0;
-      bodyPitch += turnLean * face;
+      bodyPitch += torsoLean * 0.72 + turnLean * face;
+      if (kneeBend > 0.02) {
+        sxDyn *= 1 + kneeBend * (airborne ? 0.04 : 0.06);
+        syDyn *= 1 - kneeBend * (airborne ? 0.08 : 0.11);
+      }
       const dashStretchX = isDashing ? 1.12 : (isSprinting ? 1.04 : 1);
       const dashStretchY = isDashing ? 0.90 : 1;
       const sx = sxDyn * sqX * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
@@ -716,9 +744,9 @@
         ? drawH * (portrait.naturalWidth / portrait.naturalHeight)
         : drawH * 0.72;
 
-      // 1) Dynamic Ground Contact Shadow + Minimalist Genshin Directional Ring
-      const totalAir = Math.max(0, liftY - bobY);
-      const airScale = Math.max(0.45, 1 - totalAir / 62);
+      // 1) Dynamic Ground Contact Shadow + Minimalist Genshin Directional Ring (planted on ground!)
+      const totalAir = Math.max(0, liftY - bobY + jumpZ);
+      const airScale = Math.max(0.36, 1 - totalAir / 165);
       g.save();
       g.fillStyle = 'rgba(0,0,0,0.42)';
       g.beginPath();
@@ -727,10 +755,21 @@
       drawCompass360(g, groundY, heading, glowCol, pal.wEdge || '#fff7d6', moving || isDashing, 38);
       g.restore();
 
-      // 1B) Curving Elemental Wind Ribbons during Fast Sprint / Dash
+      // 1B) Curving Elemental Wind Ribbons during Fast Sprint / Dash / Jump
+      if (airborne && Math.abs(p.vz || 0) > 120) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.translate(0, groundY - jumpZ + 10);
+        g.scale(1, 0.36);
+        g.strokeStyle = glowCol;
+        g.globalAlpha = Math.min(0.65, Math.abs(p.vz) / 620);
+        g.lineWidth = 4;
+        g.beginPath(); g.arc(0, 0, 32 + Math.sin(t * 24) * 4, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
       if ((moving && (isSprinting || spd > 0.72)) || isDashing) {
         g.save();
-        g.translate(0, groundY - drawH * 0.42);
+        g.translate(0, groundY - jumpZ - drawH * 0.42);
         g.rotate(heading);
         g.globalCompositeOperation = 'lighter';
         const wLen = isDashing ? 92 : (isSprinting ? 74 : 50);
@@ -791,7 +830,7 @@
 
       // 3B) Dynamic Speed-Synced Trailing Scarf / Cape Ribbon
       if (moving || isDashing) {
-        drawFlowingScarf(g, -face * 6, groundY - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 44);
+        drawFlowingScarf(g, -face * 6, groundY - jumpZ - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0) + (airborne ? 0.35 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 44);
       }
 
       // 4) Real Articulated Genshin Hero Illustration:
@@ -809,8 +848,9 @@
           ? { hipFrac: 0.56, leftX0: 0.28, splitX: 0.56, rightX1: 0.86, keepLeftX: 0 }
           : { hipFrac: 0.62, leftX0: 0.14, splitX: 0.48, rightX1: 0.86, keepLeftX: 0 };
 
+      const kneeDrop = airborne ? 0 : kneeBend * 6.5;
       g.save();
-      g.translate(lungeX, groundY - liftY + 6 + bobY + walkBounce);
+      g.translate(lungeX, groundY - jumpZ - liftY + 6 + bobY + walkBounce + kneeDrop);
       if (p.flipAngle) {
         g.translate(0, -drawH * 0.45);
         g.rotate(p.flipAngle);
@@ -837,22 +877,26 @@
         const sxMid = sw * legSpec.splitX;
         const rx1 = sw * legSpec.rightX1;
 
-        if (Math.abs(legSwing) > 0.015) {
-          // LEFT LEG — ctx.save() / translate(hip) / rotate(-Math.sin(walkCycle) * 0.4)
+        const activeLegSwing = airborne ? (0.30 + kneeBend * 0.24) : legSwing;
+        const legScaleY = 1 - kneeBend * 0.12;
+        if (Math.abs(activeLegSwing) > 0.015 || kneeBend > 0.05) {
+          // LEFT LEG — ctx.save() / translate(hip) / rotate(-activeLegSwing) + knee flex compression
           const lW = (sxMid - lx0) * (drawW / sw);
           const lPivotX = -drawW / 2 + ((lx0 + sxMid) * 0.5 / sw) * drawW;
           g.save();
           g.translate(lPivotX, hipDy);
-          g.rotate(-legSwing);
+          g.rotate(-activeLegSwing);
+          g.scale(1, legScaleY);
           g.drawImage(portrait, lx0, hipSy - 4, sxMid - lx0, legSh + 4, -lW / 2, -3, lW, legH + 3);
           g.restore();
 
-          // RIGHT LEG — ctx.save() / translate(hip) / rotate(+Math.sin(walkCycle) * 0.4)
+          // RIGHT LEG — ctx.save() / translate(hip) / rotate(+activeLegSwing) + knee flex compression
           const rW = (rx1 - sxMid) * (drawW / sw);
           const rPivotX = -drawW / 2 + ((sxMid + rx1) * 0.5 / sw) * drawW;
           g.save();
           g.translate(rPivotX, hipDy);
-          g.rotate(legSwing);
+          g.rotate(activeLegSwing);
+          g.scale(1, legScaleY);
           g.drawImage(portrait, sxMid, hipSy - 4, rx1 - sxMid, legSh + 4, -rW / 2, -3, rW, legH + 3);
           g.restore();
 
@@ -887,7 +931,7 @@
         const curA = startA + (endA - startA) * (1 - Math.pow(1 - sp, 2.5));
         const tailA = curA + (combo === 2 ? 1.15 : -1.15);
         g.save();
-        g.translate(lungeX, groundY - drawH * 0.45 - liftY + bobY);
+        g.translate(lungeX, groundY - jumpZ - drawH * 0.45 - liftY + bobY);
         g.rotate(heading);
         g.globalCompositeOperation = 'lighter';
         g.lineCap = 'round';
@@ -906,7 +950,7 @@
       if (p.kickTimer > 0) {
         const k = 1 - p.kickTimer / (p.kickDur || 0.34);
         g.save();
-        g.translate(lungeX + face * 26, groundY - drawH * 0.32 - liftY + bobY);
+        g.translate(lungeX + face * 26, groundY - jumpZ - drawH * 0.32 - liftY + bobY);
         g.globalCompositeOperation = 'lighter';
         g.strokeStyle = '#ffe6a3';
         g.globalAlpha = 0.9 * Math.sin(k * Math.PI);
@@ -919,7 +963,7 @@
 
       return {
         x: isRaiseHold ? face * 14 : Math.cos(heading) * 48,
-        y: isRaiseHold ? -drawH - liftY + 12 + bobY : -drawH * 0.48 - liftY + bobY + Math.sin(heading) * 14
+        y: isRaiseHold ? -drawH - jumpZ - liftY + 12 + bobY : -drawH * 0.48 - jumpZ - liftY + bobY + Math.sin(heading) * 14
       };
     }
   };
