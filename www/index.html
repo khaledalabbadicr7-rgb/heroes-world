@@ -1104,7 +1104,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js"></script>
+<script src="./js/anime_puppet.js?v=6.0.1"></script>
 <script>
 (() => {
   'use strict';
@@ -2960,7 +2960,7 @@
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=11').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
