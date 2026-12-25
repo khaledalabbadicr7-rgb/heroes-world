@@ -808,14 +808,42 @@
     font-size: 22px;
   }
   #btnKick span { font-size: 10px; margin-top: -1px; color: #fff8dc; }
-  .action-pad { width: 246px; height: 180px; }
+  #btnCrouch {
+    right: 170px;
+    bottom: 98px;
+    width: 52px;
+    height: 52px;
+    background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.92), rgba(15, 65, 110, 0.94));
+    border: 2px solid #bae6fd;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.38), 0 6px 14px rgba(0,0,0,0.45);
+    font-size: 19px;
+  }
+  #btnCrouch span { font-size: 9px; margin-top: -1px; color: #e0f2fe; }
+  #btnCrouch.active {
+    background: radial-gradient(circle at 35% 30%, rgba(16, 185, 129, 0.96), rgba(6, 95, 70, 0.96));
+    border-color: #a7f3d0;
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.72);
+    transform: scale(0.95);
+  }
+  #btnBow {
+    right: 170px;
+    bottom: 158px;
+    width: 48px;
+    height: 48px;
+    background: radial-gradient(circle at 35% 30%, rgba(244, 114, 182, 0.92), rgba(131, 24, 67, 0.94));
+    border: 2px solid #fbcfe8;
+    box-shadow: 0 0 12px rgba(244, 114, 182, 0.36), 0 6px 14px rgba(0,0,0,0.45);
+    font-size: 17px;
+  }
+  #btnBow span { font-size: 8.5px; margin-top: -1px; color: #fdf2f8; }
+  .action-pad { width: 246px; height: 212px; }
 
   
   @media (max-width: 560px) {
     .hud-center { position: fixed; top: calc(74px + var(--safe-top)); left: 50%; transform: translateX(-50%); max-width: 82vw; }
-    .action-pad { right: calc(6px + var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); transform: scale(0.88); transform-origin: bottom right; }
-    #joystickZone { left: calc(4px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); transform: scale(0.88); transform-origin: bottom left; }
-    #comboBadge { bottom: calc(168px + var(--safe-bottom)); font-size: 11.5px; }
+    .action-pad { right: calc(6px + var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); transform: scale(0.84); transform-origin: bottom right; }
+    #joystickZone { left: calc(4px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); transform: scale(0.86); transform-origin: bottom left; }
+    #comboBadge { bottom: calc(174px + var(--safe-bottom)); font-size: 11.5px; }
   }
 
   /* ===== MODALS ===== */
@@ -1032,6 +1060,8 @@
     <div class="joy-knob" id="joyKnob"></div>
   </div>
   <div class="action-pad">
+    <button class="pad-btn" id="btnBow" aria-label="تحية الساموراي">🙏<span>تحية</span></button>
+    <button class="pad-btn" id="btnCrouch" aria-label="انحناء وتسلل">🙇<span>انحناء</span></button>
     <button class="pad-btn" id="btnKick" aria-label="ركلة إعصارية">🦵<span>ركلة</span><div class="cd-overlay hidden" id="kickCdOverlay"></div></button>
     <button class="pad-btn" id="btnHeavy" aria-label="رفع السيف وصاعقة البرق">⚡<span>رفع السيف</span><div class="cd-overlay hidden" id="heavyCdOverlay"></div></button>
     <button class="pad-btn" id="btnHeal" aria-label="جرعة شفاء">🧪<div class="qty" id="healQty">2</div></button>
@@ -1104,7 +1134,7 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=6.0.1"></script>
+<script src="./js/anime_puppet.js?v=7.0.0"></script>
 <script>
 (() => {
   'use strict';
@@ -1339,7 +1369,7 @@
       x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
       atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
       swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, swordTipX: 0, swordTipY: 0
+      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, crouching: false, bowTimer: 0, bowDur: 1.25, swordTipX: 0, swordTipY: 0
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
@@ -1882,6 +1912,25 @@
     }
   }
 
+  function toggleCrouch() {
+    const p = state.player;
+    if (state.mode === 'menu' || state.paused) return;
+    p.crouching = !p.crouching;
+    el('btnCrouch')?.classList.toggle('active', p.crouching);
+    showToast(p.crouching ? '🙇 وضع الانحناء والتسلل (ثني الركبتين)' : '🧍 وضع الوقوف القتالي');
+  }
+
+  function triggerBow() {
+    const p = state.player;
+    if (state.mode === 'menu' || state.paused || p.bowTimer > 0) return;
+    p.crouching = false;
+    el('btnCrouch')?.classList.remove('active');
+    p.bowDur = 1.25;
+    p.bowTimer = 1.25;
+    AudioFX.play('heal');
+    showBanner('🙏 تحية الساموراي', true, 0.9);
+  }
+
   function performDash() {
     const p = state.player;
     if (p.dashCd > 0) return;
@@ -2017,14 +2066,17 @@
     p.heavyCd = Math.max(0, p.heavyCd - dt);
     p.kickCd = Math.max(0, p.kickCd - dt);
     p.kickTimer = Math.max(0, p.kickTimer - dt);
+    if (p.bowTimer > 0) p.bowTimer = Math.max(0, p.bowTimer - dt);
     p.auraBoost = Math.max(0, p.auraBoost - dt * 1.45);
     if (p.charging) {
+      p.crouching = false;
+      el('btnCrouch')?.classList.remove('active');
       p.chargeTime = Math.min(0.65, p.chargeTime + dt);
       p.raiseLift = Math.min(22, p.raiseLift + dt * 65);
       p.auraBoost = 1.6;
       if (Math.random() < 0.35) {
         const ra = Math.random() * Math.PI * 2;
-        spawnLightningBolt(p.x + Math.cos(ra) * 58, p.y - 10, p.x + p.face * 18, p.y - 78, Math.random() < 0.5 ? '#56ccf2' : '#ffe6a3', 0.14, 2.4, 0);
+        spawnLightningBolt(p.x + Math.cos(ra) * 58, p.y - 10, p.x + p.face * 10, p.y - 180, Math.random() < 0.5 ? '#56ccf2' : '#ffe6a3', 0.14, 2.4, 0);
       }
       if (p.chargeTime >= 0.65) releaseHeavySwordStorm();
     } else {
@@ -2034,7 +2086,10 @@
     p.invuln = Math.max(0, p.invuln - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
     p.lungeX *= Math.pow(0.001, dt); p.lungeY *= Math.pow(0.001, dt);
-    if (p.swingTimer > 0) p.swingTimer = Math.max(0, p.swingTimer - dt);
+    if (p.swingTimer > 0) {
+      p.swingTimer = Math.max(0, p.swingTimer - dt);
+      if (p.crouching) { p.crouching = false; el('btnCrouch')?.classList.remove('active'); }
+    }
     state.shake = Math.max(0, state.shake - dt * 28);
 
     let mx = input.joyX, my = input.joyY;
@@ -2052,8 +2107,9 @@
     } else {
       p.flipAngle = 0;
       const wantMove = mLen > 0.08;
-      const targetVx = wantMove ? mx * st.speed : 0;
-      const targetVy = wantMove ? my * st.speed : 0;
+      const stanceSpd = p.crouching ? st.speed * 0.62 : st.speed;
+      const targetVx = wantMove ? mx * stanceSpd : 0;
+      const targetVy = wantMove ? my * stanceSpd : 0;
       // Smooth acceleration / deceleration inertia (feels weighted & fluid instead of robotic!)
       const accel = wantMove ? 14 : 16;
       p.vx += (targetVx - p.vx) * Math.min(1, dt * accel);
@@ -2532,17 +2588,15 @@
       y: p.y,
       draw: () => {
         ctx.save(); ctx.translate(p.x + p.lungeX, p.y + p.lungeY);
-        // Contact shadow + elemental style aura ring
-        ctx.fillStyle = 'rgba(0,0,0,0.46)';
-        ctx.beginPath(); ctx.ellipse(0, 16, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+        // Elemental style aura ring (per-boot dynamic shadows are drawn by AnimePuppet v7!)
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = stObj.aura; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.ellipse(0, 15, 29 + Math.sin(state.time * 4) * 2, 11, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 16, 30 + Math.sin(state.time * 4) * 2, 11, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
         // Directional chevron pointer around feet aura so walking/aim direction is unmistakably clear
         ctx.save();
-        ctx.translate(Math.cos(p.aim) * 32, 15 + Math.sin(p.aim) * 12);
+        ctx.translate(Math.cos(p.aim) * 34, 16 + Math.sin(p.aim) * 12);
         ctx.rotate(p.aim);
         ctx.fillStyle = p.moving ? '#ffe6a3' : stObj.aura;
         ctx.globalAlpha = p.moving ? 0.92 : 0.5;
@@ -2552,19 +2606,19 @@
         // Elemental sword aura flare rising behind hero during combos & heavy sword raise!
         if (p.auraBoost > 0.08 || p.charging) {
           ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          const aRad = 68 + p.auraBoost * 24 + Math.sin(state.time * 18) * 6;
-          const ag = ctx.createRadialGradient(0, -40 - p.raiseLift, 10, 0, -40 - p.raiseLift, aRad);
+          const aRad = 72 + p.auraBoost * 24 + Math.sin(state.time * 18) * 6;
+          const ag = ctx.createRadialGradient(0, -48 - p.raiseLift, 10, 0, -48 - p.raiseLift, aRad);
           ag.addColorStop(0, p.charging ? 'rgba(255,230,163,0.72)' : 'rgba(86,204,242,0.52)');
           ag.addColorStop(0.55, (hero.accentTint || '#56ccf2') + '55');
           ag.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = ag;
-          ctx.beginPath(); ctx.arc(0, -40 - p.raiseLift, aRad, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, -48 - p.raiseLift, aRad, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
-        // REAL 12-Bone Articulated Samurai/Warrior Skeletal Rig (knees, elbows, cape, weapon, high kick!)
+        // Articulated Multi-Layer AnimePuppet v7 (lifting boots, bent knees, crouch, bow, raised sword!)
         if (window.AnimePuppet) {
           const heroImg = IMAGES[hero.img];
-          const tip = window.AnimePuppet.draw(ctx, heroImg, p, hero, stObj, state.time, { height: 142 });
+          const tip = window.AnimePuppet.draw(ctx, heroImg, p, hero, stObj, state.time, { height: 152 });
           p.swordTipX = tip.x;
           p.swordTipY = tip.y;
         }
@@ -2929,6 +2983,8 @@
   el('btnDash').addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); performDash(); });
   el('btnHeal').addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); usePotion(); });
   el('btnKick')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); performKick(); });
+  el('btnCrouch')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); toggleCrouch(); });
+  el('btnBow')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); triggerBow(); });
   const btnHeavy = el('btnHeavy');
   if (btnHeavy) {
     btnHeavy.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); triggerHeavySwordCharge(); });
@@ -2942,9 +2998,11 @@
     if (e.code === 'Space') { e.preventDefault(); AudioFX.unlock(); performAttack(); }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') performDash();
     if (e.code === 'KeyQ') usePotion();
-    if (e.code === 'KeyK' || e.code === 'KeyC') { AudioFX.unlock(); performKick(); }
+    if (e.code === 'KeyK') { AudioFX.unlock(); performKick(); }
+    if (e.code === 'KeyC') { AudioFX.unlock(); toggleCrouch(); }
+    if (e.code === 'KeyB') { AudioFX.unlock(); triggerBow(); }
     if (e.code === 'KeyR' || e.code === 'KeyF') { AudioFX.unlock(); if (!e.repeat) triggerHeavySwordCharge(); }
-    if (e.code === 'KeyB' || e.code === 'KeyE') { if (state.interactTarget) state.interactTarget.action(); else openShopModal(); }
+    if (e.code === 'KeyE') { if (state.interactTarget) state.interactTarget.action(); else openShopModal(); }
   });
   window.addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'KeyR' || e.code === 'KeyF') releaseHeavySwordStorm(); });
   canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && state.mode !== 'menu' && !state.paused) { AudioFX.unlock(); input.mouseAim = true; input.mouseX = e.clientX; input.mouseY = e.clientY; input.attackHeld = true; performAttack(); } });
@@ -2960,7 +3018,7 @@
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=11').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=12').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
