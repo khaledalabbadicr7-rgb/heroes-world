@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.2.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.3.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
@@ -222,7 +222,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.2.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.3.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -316,7 +316,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.2.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.3.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
@@ -1193,15 +1193,30 @@
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 16, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.92 }));
       m.position.set(x, 8, z); scene.add(m); bolts.push({ m, life: 0.26, max: 0.26 });
     }
-    const pkCoinGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 14);
-    const pkCoinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.5, metalness: 0.8 });
+    const pkCoinFaceGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.09, 28);
+    const pkCoinRimGeo = new THREE.TorusGeometry(0.36, 0.055, 10, 28);
+    const pkCoinEmblemGeo = new THREE.OctahedronGeometry(0.15, 0);
+    const pkCoinMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xb45309, emissiveIntensity: 0.38, metalness: 0.88, roughness: 0.22 });
+    const pkCoinRimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.3, metalness: 0.92, roughness: 0.28 });
+    const pkCoinStarMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfacc15, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.16 });
     const pkPowGeo = new THREE.OctahedronGeometry(0.34);
     const pkPowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 });
-    function spawnPickup(x, z, kind, val) {
-      const m = new THREE.Mesh(kind === 'coin' ? pkCoinGeo : pkPowGeo, kind === 'coin' ? pkCoinMat : pkPowMat);
-      if (kind === 'coin') m.rotation.z = Math.PI / 2;
-      m.position.set(x, 0.75, z); scene.add(m);
-      pickups.push({ m, kind, val, ph: Math.random() * 6 });
+    function makeRealCoin3D() {
+      const grp = new THREE.Group();
+      const face = new THREE.Mesh(pkCoinFaceGeo, pkCoinMat);
+      face.rotation.x = Math.PI / 2; face.castShadow = true; grp.add(face);
+      const rim = new THREE.Mesh(pkCoinRimGeo, pkCoinRimMat);
+      grp.add(rim);
+      const s1 = new THREE.Mesh(pkCoinEmblemGeo, pkCoinStarMat);
+      s1.scale.set(0.9, 1.0, 0.35); s1.position.z = 0.048; grp.add(s1);
+      const s2 = new THREE.Mesh(pkCoinEmblemGeo, pkCoinStarMat);
+      s2.scale.set(0.9, 1.0, 0.35); s2.position.z = -0.048; grp.add(s2);
+      return grp;
+    }
+    function spawnPickup(x, z, kind, val, vx = 0, vz = 0, vy = 0, y0 = 0.72) {
+      const m = kind === 'coin' ? makeRealCoin3D() : new THREE.Mesh(pkPowGeo, pkPowMat);
+      m.position.set(x, y0, z); scene.add(m);
+      pickups.push({ m, kind, val, ph: Math.random() * 6, vx, vz, vy, bouncing: vy > 0 });
     }
     function clearEntities() {
       enemies.forEach(e => scene.remove(e.rig.root)); enemies.length = 0;
@@ -1260,8 +1275,14 @@
       addFloat(e.x, e.isBoss ? 3.2 : 2.1, e.z, `-${dmg}`, dmg > 45 ? '#fde047' : '#fff');
       if (e.hp <= 0) {
         e.deadT = 1.3; e.rig.play('death', 0.1, 1.1, true);
-        spawnPickup(e.x, e.z, 'coin', e.isBoss ? 120 : 18);
-        spawnPickup(e.x + 0.7, e.z, 'power', e.isBoss ? 60 : 16);
+        const cDrops = e.isBoss ? 10 : 3;
+        const cEach = Math.max(1, Math.round((e.isBoss ? 120 : 18) / cDrops));
+        for (let ci = 0; ci < cDrops; ci++) {
+          const ca = (ci / cDrops) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+          const csp = e.isBoss ? (2.8 + Math.random() * 2.8) : (1.7 + Math.random() * 1.9);
+          spawnPickup(e.x, e.z, 'coin', cEach, Math.cos(ca) * csp, Math.sin(ca) * csp, 4.8 + Math.random() * 2.8, 1.0);
+        }
+        spawnPickup(e.x + 0.7, e.z, 'power', e.isBoss ? 60 : 16, 0.8, 0.4, 3.8, 1.0);
         gainXp(e.isBoss ? 60 : 18);
         if (e.isBoss && game.mode === 'stage') setTimeout(handleVictory, 900);
       } else if (e.atkT <= 0) e.rig.play('hit', 0.08, 1.2, true);
@@ -1715,9 +1736,25 @@
           if (hit || pr.life <= 0) { scene.remove(pr.m); projs.splice(i, 1); }
         }
         for (let i = pickups.length - 1; i >= 0; i--) {
-          const p = pickups[i]; p.ph += dt * 4; p.m.rotation.y += dt * 3; p.m.position.y = 0.72 + Math.sin(p.ph) * 0.16;
-          if (Math.hypot(p.m.position.x - player.x, p.m.position.z - player.z) < 2.2) {
-            if (p.kind === 'coin') { save.coins += p.val; Audio.play('coin'); addFloat(p.m.position.x, 1.5, p.m.position.z, `+${p.val} 🪙`, '#fde047'); }
+          const p = pickups[i]; p.ph += dt * 4.5; p.m.rotation.y += dt * (p.kind === 'coin' ? 4.4 : 3.0);
+          if (p.bouncing) {
+            p.vy -= 17.5 * dt;
+            p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; p.m.position.y += p.vy * dt;
+            if (p.m.position.y <= 0.56) {
+              p.m.position.y = 0.56;
+              if (Math.abs(p.vy) > 1.8) { p.vy = -p.vy * 0.48; p.vx *= 0.6; p.vz *= 0.6; }
+              else { p.bouncing = false; p.vy = 0; p.vx = 0; p.vz = 0; }
+            }
+          } else {
+            p.m.position.y = 0.72 + Math.sin(p.ph) * 0.16;
+          }
+          const pd = Math.hypot(p.m.position.x - player.x, p.m.position.z - player.z);
+          if (!p.bouncing && pd < 4.5) {
+            p.m.position.x += ((player.x - p.m.position.x) / Math.max(0.1, pd)) * 8.5 * dt;
+            p.m.position.z += ((player.z - p.m.position.z) / Math.max(0.1, pd)) * 8.5 * dt;
+          }
+          if (!p.bouncing && pd < 1.9) {
+            if (p.kind === 'coin') { save.coins += p.val; Audio.play('coin'); spawnSparks(p.m.position.x, 0.3, p.m.position.z, 0xfde047, 5); addFloat(p.m.position.x, 1.5, p.m.position.z, `+${p.val} 🪙`, '#fde047'); }
             else { gainXp(p.val); Audio.play('coin'); addFloat(p.m.position.x, 1.5, p.m.position.z, `+${p.val} ⚡`, '#7dd3fc'); }
             persistSave(); scene.remove(p.m); pickups.splice(i, 1); updateUI();
           }

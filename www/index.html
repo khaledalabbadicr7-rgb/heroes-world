@@ -992,7 +992,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.2.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.3.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1061,7 +1061,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1220" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1230" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1174,7 +1174,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.2.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.3.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1223,8 +1223,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.2.0"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.2.0"></script>
+<script src="./js/anime_puppet.js?v=12.3.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.3.0"></script>
 <script>
 (() => {
   'use strict';
@@ -3493,11 +3493,21 @@ ${prod.title}
   function handleEnemyDeath(e) {
     burst(e.x, e.y, e.isBoss ? '#ffe6a3' : (e.rim || '#34d399'), e.isBoss ? 44 : 15, e.isBoss ? 290 : 160);
     state.shake = Math.max(state.shake, e.isBoss ? 15 : 4.5);
-    const drops = e.isBoss ? 8 : 1;
+    const drops = e.isBoss ? 12 : (2 + (Math.random() < 0.45 ? 1 : 0));
     const each = Math.max(1, Math.round(e.coins / drops));
-    for (let i = 0; i < drops; i++) state.pickups.push({ x: e.x + rand(-26, 26), y: e.y + rand(-26, 26), kind: 'coin', val: each, bob: Math.random() * 6 });
-    if (e.isBoss || Math.random() < 0.28) state.pickups.push({ x: e.x + rand(-18, 18), y: e.y + rand(-18, 18), kind: 'power', val: e.isBoss ? 50 : 14, bob: Math.random() * 6 });
-    if (e.isBoss || Math.random() < 0.18) state.pickups.push({ x: e.x + rand(-18, 18), y: e.y + rand(-18, 18), kind: 'heart', val: e.isBoss ? 90 : 32, bob: Math.random() * 6 });
+    for (let i = 0; i < drops; i++) {
+      const a = (i / drops) * Math.PI * 2 + rand(-0.35, 0.35);
+      const spd = e.isBoss ? rand(95, 220) : rand(55, 130);
+      state.pickups.push({
+        x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 4,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.72,
+        z: rand(12, 24), vz: e.isBoss ? rand(260, 390) : rand(190, 290),
+        spinSpd: rand(4.5, 7.2),
+        kind: 'coin', val: each, bob: Math.random() * Math.PI * 2
+      });
+    }
+    if (e.isBoss || Math.random() < 0.28) state.pickups.push({ x: e.x + rand(-18, 18), y: e.y + rand(-18, 18), z: 14, vz: 180, kind: 'power', val: e.isBoss ? 50 : 14, bob: Math.random() * 6 });
+    if (e.isBoss || Math.random() < 0.18) state.pickups.push({ x: e.x + rand(-18, 18), y: e.y + rand(-18, 18), z: 14, vz: 180, kind: 'heart', val: e.isBoss ? 90 : 32, bob: Math.random() * 6 });
     gainXp(e.xp);
 
     if (state.mode === 'stage' && e.isBoss && !state.stageRewardDone) {
@@ -3925,13 +3935,29 @@ ${prod.title}
       }
     }
 
-    // Pickups
+    // Pickups (with real bouncy arc physics for dropped gold coins!)
     for (let i = state.pickups.length - 1; i >= 0; i--) {
-      const pk = state.pickups[i], d = dist(p.x, p.y, pk.x, pk.y);
-      if (d < 130) { const pull = 330 * dt; pk.x += ((p.x - pk.x) / Math.max(1, d)) * pull; pk.y += ((p.y - pk.y) / Math.max(1, d)) * pull; }
-      if (d < 30) {
-        if (pk.kind === 'coin') { save.coins += pk.val; AudioFX.play('coin'); addFloatText(p.x - 20, p.y - 38, `+${pk.val}🪙`, '#fde047', 14); }
-        else if (pk.kind === 'power') { AudioFX.play('power'); addFloatText(p.x + 20, p.y - 54, `+${pk.val}⚡`, '#56ccf2', 15); gainXp(pk.val); }
+      const pk = state.pickups[i];
+      if (pk.z > 0 || (pk.vz || 0) !== 0) {
+        pk.vz = (pk.vz || 0) - 780 * dt;
+        pk.z = (pk.z || 0) + pk.vz * dt;
+        if (pk.vx) pk.x = clamp(pk.x + pk.vx * dt, 48, state.worldW - 48);
+        if (pk.vy) pk.y = clamp(pk.y + pk.vy * dt, 48, state.worldH - 48);
+        if (pk.z <= 0) {
+          pk.z = 0;
+          if (Math.abs(pk.vz) > 95) { pk.vz = -pk.vz * 0.48; pk.vx = (pk.vx || 0) * 0.58; pk.vy = (pk.vy || 0) * 0.58; }
+          else { pk.vz = 0; pk.vx = 0; pk.vy = 0; }
+        }
+      }
+      const d = dist(p.x, p.y, pk.x, pk.y);
+      const canMag = (pk.z || 0) < 18 && (pk.vz || 0) <= 60;
+      if (canMag && d < 140) { const pull = 360 * dt; pk.x += ((p.x - pk.x) / Math.max(1, d)) * pull; pk.y += ((p.y - pk.y) / Math.max(1, d)) * pull; }
+      if (canMag && d < 32) {
+        if (pk.kind === 'coin') {
+          save.coins += pk.val; AudioFX.play('coin');
+          burst(pk.x, pk.y - 10, '#fde047', 6, 110);
+          addFloatText(p.x - 16, p.y - 42, `+${pk.val} 🪙`, '#fde047', 14);
+        } else if (pk.kind === 'power') { AudioFX.play('power'); addFloatText(p.x + 20, p.y - 54, `+${pk.val}⚡`, '#56ccf2', 15); gainXp(pk.val); }
         else { p.hp = Math.min(p.maxHp, p.hp + pk.val); AudioFX.play('heal'); addFloatText(p.x, p.y - 68, `+${pk.val}❤️`, '#4ade80', 14); }
         state.pickups.splice(i, 1);
       }
@@ -4905,17 +4931,102 @@ ${prod.title}
       ctx.restore();
     }
 
-    // Glowing Pickups
+    // Real Round 3D-Spinning Metallic Gold Coins + Pickups!
     for (const pk of state.pickups) {
-      const by = Math.sin(state.time * 4.5 + pk.bob) * 4;
-      ctx.save(); ctx.translate(pk.x, pk.y + by);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = pk.kind === 'coin' ? 'rgba(250,204,21,0.38)' : (pk.kind === 'power' ? 'rgba(56,189,248,0.48)' : 'rgba(248,113,113,0.42)');
-      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (pk.kind === 'coin') { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke(); }
-      else if (pk.kind === 'power') { ctx.fillStyle = '#56ccf2'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 12); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.6; ctx.stroke(); }
-      else { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('❤️', 0, 1); }
-      ctx.restore();
+      const zOff = pk.z || 0;
+      const by = zOff > 0 ? -zOff : Math.sin(state.time * 4.5 + pk.bob) * 4;
+      if (pk.kind === 'coin') {
+        const r = 11.5;
+        const spin = Math.cos(state.time * (pk.spinSpd || 4.8) + pk.bob);
+        const faceW = Math.max(0.14, Math.abs(spin));
+        const thick = (1 - faceW) * 5.2;
+        const sideDir = spin >= 0 ? -1 : 1;
+        // Ground contact shadow shrinking smoothly as coin bounces!
+        const shSc = Math.max(0.38, 1 - zOff / 95);
+        ctx.save(); ctx.translate(pk.x, pk.y + 11);
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.92 * shSc, 4.2 * shSc, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.save(); ctx.translate(pk.x, pk.y + by);
+        // Subtle warm golden aura glow
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+        cg.addColorStop(0, 'rgba(254,240,138,0.52)'); cg.addColorStop(0.55, 'rgba(245,158,11,0.22)'); cg.addColorStop(1, 'rgba(245,158,11,0)');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // 3D Milled Metallic Coin Edge (thickness side visible while spinning!)
+        if (thick > 0.35) {
+          const edgeG = ctx.createLinearGradient(0, -r, 0, r);
+          edgeG.addColorStop(0, '#fef08a'); edgeG.addColorStop(0.3, '#d97706'); edgeG.addColorStop(0.7, '#92400e'); edgeG.addColorStop(1, '#f59e0b');
+          ctx.fillStyle = edgeG;
+          ctx.beginPath(); ctx.ellipse(sideDir * thick * 0.55, 0, r * faceW, r, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(Math.min(0, sideDir * thick * 0.55), -r, thick * 0.55, r * 2);
+          // Tiny reeded edge grooves along the thickness
+          ctx.strokeStyle = 'rgba(120,53,15,0.55)'; ctx.lineWidth = 1;
+          for (let ry = -r + 3; ry <= r - 3; ry += 4.2) {
+            ctx.beginPath(); ctx.moveTo(-thick * 0.1, ry); ctx.lineTo(thick * 0.5, ry); ctx.stroke();
+          }
+        }
+
+        // Front Metallic Gold Coin Face (multi-stop brushed gold gradient)
+        ctx.save(); ctx.scale(faceW, 1);
+        const fg = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.1, 0, 0, r);
+        fg.addColorStop(0, '#fffbeb'); fg.addColorStop(0.28, '#fef08a'); fg.addColorStop(0.68, '#f59e0b'); fg.addColorStop(1, '#92400e');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // Outer raised gold rim + recessed inner ring
+        ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.arc(0, 0, r - 2.3, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(146,64,14,0.75)'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(0, 0, r - 3.6, 0, Math.PI * 2); ctx.stroke();
+
+        // Embossed center 4-point star/diamond emblem stamped in real gold
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.moveTo(0, -5.2); ctx.lineTo(1.8, -1.6); ctx.lineTo(5.2, 0); ctx.lineTo(1.8, 1.6);
+        ctx.lineTo(0, 5.2); ctx.lineTo(-1.8, 1.6); ctx.lineTo(-5.2, 0); ctx.lineTo(-1.8, -1.6);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.moveTo(-0.5, -4.4); ctx.lineTo(1.1, -1.4); ctx.lineTo(3.8, -0.4); ctx.lineTo(0.8, 1.1);
+        ctx.lineTo(-0.5, 3.6); ctx.lineTo(-1.5, 0.8); ctx.lineTo(-4.0, -0.4); ctx.lineTo(-1.4, -1.6);
+        ctx.closePath(); ctx.fill();
+
+        // Specular gleaming shine sweep across coin face!
+        const glint = Math.sin(state.time * 4.2 + pk.bob);
+        if (glint > 0.35) {
+          ctx.globalAlpha = (glint - 0.35) * 0.9;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.34, 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Occasional tiny floating star twinkle on the coin edge!
+        const tw = Math.sin(state.time * 6.5 + pk.bob * 2.1);
+        if (tw > 0.72) {
+          const ts = (tw - 0.72) * 16;
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.moveTo(r * 0.72, -r * 0.72 - ts); ctx.lineTo(r * 0.72 + ts * 0.35, -r * 0.72 - ts * 0.35);
+          ctx.lineTo(r * 0.72 + ts, -r * 0.72); ctx.lineTo(r * 0.72 + ts * 0.35, -r * 0.72 + ts * 0.35);
+          ctx.lineTo(r * 0.72, -r * 0.72 + ts); ctx.lineTo(r * 0.72 - ts * 0.35, -r * 0.72 + ts * 0.35);
+          ctx.lineTo(r * 0.72 - ts, -r * 0.72); ctx.lineTo(r * 0.72 - ts * 0.35, -r * 0.72 - ts * 0.35);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        ctx.save(); ctx.translate(pk.x, pk.y + by);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = pk.kind === 'power' ? 'rgba(56,189,248,0.48)' : 'rgba(248,113,113,0.42)';
+        ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        if (pk.kind === 'power') { ctx.fillStyle = '#56ccf2'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 12); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.6; ctx.stroke(); }
+        else { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('❤️', 0, 1); }
+        ctx.restore();
+      }
     }
 
     // Glowing Shockwave Rings
@@ -5603,13 +5714,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1220')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1230')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1220', '1');
+        sessionStorage.setItem('hw_reloaded_v1230', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=38').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=39').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
