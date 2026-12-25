@@ -121,6 +121,107 @@
     return null;
   }
 
+  // Exact per-sheet neck-pivot head rig specs (in 260x240 cell pixel coords)
+  // Splits head/face/hair from body/shoulders/weapons ONCE on offscreen canvases
+  // so the head pivots genuinely around the neck with ZERO double-head or weapon warping!
+  const HEAD_RIG_SPECS = {
+    teoman_run: {
+      frames: [[158, 56], [156, 61], [160, 59], [164, 61]],
+      backHairX: 50, backHairBotY: 22, shoulderX: 14, shoulderY: 10, frontX: 26, chinFrontX: 14, neckR: 6.5, headUp: 52, neckCol: '#d6ab88',
+      strideBob: [4, 2, -3, -6]
+    },
+    lucy_run: {
+      frames: [[136, 58], [138, 60], [146, 58], [144, 59]],
+      backHairX: 62, backHairBotY: 16, shoulderX: 14, shoulderY: 10, frontX: 24, chinFrontX: 13, neckR: 6.5, headUp: 52, neckCol: '#eac3a6',
+      strideBob: [4, 2, -3, -6]
+    },
+    bousy_run: {
+      frames: [[145, 58], [144, 59], [145, 58], [148, 59]],
+      backHairX: 28, backHairBotY: 10, shoulderX: 15, shoulderY: 10, frontX: 26, chinFrontX: 14, neckR: 6.5, headUp: 52, neckCol: '#ecc6a8',
+      strideBob: [4, 2, -3, -6]
+    },
+    lolita_run: {
+      frames: [[142, 60], [148, 61], [142, 60], [146, 61]],
+      backHairX: 22, backHairBotY: 12, shoulderX: 14, shoulderY: 10, frontX: 22, chinFrontX: 12, neckR: 6, headUp: 52, neckCol: '#eed0bc',
+      strideBob: [4, 2, -3, -6]
+    },
+    misa_run: {
+      frames: [[148, 59], [142, 60], [146, 59], [156, 60]],
+      backHairX: 30, backHairBotY: 16, shoulderX: 14, shoulderY: 10, frontX: 24, chinFrontX: 13, neckR: 6.5, headUp: 52, neckCol: '#ecc6aa',
+      strideBob: [4, 2, -3, -6]
+    },
+    teoman_kick: {
+      frames: [[146, 68], [134, 58], null, [144, 68]],
+      backHairX: 38, backHairBotY: 18, shoulderX: 14, shoulderY: 10, frontX: 24, chinFrontX: 13, neckR: 6.5, headUp: 52, neckCol: '#d6ab88'
+    },
+    teoman_attack: {
+      frames: [null, null, null, [113, 108]],
+      backHairX: 30, backHairBotY: 16, shoulderX: 13, shoulderY: 10, frontX: 22, chinFrontX: 12, neckR: 6, headUp: 46, neckCol: '#d6ab88'
+    },
+    lucy_attack: {
+      frames: [null, null, null, [126, 112]],
+      backHairX: 46, backHairBotY: 14, shoulderX: 13, shoulderY: 10, frontX: 22, chinFrontX: 12, neckR: 6, headUp: 46, neckCol: '#eac3a6'
+    },
+    bousy_attack: {
+      frames: [null, null, null, [126, 82]],
+      backHairX: 26, backHairBotY: 10, shoulderX: 14, shoulderY: 9, frontX: 24, chinFrontX: 13, neckR: 6, headUp: 46, neckCol: '#ecc6a8'
+    },
+    lolita_attack: {
+      frames: [null, null, null, [124, 112]],
+      backHairX: 22, backHairBotY: 12, shoulderX: 13, shoulderY: 9, frontX: 20, chinFrontX: 11, neckR: 5.5, headUp: 46, neckCol: '#eed0bc'
+    }
+  };
+
+  const splitFrameCache = {};
+  function getSplitHeadBody(img, cacheKey, colIdx, rowIdx, fw, fh, spec, neckPt) {
+    if (splitFrameCache[cacheKey]) return splitFrameCache[cacheKey];
+    const cw = Math.round(fw);
+    const ch = Math.round(fh);
+    const [nx, ny] = neckPt;
+
+    // Build feathered contoured head+hair mask (keeps shoulders/weapons outside!)
+    const maskC = document.createElement('canvas');
+    maskC.width = cw; maskC.height = ch;
+    const mc = maskC.getContext('2d');
+    if ('filter' in mc) mc.filter = 'blur(1.1px)';
+    mc.fillStyle = '#fff';
+    mc.beginPath();
+    mc.moveTo(nx - spec.backHairX, Math.max(0, ny - spec.headUp));
+    mc.lineTo(nx + spec.frontX + 2, Math.max(0, ny - spec.headUp));
+    mc.lineTo(nx + spec.frontX, ny - 10);
+    mc.lineTo(nx + spec.chinFrontX, ny + 1);
+    mc.lineTo(nx + 5, ny + 5);
+    mc.lineTo(nx - 6, ny + 5);
+    mc.lineTo(nx - spec.shoulderX, ny - spec.shoulderY);
+    mc.lineTo(nx - spec.backHairX, ny - spec.backHairBotY);
+    mc.closePath();
+    mc.fill();
+    mc.beginPath();
+    mc.arc(nx, ny, spec.neckR, 0, Math.PI * 2);
+    mc.fill();
+    if ('filter' in mc) mc.filter = 'none';
+
+    const bodyC = document.createElement('canvas');
+    bodyC.width = cw; bodyC.height = ch;
+    const bc = bodyC.getContext('2d');
+    bc.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, 0, 0, cw, ch);
+    bc.globalCompositeOperation = 'destination-out';
+    bc.drawImage(maskC, 0, 0);
+    bc.globalCompositeOperation = 'source-over';
+
+    const headC = document.createElement('canvas');
+    headC.width = cw; headC.height = ch;
+    const hc = headC.getContext('2d');
+    hc.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, 0, 0, cw, ch);
+    hc.globalCompositeOperation = 'destination-in';
+    hc.drawImage(maskC, 0, 0);
+    hc.globalCompositeOperation = 'source-over';
+
+    const entry = { bodyC, headC, nx, ny, cw, ch, neckCol: spec.neckCol };
+    splitFrameCache[cacheKey] = entry;
+    return entry;
+  }
+
   function drawSpriteFrame(g, sheet, stateKey, p, t, targetH, face, hero, styleObj) {
     const img = sheet.img;
     if (!img || !img.complete || img.naturalWidth === 0) return false;
@@ -134,6 +235,9 @@
     let isRaiseHold = false;
     const crouching = !!p.crouching && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0);
     const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
+    const isRunning = stateKey === 'run' && p.moving && (p.speedRatio || 0) > 0.08;
+    const spd = isRunning ? Math.min(1, Math.max(0.25, p.speedRatio || 0.85)) : 0;
+    const cyc = p.runCycle || 0;
 
     if (stateKey === 'idle_from_attack') {
       frameIdx = sheet.idleFrame != null ? sheet.idleFrame : (total - 1);
@@ -149,8 +253,8 @@
       const s = 1 - p.swingTimer / (p.swingDur || 0.24);
       if (p.isHeavySlam) frameIdx = Math.min(total - 1, 1 + Math.floor(s * (total - 1)));
       else frameIdx = Math.min(total - 1, Math.floor(s * total));
-    } else if (p.moving && (p.speedRatio || 0) > 0.08) {
-      frameIdx = Math.floor((p.runCycle || 0) * 1.15) % total;
+    } else if (isRunning) {
+      frameIdx = Math.floor(cyc * 1.15) % total;
       if (frameIdx < 0) frameIdx += total;
     } else {
       frameIdx = sheet.idleFrame != null ? sheet.idleFrame : 0;
@@ -158,20 +262,100 @@
 
     const colIdx = frameIdx % cols;
     const rowIdx = Math.floor(frameIdx / cols);
-    const pal = HERO_PALETTES[hero && hero.id] || HERO_PALETTES.teoman;
+    const heroId = (hero && hero.id) || 'teoman';
+    const pal = HERO_PALETTES[heroId] || HERO_PALETTES.teoman;
     const glowCol = (hero && hero.accentTint) || pal.wCol || '#fbbf24';
+
+    // Map derived idle state back to the actual sprite sheet spec key
+    const sheetState = stateKey === 'idle_from_attack' ? 'attack'
+      : (stateKey === 'idle_from_run' ? 'run' : stateKey);
+    const specKey = `${heroId}_${sheetState}`;
+    const rigSpec = HEAD_RIG_SPECS[specKey];
+    const neckPt = (rigSpec && rigSpec.frames) ? rigSpec.frames[frameIdx] : null;
 
     const drawH = targetH * (sheet.scale || 1.16);
     const drawW = drawH * (fw / fh);
     const groundY = 16;
     const liftY = (p.raiseLift || 0) * (isRaiseHold ? 0.85 : 0.6);
-    const breath = (!p.moving && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0)) ? Math.sin(t * 2.8) * 0.018 : 0;
-    const sx = (crouching ? 1.07 : 1) * (p.turnPop || 1);
-    const sy = (crouching ? 0.82 : (1 + breath));
-    const tilt = bowAmt * 0.56 + (crouching ? 0.14 : 0);
 
-    // 1. Dynamic Ground Contact Shadow
-    const airScale = Math.max(0.45, 1 - liftY / 58);
+    // ===== Whole-Body Natural Athletic Motion =====
+    let bobY = 0;
+    let bodyPitch = 0;
+    let sxDyn = 1;
+    let syDyn = 1;
+    let headAngleDeg = 0;
+    let headShiftX = 0;
+    let headShiftY = 0;
+
+    if (isRunning) {
+      const strideBob = (rigSpec && rigSpec.strideBob) ? rigSpec.strideBob[frameIdx] : 0;
+      const bounce = Math.sin(cyc * 2.3 - 0.5);
+      // Real double-bounce vertical sprint motion so hero springs off the ground!
+      bobY = bounce * (4.5 + 3.4 * spd) + strideBob * 0.72 * spd;
+      bodyPitch = 0.05 * spd + Math.sin(cyc * 2.3) * 0.026 * spd;
+      sxDyn = 1 - bounce * 0.022 * spd;
+      syDyn = 1 + bounce * 0.026 * spd;
+      // Unmistakable overlapping natural runner's head nod & bob behind footsteps!
+      const nWave = Math.sin(cyc * 2.3 - 1.05);
+      headAngleDeg = 5.5 * spd + nWave * (11.0 + 3.5 * spd);
+      headShiftX = Math.cos(cyc * 2.3 - 0.9) * 2.1 * spd;
+      headShiftY = Math.sin(cyc * 2.3 - 1.25) * 2.8 * spd;
+    } else if (isRaiseHold) {
+      const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
+      bobY = -2.5 * ch + Math.sin(t * 14) * 1.1;
+      bodyPitch = -0.095 * ch - 0.03;
+      headAngleDeg = -14 * ch;
+    } else if (p.kickTimer > 0) {
+      const k = 1 - p.kickTimer / (p.kickDur || 0.34);
+      const ks = Math.sin(k * Math.PI);
+      bobY = -4 * ks;
+      bodyPitch = -0.08 * ks;
+      headAngleDeg = -14 * ks;
+      headShiftX = -1.8 * ks;
+    } else if (p.swingTimer > 0) {
+      const s = 1 - p.swingTimer / (p.swingDur || 0.24);
+      const combo = p.lastCombo || 1;
+      bodyPitch = p.isHeavySlam ? lerp(-0.11, 0.14, s) : (combo === 2 ? lerp(0.08, -0.09, s) : lerp(-0.08, 0.12, s));
+      headAngleDeg = bodyPitch * 75;
+    } else {
+      // Clearly alive breathing rise/fall + gentle head look-up/nod even when idle!
+      const br = Math.sin(t * 2.6);
+      bobY = br * 2.5;
+      bodyPitch = Math.sin(t * 1.3) * 0.026;
+      syDyn = 1 + br * 0.016;
+      headAngleDeg = Math.sin(t * 2.15 - 0.6) * 10.5;
+      headShiftY = Math.sin(t * 2.15 - 0.95) * 2.3;
+      headShiftX = Math.sin(t * 1.25) * 1.4;
+    }
+
+    if (typeof p.aim === 'number' && !bowAmt && !isRaiseHold && !(p.swingTimer > 0) && !(p.kickTimer > 0)) {
+      headAngleDeg += Math.sin(p.aim) * 5.0;
+    }
+    if (crouching) {
+      sxDyn *= 1.07;
+      syDyn *= 0.84;
+      bodyPitch += 0.12;
+      headAngleDeg += 15;
+      headShiftY += 1.6;
+    }
+    if (bowAmt > 0.01) {
+      bodyPitch += bowAmt * 0.42;
+      headAngleDeg += bowAmt * 28;
+      headShiftY += bowAmt * 2.0;
+    }
+    if (p.hitFlash > 0) {
+      bodyPitch -= 0.09;
+      headAngleDeg -= 20;
+      headShiftX -= 2.2;
+    }
+
+    const sx = sxDyn * (p.turnPop || 1);
+    const sy = syDyn;
+    const tilt = bodyPitch;
+
+    // 1. Dynamic Ground Contact Shadow (responds to stride bounce & jump lift!)
+    const totalAir = Math.max(0, liftY - bobY);
+    const airScale = Math.max(0.45, 1 - totalAir / 62);
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.44)';
     g.beginPath();
@@ -222,27 +406,63 @@
       g.restore();
     }
 
-    // 4. Render Crisp Hand-Drawn Multi-Frame Anime Sprite!
+    // 4. Render Articulated Hand-Drawn Multi-Frame Anime Sprite!
     g.save();
-    g.translate(0, groundY - liftY + 8);
+    g.translate(0, groundY - liftY + 8 + bobY);
     if (p.flipAngle) {
       g.translate(0, -drawH * 0.45);
       g.rotate(p.flipAngle);
       g.translate(0, drawH * 0.45);
     }
     g.scale(face * sx, sy);
-    if (tilt) g.rotate(tilt);
+    if (tilt) {
+      // Pivot torso/bow lean around the hips/waist so boots stay anchored on the ground!
+      const pivotY = bowAmt > 0.01 ? -drawH * 0.28 : -drawH * 0.34;
+      g.translate(0, pivotY);
+      g.rotate(tilt);
+      g.translate(0, -pivotY);
+    }
     if (isRaiseHold) {
       g.translate(Math.sin(t * 38) * 1.2, 0);
     }
     g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : ((styleObj && styleObj.filter) || 'none');
-    g.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+
+    if (neckPt) {
+      // Two-pass cached ball-and-socket head articulation!
+      const cacheKey = `${specKey}_${frameIdx}`;
+      const split = getSplitHeadBody(img, cacheKey, colIdx, rowIdx, fw, fh, rigSpec, neckPt);
+      const px = -drawW / 2 + (split.nx / split.cw) * drawW;
+      const py = -drawH + (split.ny / split.ch) * drawH;
+      const unitX = drawW / split.cw;
+      const unitY = drawH / split.ch;
+
+      // Pass A: Body, shoulders, cape, legs & weapons stay razor-sharp & grounded
+      g.drawImage(split.bodyC, -drawW / 2, -drawH, drawW, drawH);
+
+      // Subtle shaded neck socket bridge prevents any gap at steep nods/bows
+      g.fillStyle = split.neckCol || pal.skin;
+      g.beginPath();
+      g.ellipse(px, py + 0.5 * unitY, 4.2 * unitX, 5.2 * unitY, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Pass B: Rigid head/face/hair pivots smoothly around the exact neck joint!
+      const headRad = (headAngleDeg * Math.PI) / 180;
+      g.save();
+      g.translate(px + headShiftX * unitX, py + headShiftY * unitY);
+      g.rotate(headRad);
+      g.translate(-px, -py);
+      g.drawImage(split.headC, -drawW / 2, -drawH, drawW, drawH);
+      g.restore();
+    } else {
+      g.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+    }
+
     g.filter = 'none';
     g.restore();
 
     return {
       x: isRaiseHold ? face * 14 : face * 48,
-      y: isRaiseHold ? -drawH - liftY + 12 : -drawH * 0.48 - liftY
+      y: isRaiseHold ? -drawH - liftY + 12 + bobY : -drawH * 0.48 - liftY + bobY
     };
   }
 
