@@ -942,7 +942,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.9.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.9.1</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1120,7 +1120,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.9.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.9.1</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1275,12 +1275,60 @@
   const AudioFX = {
     ctx: null,
     enabled: true,
+    masterGain: null,
+    musicGain: null,
+    musicFilter: null,
+    noiseBuf: null,
+    musicMode: 'menu',
+    musicTimer: null,
+    musicStep: 0,
+    musicPlaying: false,
+    musicDucked: false,
     unlock() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (AC) {
+          this.ctx = new AC();
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.008;
+          comp.release.value = 0.14;
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.enabled ? 1 : 0;
+          comp.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+          this.compressor = comp;
+
+          this.musicFilter = this.ctx.createBiquadFilter();
+          this.musicFilter.type = 'lowpass';
+          this.musicFilter.frequency.value = 3200;
+          this.musicGain = this.ctx.createGain();
+          this.musicGain.gain.value = this.enabled ? 0.30 : 0.0001;
+          this.musicFilter.connect(this.musicGain);
+          this.musicGain.connect(comp);
+
+          // Pre-generated white noise buffer for snare / percussion
+          const sr = this.ctx.sampleRate;
+          this.noiseBuf = this.ctx.createBuffer(1, Math.floor(sr * 0.25), sr);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
       }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().then(() => { if (this.enabled && !this.musicPlaying) this.startMusic(this.musicMode); }).catch(() => {});
+      }
+      if (this.enabled && this.ctx && !this.musicPlaying) {
+        this.startMusic(this.musicMode);
+      }
+    },
+    syncMute() {
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (this.masterGain) this.masterGain.gain.setTargetAtTime(this.enabled ? 1 : 0, now, 0.04);
+      if (this.musicGain) this.musicGain.gain.setTargetAtTime(this.enabled ? (this.musicDucked ? 0.11 : 0.30) : 0.0001, now, 0.08);
+      if (this.enabled && !this.musicPlaying) this.startMusic(this.musicMode);
     },
     tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
       if (!this.enabled || !this.ctx) return;
@@ -1293,9 +1341,234 @@
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.linearRampToValueAtTime(vol, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this.compressor || this.ctx.destination);
       osc.start(now); osc.stop(now + dur + 0.02);
     },
+
+    // ===== Original Swashbuckling Orchestral Music Engine (D minor / 6/8 Galloping Rhythm) =====
+    midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); },
+    playBrass(midi, dur, vol, bright = 1750, t0 = null) {
+      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const f = this.midiHz(midi);
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(4200, bright * 0.55), now);
+      flt.frequency.exponentialRampToValueAtTime(bright, now + Math.min(0.09, dur * 0.35));
+      flt.frequency.exponentialRampToValueAtTime(Math.max(420, bright * 0.45), now + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.028);
+      g.gain.exponentialRampToValueAtTime(vol * 0.72, now + Math.min(0.12, dur * 0.5));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      for (const det of [-6, 6]) {
+        const o = this.ctx.createOscillator();
+        o.type = det < 0 ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(f, now);
+        o.detune.setValueAtTime(det, now);
+        o.connect(flt);
+        o.start(now); o.stop(now + dur + 0.03);
+      }
+      flt.connect(g); g.connect(this.musicFilter);
+    },
+    playStringBass(midi, dur, vol, t0 = null) {
+      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const f = this.midiHz(midi);
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass'; flt.frequency.setValueAtTime(920, now);
+      flt.frequency.exponentialRampToValueAtTime(280, now + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      const o = this.ctx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now);
+      o.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      o.start(now); o.stop(now + dur + 0.02);
+    },
+    playPluck(midi, dur, vol, t0 = null) {
+      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(this.midiHz(midi), now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(this.musicFilter);
+      o.start(now); o.stop(now + dur + 0.02);
+    },
+    playTimpani(midi, vol, t0 = null) {
+      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      const f = this.midiHz(midi);
+      o.frequency.setValueAtTime(f * 1.45, now);
+      o.frequency.exponentialRampToValueAtTime(f * 0.68, now + 0.16);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      o.connect(g); g.connect(this.musicFilter);
+      o.start(now); o.stop(now + 0.26);
+    },
+    playSnare(vol, t0 = null) {
+      if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1850; flt.Q.value = 1.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      src.start(now); src.stop(now + 0.095);
+    },
+    playPadChord(notes, dur, vol, t0 = null) {
+      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + Math.min(0.18, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      g.connect(this.musicFilter);
+      notes.forEach(m => {
+        const o = this.ctx.createOscillator();
+        o.type = 'triangle'; o.frequency.setValueAtTime(this.midiHz(m), now);
+        o.connect(g); o.start(now); o.stop(now + dur + 0.04);
+      });
+    },
+
+    // 48-step original swashbuckling 6/8 action themes (8 bars × 6 eighth-notes)
+    getTrackData(mode) {
+      // Bar roots in D minor: Dm | Dm | Bb | C | F | Gm | A | Dm
+      const bassDm = [
+        38,38,38, 38,41,40,  38,38,38, 41,43,45,
+        34,34,34, 34,38,41,  36,36,36, 40,43,40,
+        41,41,41, 45,48,45,  43,43,43, 46,43,41,
+        45,45,45, 43,41,40,  38,38,45, 38,38,38
+      ];
+      // Original heroic adventure horn melody (spirited 6/8 galloping feel!)
+      const melMenu = [
+        62,0,65, 69,0,67,   65,0,62, 69,0,74,
+        70,0,69, 65,0,62,   64,0,67, 72,0,70,
+        69,0,72, 74,0,72,   70,0,69, 67,0,65,
+        69,0,67, 65,0,64,   62,0,0,  0,62,64
+      ];
+      // Slight brighter variation for Open World roaming
+      const melOpen = [
+        65,0,69, 72,0,69,   74,0,72, 69,0,65,
+        70,0,67, 65,0,62,   67,0,72, 70,0,67,
+        69,0,74, 72,0,69,   67,0,70, 69,0,65,
+        64,0,67, 69,0,67,   62,0,0,  0,65,67
+      ];
+      // Fiercer driving battle action variation for Stages & Boss!
+      const melStage = [
+        62,62,65, 69,0,74,  72,0,69, 65,0,69,
+        70,70,74, 72,0,69,  67,0,72, 76,0,74,
+        77,0,74,  72,0,69,  70,0,74, 72,0,70,
+        69,0,73,  76,0,73,  74,0,0,  69,65,64
+      ];
+      const melBoss = [
+        50,50,53, 57,0,62,  60,0,57, 53,0,57,
+        58,58,62, 60,0,57,  55,0,60, 64,0,62,
+        65,0,62,  60,0,57,  58,0,62, 60,0,58,
+        57,0,61,  64,0,61,  62,0,50, 57,53,52
+      ];
+      if (mode === 'openworld') return { stepMs: 158, bass: bassDm, mel: melOpen, pluck: true, heavy: 0.45, bright: 1550, drumBase: 0.16, padVol: 0.045, melVol: 0.15, bassVol: 0.13 };
+      if (mode === 'boss')      return { stepMs: 128, bass: bassDm.map(n => n - 12), mel: melBoss, pluck: false, heavy: 1.0, bright: 2450, drumBase: 0.30, padVol: 0.055, melVol: 0.19, bassVol: 0.20 };
+      if (mode === 'stage')     return { stepMs: 138, bass: bassDm, mel: melStage, pluck: true, heavy: 0.85, bright: 2150, drumBase: 0.25, padVol: 0.042, melVol: 0.18, bassVol: 0.17 };
+      return                           { stepMs: 148, bass: bassDm, mel: melMenu, pluck: true, heavy: 0.65, bright: 1850, drumBase: 0.21, padVol: 0.050, melVol: 0.17, bassVol: 0.15 };
+    },
+    tickMusic() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const tr = this.getTrackData(this.musicMode);
+      const s = this.musicStep % tr.mel.length;
+      const beatInBar = s % 6;
+      const dur = tr.stepMs / 1000;
+      const now = this.ctx.currentTime + 0.02;
+
+      // Galloping cello ostinato
+      const bNote = tr.bass[s];
+      if (bNote) this.playStringBass(bNote, dur * (beatInBar === 0 || beatInBar === 3 ? 1.08 : 0.82), tr.bassVol * (beatInBar % 3 === 0 ? 1.15 : 0.78), now);
+
+      // Warm bar-long string pad
+      if (beatInBar === 0) {
+        const root = tr.bass[s] + 12;
+        const third = (s === 12 || s === 18 || s === 24 || s === 36) ? root + 4 : root + 3;
+        this.playPadChord([root, third, root + 7], dur * 5.8, tr.padVol, now);
+      }
+
+      // Heroic brass lead melody
+      const mNote = tr.mel[s];
+      if (mNote > 0) {
+        const isLong = s + 1 < tr.mel.length && tr.mel[s + 1] === 0;
+        this.playBrass(mNote, dur * (isLong ? 1.85 : 0.96), tr.melVol, tr.bright, now);
+        // Subtle octave shimmer on dramatic stage/boss hits
+        if ((this.musicMode === 'stage' || this.musicMode === 'boss') && beatInBar % 3 === 0) {
+          this.playBrass(mNote + 12, dur * 1.15, tr.melVol * 0.42, tr.bright + 400, now);
+        }
+      }
+
+      // Crisp plucked lute / harp counter-arpeggio
+      if (tr.pluck && (beatInBar === 1 || beatInBar === 2 || beatInBar === 4 || beatInBar === 5)) {
+        const harp = (tr.bass[s] || 38) + (beatInBar % 3 === 1 ? 24 : 31);
+        this.playPluck(harp, dur * 0.95, 0.048, now);
+      }
+
+      // Swashbuckling timpani & marching war snare
+      if (beatInBar === 0) {
+        this.playTimpani(38, tr.drumBase, now);
+      } else if (beatInBar === 3) {
+        this.playTimpani(this.musicMode === 'boss' ? 33 : 45, tr.drumBase * 0.82, now);
+        this.playSnare(0.055 * tr.heavy, now);
+      } else if (this.musicMode === 'boss' && (beatInBar === 2 || beatInBar === 5)) {
+        this.playTimpani(38, tr.drumBase * 0.52, now);
+        this.playSnare(0.065, now);
+      } else if ((this.musicMode === 'stage' || this.musicMode === 'menu') && beatInBar === 5) {
+        this.playSnare(0.042 * tr.heavy, now);
+      }
+
+      this.musicStep++;
+      this.musicTimer = setTimeout(() => this.tickMusic(), tr.stepMs);
+    },
+    startMusic(mode = 'menu') {
+      this.musicMode = mode;
+      if (this.musicPlaying) return;
+      if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+      this.musicPlaying = true;
+      this.musicDucked = false;
+      if (this.musicGain) this.musicGain.gain.setTargetAtTime(0.30, this.ctx.currentTime, 0.14);
+      this.tickMusic();
+    },
+    setMusicMode(mode) {
+      if (this.musicMode === mode && this.musicPlaying) return;
+      this.musicMode = mode;
+      this.musicDucked = false;
+      this.musicStep = 0;
+      if (this.musicGain && this.ctx && this.enabled) {
+        this.musicGain.gain.setTargetAtTime(0.30, this.ctx.currentTime, 0.12);
+      }
+      if (!this.musicPlaying) {
+        this.startMusic(mode);
+      } else if (this.musicTimer) {
+        clearTimeout(this.musicTimer);
+        this.musicTimer = null;
+        this.tickMusic();
+      }
+    },
+    duckMusic(on) {
+      this.musicDucked = !!on;
+      if (this.musicGain && this.ctx && this.enabled) {
+        this.musicGain.gain.setTargetAtTime(on ? 0.10 : 0.30, this.ctx.currentTime, 0.16);
+      }
+    },
+    stopMusic() {
+      this.musicPlaying = false;
+      if (this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = null; }
+    },
+
     play(name) {
       if (!this.enabled || !this.ctx) return;
       switch (name) {
@@ -1326,6 +1599,7 @@
       }
     }
   };
+  window.AudioFX = AudioFX;
 
   // =========================================================
   // 2. DATA & IMAGE ASSET LOADER
@@ -2387,7 +2661,7 @@
   }
 
   function enterStage(stageId) {
-    AudioFX.unlock();
+    AudioFX.unlock(); AudioFX.setMusicMode('stage');
     state.stageId = stageId; state.mode = 'stage'; state.paused = false;
     state.waveIndex = 0; state.bossSpawned = false; state.stageRewardDone = false;
     const st = STAGES.find(s => s.id === stageId) || STAGES[0];
@@ -2401,7 +2675,7 @@
   }
 
   function enterOpenWorld() {
-    AudioFX.unlock();
+    AudioFX.unlock(); AudioFX.setMusicMode('openworld');
     state.mode = 'openworld'; state.paused = false;
     generateDecorAndObstacles();
     resetPlayerAt(1400, 1175);
@@ -2430,6 +2704,7 @@
     input.attackHeld = false; input.joyActive = false; input.joyX = 0; input.joyY = 0;
     ['hud', 'touchControls', 'interactPrompt', 'bannerAlert', 'shopModal', 'stageModal', 'pauseModal', 'resultModal'].forEach(id => el(id).classList.add('hidden'));
     el('menuScreen').classList.remove('hidden');
+    AudioFX.setMusicMode('menu');
     updateMenuStats(); renderHeroGrid();
   }
 
@@ -2718,7 +2993,7 @@
     const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
     save.coins += st.boss.rewardCoins;
     if (state.stageId >= save.unlockedStage && state.stageId < STAGES.length) save.unlockedStage = state.stageId + 1;
-    persistSave(); AudioFX.play('victory'); state.paused = true;
+    persistSave(); AudioFX.duckMusic(true); AudioFX.play('victory'); state.paused = true;
     el('resultIcon').textContent = state.stageId === STAGES.length ? '👑' : '🏆';
     el('resultTitle').textContent = state.stageId === STAGES.length ? 'بطل الأساطير! أنهيت كل المراحل!' : `انتصرت في ${st.name}!`;
     el('resultSub').textContent = `هزمت ${st.boss.name} بنجاح`;
@@ -2730,7 +3005,7 @@
   }
 
   function handleDefeat() {
-    AudioFX.play('defeat'); state.paused = true; persistSave();
+    AudioFX.duckMusic(true); AudioFX.play('defeat'); state.paused = true; persistSave();
     el('resultIcon').textContent = '💔';
     el('resultTitle').textContent = 'انتهت المحاولة!';
     el('resultSub').textContent = state.mode === 'openworld' ? 'تمت إعادتك إلى القرية الآمنة — كل عملاتك وأسلحتك محفوظة!' : 'يمكنك شراء سلاح أقوى أو ترقية درعك والمحاولة مجدداً.';
@@ -3303,7 +3578,7 @@
     if (state.mode === 'stage' && state.enemies.length === 0) {
       if (state.waveIndex + 1 < state.totalWaves) { state.waveIndex += 1; spawnStageWave(); }
       else if (!state.bossSpawned) {
-        state.bossSpawned = true;
+        state.bossSpawned = true; AudioFX.play('boss'); AudioFX.setMusicMode('boss');
         const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
         const pos = findOpenSpawn(240, 420);
         spawnEnemy('boss', pos.x, pos.y, true, st.boss);
@@ -3977,7 +4252,7 @@
   el('btnResultHome').addEventListener('click', goToMenu);
   el('interactPrompt').addEventListener('click', () => { if (state.interactTarget) state.interactTarget.action(); });
 
-  function toggleMute() { AudioFX.unlock(); AudioFX.enabled = !AudioFX.enabled; save.muted = !AudioFX.enabled; persistSave(); updateMenuStats(); showToast(AudioFX.enabled ? '🔊 تم تشغيل الصوت' : '🔇 تم كتم الصوت'); }
+  function toggleMute() { AudioFX.unlock(); AudioFX.enabled = !AudioFX.enabled; AudioFX.syncMute(); save.muted = !AudioFX.enabled; persistSave(); updateMenuStats(); showToast(AudioFX.enabled ? '🔊 تم تشغيل الموسيقى والصوت' : '🔇 تم كتم الموسيقى والصوت'); }
   el('menuMuteBtn').addEventListener('click', toggleMute);
   el('btnPauseMute').addEventListener('click', toggleMute);
 
@@ -4045,17 +4320,25 @@
     requestAnimationFrame(loop);
   }
 
+  // First-gesture mobile autoplay unlock + background pause/resume for the epic action soundtrack!
+  const unlockOnce = () => { AudioFX.unlock(); };
+  ['pointerdown','touchstart','click','keydown'].forEach(ev => window.addEventListener(ev, unlockOnce, { once: true, passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) AudioFX.stopMusic();
+    else if (AudioFX.enabled) AudioFX.startMusic(AudioFX.musicMode);
+  });
+  AudioFX.unlock();
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v990')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v991')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v990', '1');
+        sessionStorage.setItem('hw_reloaded_v991', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=28').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=29').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

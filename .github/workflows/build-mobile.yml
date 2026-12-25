@@ -51,18 +51,18 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v9.9.0
+      - name: Publish APK to GitHub Release v9.9.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v9.9.0
-          name: "أرض الأبطال v9.9.0 — حركة الزعماء مثل لوسي + وحوش صغيرة ثلاثية الأبعاد (3D-shaded) بمفاصل ركبة!"
+          tag_name: v9.9.1
+          name: "أرض الأبطال v9.9.1 — موسيقى أكشن ملحمية أصلية (بطابع قراصنة الكاريبي) للقائمة والعالم المفتوح والمراحل والزعماء!"
           body: |
-            إصدار **v9.9.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            إصدار **v9.9.1** من لعبة **أرض الأبطال (Land of Heroes)**!
             - مفاصل ركبة حقيقية من قطعتين (فخذ ← مفصل ركبة ← ساق وحذاء) لـ **بيدرومين ونويان وسيزن أكروبات** أثناء المشي والجري والانحناء والقفز!
             - إطار قفز مثني الركبة لـ **لوسي وتيومان وبوسي ولوليتا وميسا** حتى عند القفز في المكان!
             - القفز الفيزيائي على محور `z` (قفزة مزدوجة + ضربة هوائية ساحقة) وزر **قفز** منفصل وعزل اللمس المتعدد بـ `e.stopPropagation()`.
             - تحديث تلقائي للمتصفح (`sw.js v26`) وظهور شارة `v9.7.0` في القائمة الرئيسية وقائمة الإيقاف المؤقت.
-            - **اللعب الفوري:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=990
+            - **اللعب الفوري:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=991
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:
