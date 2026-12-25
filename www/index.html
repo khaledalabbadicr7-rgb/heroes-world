@@ -796,6 +796,20 @@
   .action-pad { width: 192px; height: 170px; }
   #btnHeal { right: 16px; bottom: 102px; }
 
+  
+  #btnKick {
+    right: 170px;
+    bottom: 24px;
+    width: 62px;
+    height: 62px;
+    background: radial-gradient(circle at 35% 30%, rgba(251, 191, 36, 0.96), rgba(180, 83, 9, 0.94));
+    border: 2px solid #fef08a;
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.48), 0 8px 18px rgba(0,0,0,0.5);
+    font-size: 22px;
+  }
+  #btnKick span { font-size: 10px; margin-top: -1px; color: #fff8dc; }
+  .action-pad { width: 246px; height: 180px; }
+
   /* ===== MODALS ===== */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 30;
@@ -877,7 +891,7 @@
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
           <h1>أرض الأبطال</h1>
-          <p>ملحمة السيوف والبرق — حركة جري طبيعية، بحر وجبال ورياح وأوراق متطايرة!</p>
+          <p>حركات قتال مفصلية كاملة: مشي وجري طبيعي، كومبو، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
       <div class="top-stats">
@@ -1010,6 +1024,7 @@
     <div class="joy-knob" id="joyKnob"></div>
   </div>
   <div class="action-pad">
+    <button class="pad-btn" id="btnKick" aria-label="ركلة إعصارية">🦵<span>ركلة</span><div class="cd-overlay hidden" id="kickCdOverlay"></div></button>
     <button class="pad-btn" id="btnHeavy" aria-label="رفع السيف وصاعقة البرق">⚡<span>رفع السيف</span><div class="cd-overlay hidden" id="heavyCdOverlay"></div></button>
     <button class="pad-btn" id="btnHeal" aria-label="جرعة شفاء">🧪<div class="qty" id="healQty">2</div></button>
     <button class="pad-btn" id="btnDash" aria-label="دحرجة ومهارة">💨<span>مهارة</span><div class="cd-overlay hidden" id="dashCdOverlay"></div></button>
@@ -1081,6 +1096,7 @@
   </div>
 </div>
 
+<script src="./js/hero_rig.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1123,6 +1139,7 @@
         case 'cannon': this.tone(140, 38, 0.28, 'sawtooth', 0.12); this.tone(420, 120, 0.14, 'triangle', 0.07); break;
         case 'thunder': this.tone(920, 180, 0.16, 'sawtooth', 0.10); this.tone(160, 42, 0.34, 'square', 0.09, 0.04); this.tone(1280, 340, 0.12, 'triangle', 0.07, 0.02); break;
         case 'charge': this.tone(240, 620, 0.22, 'sine', 0.07); this.tone(360, 880, 0.18, 'triangle', 0.04, 0.04); break;
+        case 'kick': this.tone(220, 75, 0.16, 'triangle', 0.11); this.tone(480, 140, 0.11, 'sine', 0.06); break;
         case 'hit': this.tone(240, 85, 0.08, 'square', 0.05); break;
         case 'crit': this.tone(560, 880, 0.1, 'sawtooth', 0.07); this.tone(880, 1160, 0.11, 'triangle', 0.06, 0.04); break;
         case 'coin': this.tone(940, 1260, 0.08, 'sine', 0.06); this.tone(1260, 1540, 0.12, 'sine', 0.05, 0.05); break;
@@ -1314,7 +1331,7 @@
       x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
       atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
       swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0
+      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, swordTipX: 0, swordTipY: 0
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
@@ -1388,8 +1405,9 @@
     p.heavyCd = 3.2;
     p.invuln = 0.45;
     p.auraBoost = 1.8;
-    p.swingDur = 0.32;
-    p.swingTimer = 0.32;
+    p.swingDur = 0.34;
+    p.swingTimer = 0.34;
+    p.isHeavySlam = true;
     const st = getComputedStats();
     const hero = getHeroById(save.selectedHeroId);
     const stormColor = hero.accentTint || '#56ccf2';
@@ -1411,8 +1429,8 @@
     const sorted = [...state.enemies]
       .filter(e => dist(p.x, p.y, e.x, e.y) <= radius + e.radius)
       .sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y));
-    const swordX = p.x + p.face * 22;
-    const swordY = p.y - 78;
+    const swordX = p.x + (p.swordTipX || p.face * 20);
+    const swordY = p.y + (p.swordTipY || -98);
     for (let i = 0; i < sorted.length; i++) {
       const e = sorted[i];
       if (i < 6) {
@@ -1765,13 +1783,15 @@
     p.lungeY = Math.sin(p.aim) * (w.type === 'melee' ? 14 : -4);
 
     state.comboCount = (state.comboTimer > 0) ? (state.comboCount % 3) + 1 : 1;
+    p.lastCombo = state.comboCount;
+    p.isHeavySlam = false;
     state.comboTimer = 1.6;
     const isFinisher = state.comboCount === 3;
     const isCrit = isFinisher || Math.random() < st.crit;
     const dmg = Math.round(st.atk * (isFinisher ? 1.55 : 1) * (isCrit ? 1.55 : 1));
     p.auraBoost = Math.max(p.auraBoost, isFinisher ? 1.35 : 0.85);
-    const swordX = p.x + Math.cos(p.aim) * 28;
-    const swordY = p.y - 36 + Math.sin(p.aim) * 14;
+    const swordX = p.x + (p.swordTipX || p.face * 42);
+    const swordY = p.y + (p.swordTipY || -42);
 
     if (w.type === 'melee') {
       AudioFX.play(isFinisher ? 'thunder' : (w.id === 'battle_axe' ? 'heavy' : 'slash'));
@@ -1818,6 +1838,39 @@
         radius: w.projType === 'star' ? 12 : (w.projType === 'orb' ? 10 : 7),
         life: w.range / w.projSpeed + 0.18, projType: w.projType, homing: !!w.homing, explodeRadius: w.explodeRadius || 0
       });
+    }
+  }
+
+
+  function performKick() {
+    const p = state.player;
+    if (state.mode === 'menu' || state.paused || p.kickCd > 0) return;
+    const st = getComputedStats();
+    const target = findNearestEnemy(170);
+    if (target) {
+      p.aim = Math.atan2(target.y - p.y, target.x - p.x);
+      if (Math.abs(Math.cos(p.aim)) > 0.12) p.face = Math.cos(p.aim) >= 0 ? 1 : -1;
+    }
+    p.kickDur = 0.34;
+    p.kickTimer = 0.34;
+    p.kickCd = 1.05;
+    p.lungeX = Math.cos(p.aim) * 24;
+    p.lungeY = Math.sin(p.aim) * 14;
+    AudioFX.play('kick');
+    spawnShockRing(p.x + p.face * 34, p.y - 12, 86, '#fde047', 0.28);
+    burst(p.x + p.face * 38, p.y - 14, '#ffe6a3', 12, 190);
+    let hits = 0;
+    for (const e of state.enemies) {
+      const d = dist(p.x + p.face * 28, p.y, e.x, e.y);
+      if (d <= 110 + e.radius) {
+        damageEnemy(e, Math.round(st.atk * 1.15), true, p.aim, 440);
+        hits++;
+      }
+    }
+    if (hits > 0) {
+      state.shake = Math.max(state.shake, 9);
+      state.hitstop = 0.048;
+      showBanner('🦵 ركلة إعصارية!', true, 0.75);
     }
   }
 
@@ -1954,6 +2007,8 @@
     const p = state.player, st = getComputedStats(), hero = getHeroById(save.selectedHeroId);
     p.atkCd = Math.max(0, p.atkCd - dt);
     p.heavyCd = Math.max(0, p.heavyCd - dt);
+    p.kickCd = Math.max(0, p.kickCd - dt);
+    p.kickTimer = Math.max(0, p.kickTimer - dt);
     p.auraBoost = Math.max(0, p.auraBoost - dt * 1.45);
     if (p.charging) {
       p.chargeTime = Math.min(0.65, p.chargeTime + dt);
@@ -2445,17 +2500,10 @@
     ctx.restore();
 
     // Afterimages (anime silhouette trail!)
-    const aiImg = IMAGES[getHeroById(save.selectedHeroId).img];
     for (const ai of state.afterimages) {
-      ctx.save(); ctx.globalAlpha = Math.max(0, ai.life * 2.1);
-      if (aiImg && aiImg.complete && aiImg.naturalWidth > 0) {
-        const th = 124, tw = th * (aiImg.naturalWidth / aiImg.naturalHeight);
-        ctx.filter = 'brightness(2.2) saturate(1.5)';
-        ctx.translate(ai.x, ai.y + 16); if (ai.face < 0) ctx.scale(-1, 1); ctx.drawImage(aiImg, -tw / 2, -th, tw, th);
-        ctx.filter = 'none';
-      } else {
-        ctx.fillStyle = ai.color; ctx.beginPath(); ctx.arc(ai.x, ai.y - 20, 22, 0, Math.PI * 2); ctx.fill();
-      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, ai.life * 2.2);
+      ctx.fillStyle = ai.color || '#56ccf2';
+      ctx.beginPath(); ctx.ellipse(ai.x, ai.y - 34, 18, 36, 0.18 * (ai.face || 1), 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
@@ -2486,58 +2534,23 @@
         ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-4, -5); ctx.lineTo(-2, 0); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill();
         ctx.restore();
 
-        const stride = p.moving ? Math.sin(p.runCycle) : 0;
-        const bob = p.moving ? Math.abs(stride) * (5.5 * p.speedRatio) : Math.sin(state.time * 3.0) * 2.0;
-        const squashY = p.moving ? (1 - Math.abs(stride) * 0.032 * p.speedRatio) : (1 + Math.sin(state.time * 3.0) * 0.012);
-        const stretchX = 1 / squashY;
-        const img = IMAGES[hero.img];
-        if (img && img.complete && img.naturalWidth > 0) {
-          const targetH = 124;
-          const targetW = targetH * (img.naturalWidth / img.naturalHeight);
-          // Elemental sword aura flare rising behind hero during combos & heavy sword raise!
-          if (p.auraBoost > 0.08 || p.charging) {
-            ctx.save(); ctx.globalCompositeOperation = 'lighter';
-            const aRad = 68 + p.auraBoost * 24 + Math.sin(state.time * 18) * 6;
-            const ag = ctx.createRadialGradient(0, -40 - p.raiseLift, 10, 0, -40 - p.raiseLift, aRad);
-            ag.addColorStop(0, p.charging ? 'rgba(255,230,163,0.72)' : 'rgba(86,204,242,0.52)');
-            ag.addColorStop(0.55, (hero.accentTint || '#56ccf2') + '55');
-            ag.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = ag;
-            ctx.beginPath(); ctx.arc(0, -40 - p.raiseLift, aRad, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-          }
-          ctx.translate(0, 16 - bob - p.raiseLift);
-          if (p.flipAngle) {
-            ctx.translate(0, -targetH * 0.45); ctx.rotate(p.flipAngle); ctx.translate(0, targetH * 0.45);
-          } else {
-            // Natural forward speed-skew (keeps feet grounded cleanly while torso leans smoothly into the run!)
-            const skewX = -p.lean * 0.95 - (p.moving ? Math.sin(p.runCycle * 2) * 0.025 * p.speedRatio : 0);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-          }
-          ctx.scale(p.scaleX * stretchX, squashY);
-          ctx.filter = p.hitFlash > 0 ? 'brightness(2.8) saturate(0.2)' : stObj.filter;
-
-          // Keep illustration intact (no harsh waist/cape/sword slicing!); only gentle footstep lift when sprinting!
-          const doBootStep = hero.id !== 'sezen' && p.moving && p.speedRatio > 0.2 && !p.flipAngle;
-          if (!doBootStep) {
-            ctx.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
-          } else {
-            const iw = img.naturalWidth, ih = img.naturalHeight;
-            const splitRatio = 0.78; // Below cape/skirt/sword hilt — only lower boots alternate!
-            const srcSplitY = ih * splitRatio;
-            const srcMidX = iw * 0.5;
-            const dstSplitY = -targetH * (1 - splitRatio);
-            const bootH = targetH * (1 - splitRatio);
-            const halfW = targetW * 0.5;
-            const olSrc = ih * 0.02, olDst = targetH * 0.02;
-            const lLift = -Math.max(0, stride) * 6.5 * p.speedRatio;
-            const rLift = -Math.max(0, -stride) * 6.5 * p.speedRatio;
-
-            ctx.drawImage(img, 0, srcSplitY - olSrc, srcMidX, ih - srcSplitY + olSrc, -halfW, dstSplitY - olDst + lLift, halfW, bootH + olDst);
-            ctx.drawImage(img, srcMidX, srcSplitY - olSrc, iw - srcMidX, ih - srcSplitY + olSrc, 0, dstSplitY - olDst + rLift, halfW, bootH + olDst);
-            ctx.drawImage(img, 0, 0, iw, srcSplitY + olSrc, -halfW, -targetH, targetW, targetH * splitRatio + olDst);
-          }
-          ctx.filter = 'none';
+        // Elemental sword aura flare rising behind hero during combos & heavy sword raise!
+        if (p.auraBoost > 0.08 || p.charging) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          const aRad = 68 + p.auraBoost * 24 + Math.sin(state.time * 18) * 6;
+          const ag = ctx.createRadialGradient(0, -40 - p.raiseLift, 10, 0, -40 - p.raiseLift, aRad);
+          ag.addColorStop(0, p.charging ? 'rgba(255,230,163,0.72)' : 'rgba(86,204,242,0.52)');
+          ag.addColorStop(0.55, (hero.accentTint || '#56ccf2') + '55');
+          ag.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath(); ctx.arc(0, -40 - p.raiseLift, aRad, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // REAL 12-Bone Articulated Samurai/Warrior Skeletal Rig (knees, elbows, cape, weapon, high kick!)
+        if (window.HeroRig) {
+          const tip = window.HeroRig.draw(ctx, p, hero, save.selectedStyleId, save.equippedWeapon, state.time, { scale: 1.18 });
+          p.swordTipX = tip.x;
+          p.swordTipY = tip.y;
         }
         ctx.restore();
       }
@@ -2713,6 +2726,11 @@
     el('healQty').textContent = save.potions;
     const dOv = el('dashCdOverlay');
     if (p.dashCd > 0.05) { dOv.textContent = p.dashCd.toFixed(1); dOv.classList.remove('hidden'); } else dOv.classList.add('hidden');
+    const kOv = el('kickCdOverlay');
+    if (kOv) {
+      if (p.kickCd > 0.05) { kOv.textContent = p.kickCd.toFixed(1); kOv.classList.remove('hidden'); }
+      else kOv.classList.add('hidden');
+    }
     const hOv = el('heavyCdOverlay');
     if (hOv) {
       if (p.heavyCd > 0.05) { hOv.textContent = p.heavyCd.toFixed(1); hOv.classList.remove('hidden'); }
@@ -2894,6 +2912,7 @@
   btnAtk.addEventListener('pointerup', stopAtk); btnAtk.addEventListener('pointercancel', stopAtk); btnAtk.addEventListener('pointerleave', stopAtk);
   el('btnDash').addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); performDash(); });
   el('btnHeal').addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); usePotion(); });
+  el('btnKick')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); performKick(); });
   const btnHeavy = el('btnHeavy');
   if (btnHeavy) {
     btnHeavy.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); triggerHeavySwordCharge(); });
@@ -2907,6 +2926,7 @@
     if (e.code === 'Space') { e.preventDefault(); AudioFX.unlock(); performAttack(); }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') performDash();
     if (e.code === 'KeyQ') usePotion();
+    if (e.code === 'KeyK' || e.code === 'KeyC') { AudioFX.unlock(); performKick(); }
     if (e.code === 'KeyR' || e.code === 'KeyF') { AudioFX.unlock(); if (!e.repeat) triggerHeavySwordCharge(); }
     if (e.code === 'KeyB' || e.code === 'KeyE') { if (state.interactTarget) state.interactTarget.action(); else openShopModal(); }
   });

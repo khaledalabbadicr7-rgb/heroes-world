@@ -51,11 +51,11 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v4.3.0
+      - name: Publish APK to GitHub Release v5.0.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.3.0
-          name: أرض الأبطال v4.3.0 — تحسين فيزياء المشي والجري والالتفاف وإلغاء قص العباءة والسيف
+          tag_name: v5.0.0
+          name: أرض الأبطال v5.0.0 — هيكل قتالي مفصلي 12 مفصل: مشي وجري طبيعي + ركلة إعصارية + رفع السيف بكلتا اليدين + كومبو 3 ضربات
           body: |
             أول إصدار رسمي للتجربة من لعبة **أرض الأبطال (Land of Heroes)**!
             - **أندرويد:** حمّل ملف `app-debug.apk` أدناه وثبّته على جوالك مباشرة.
