@@ -877,7 +877,7 @@
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
           <h1>أرض الأبطال</h1>
-          <p>ملحمة السيوف والبرق — كومبو قتالي، هالة السيف، وشرارات البرق المتشعبة!</p>
+          <p>ملحمة السيوف والبرق — حركة جري طبيعية، بحر وجبال ورياح وأوراق متطايرة!</p>
         </div>
       </div>
       <div class="top-stats">
@@ -1314,7 +1314,7 @@
       x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
       atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
       swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0
+      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
@@ -1985,11 +1985,45 @@
     if (p.dashTimer > 0) {
       p.dashTimer -= dt; p.x += p.dashVx * dt; p.y += p.dashVy * dt;
       p.flipAngle = hero.acrobat ? (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
-      if (Math.random() < 0.85) state.afterimages.push({ x: p.x, y: p.y, life: 0.2, color: hero.accentTint });
+      if (Math.random() < 0.85) state.afterimages.push({ x: p.x, y: p.y, life: 0.22, color: hero.accentTint, face: p.face });
     } else {
       p.flipAngle = 0; p.x += mx * st.speed * dt; p.y += my * st.speed * dt; p.moving = mLen > 0.08;
-      if (p.moving && !input.mouseAim) { p.aim = Math.atan2(my, mx); if (Math.abs(mx) > 0.08) p.face = mx >= 0 ? 1 : -1; }
-      else if (input.mouseAim) { p.aim = Math.atan2(input.mouseY + state.cam.y - p.y, input.mouseX + state.cam.x - p.x); p.face = Math.cos(p.aim) >= 0 ? 1 : -1; }
+      if (p.moving) {
+        p.moveDirX = mx; p.moveDirY = my;
+        p.runCycle += dt * (11.5 * Math.min(1, mLen));
+        p.stepDustCd -= dt;
+        if (p.stepDustCd <= 0) {
+          p.stepDustCd = 0.17;
+          state.particles.push({
+            x: p.x - mx * 12 + rand(-6, 6),
+            y: p.y + 14 - my * 4,
+            vx: -mx * rand(18, 42) + rand(-12, 12),
+            vy: -rand(10, 26),
+            r: rand(3.5, 6.5),
+            color: state.stageId === 5 ? '#fdba74' : '#e7dcc0',
+            life: 0.34, maxLife: 0.34
+          });
+        }
+        if (!input.mouseAim) {
+          p.aim = Math.atan2(my, mx);
+          if (Math.abs(mx) > 0.14) p.face = mx >= 0 ? 1 : -1;
+        }
+      } else {
+        p.moveDirX *= Math.pow(0.01, dt);
+        p.moveDirY *= Math.pow(0.01, dt);
+        p.stepDustCd = 0.05;
+      }
+      if (input.mouseAim) {
+        p.aim = Math.atan2(input.mouseY + state.cam.y - p.y, input.mouseX + state.cam.x - p.x);
+        if (Math.abs(Math.cos(p.aim)) > 0.14) p.face = Math.cos(p.aim) >= 0 ? 1 : -1;
+      }
+      // Smooth horizontal facing flip (no jarring snap)
+      p.scaleX += (p.face - p.scaleX) * Math.min(1, dt * 16);
+      if (Math.abs(p.scaleX) < 0.08) p.scaleX = p.face * 0.08;
+      // Forward lean into movement direction (minimal sideways lean when walking straight up/down!)
+      const attackLean = p.swingTimer > 0 ? p.face * 0.18 * (p.swingTimer / p.swingDur) : 0;
+      const targetLean = (p.moving ? (p.moveDirX * 0.16) : 0) + attackLean;
+      p.lean += (targetLean - p.lean) * Math.min(1, dt * 12);
     }
     resolveObstacles(p);
     if (input.attackHeld || input.keys['Space']) performAttack();
@@ -2222,6 +2256,71 @@
       ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 4;
       ctx.strokeText('القرية الآمنة — شفاء مجاني', cx, cy + 168);
       ctx.fillText('القرية الآمنة — شفاء مجاني', cx, cy + 168);
+
+      // ===== SHIMMERING COASTAL SEA (Ghost of Tsushima / God of War inspired) =====
+      const drawSea = (sx, sy, rx, ry, deepCol, shallowCol, label) => {
+        ctx.save();
+        // Outer sandy wet shore
+        const sg = ctx.createRadialGradient(sx, sy, rx * 0.4, sx, sy, rx * 1.15);
+        sg.addColorStop(0, deepCol);
+        sg.addColorStop(0.68, shallowCol);
+        sg.addColorStop(0.9, 'rgba(225, 248, 255, 0.58)');
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.ellipse(sx, sy, rx * 1.15, ry * 1.15, -0.08, 0, Math.PI * 2); ctx.fill();
+
+        // Deep shimmering water body
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, -0.08, 0, Math.PI * 2); ctx.clip();
+        const wg = ctx.createLinearGradient(sx - rx, sy - ry, sx + rx, sy + ry);
+        wg.addColorStop(0, deepCol); wg.addColorStop(0.55, shallowCol); wg.addColorStop(1, deepCol);
+        ctx.fillStyle = wg; ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2);
+
+        // Animated wave crests & golden sunlight glints
+        ctx.strokeStyle = 'rgba(235, 250, 255, 0.42)'; ctx.lineWidth = 2.5;
+        for (let i = 0; i < 11; i++) {
+          const wy = sy - ry + (i + 0.5) * (ry * 2 / 11);
+          const wx = sx + Math.sin(state.time * 1.3 + i * 1.7) * (rx * 0.28);
+          const wlen = rx * (0.38 + 0.22 * Math.sin(i * 2.1 + state.time));
+          ctx.beginPath();
+          ctx.moveTo(wx - wlen / 2, wy);
+          ctx.quadraticCurveTo(wx, wy - 7 + Math.sin(state.time * 2 + i) * 4, wx + wlen / 2, wy);
+          ctx.stroke();
+        }
+        // Bright sun reflection shimmer
+        ctx.fillStyle = 'rgba(255, 236, 179, 0.35)';
+        for (let i = 0; i < 8; i++) {
+          const gx = sx + Math.sin(state.time * 0.9 + i * 2.5) * rx * 0.5;
+          const gy = sy + Math.cos(state.time * 1.1 + i * 1.9) * ry * 0.5;
+          ctx.beginPath(); ctx.ellipse(gx, gy, 18 + Math.sin(state.time * 3 + i) * 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Breathing shoreline foam ring
+        ctx.strokeStyle = `rgba(240, 252, 255, ${0.42 + 0.25 * Math.sin(state.time * 2.2)})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(sx, sy, rx - 3 + Math.sin(state.time * 2) * 3, ry - 3 + Math.sin(state.time * 2) * 2, -0.08, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 3;
+        ctx.strokeText(label, sx, sy + 4); ctx.fillStyle = '#e0f7ff'; ctx.fillText(label, sx, sy + 4);
+        ctx.restore();
+      };
+      drawSea(2360, 320, 340, 175, '#0c3559', '#1f7a9f', '🌊 البحر الذهبي');
+      drawSea(390, 260, 240, 130, '#0f3f4a', '#248f8f', '💧 بحيرة الغابة');
+
+      // ===== DISTANT MISTY MOUNTAIN RIDGES along north horizon =====
+      const drawRidge = (yBase, col, amp, freq, phase) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        for (let x = 0; x <= state.worldW; x += 64) {
+          const y = yBase + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 2.3 + phase) * (amp * 0.45);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(state.worldW, 0); ctx.closePath(); ctx.fill();
+      };
+      drawRidge(62, 'rgba(30, 38, 56, 0.42)', 26, 0.0045, 0.4);
+      drawRidge(36, 'rgba(18, 24, 36, 0.56)', 20, 0.007, 1.8);
     } else {
       const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
       if (!drawArenaCover(IMAGES[st.bgImg], 0, 0, state.worldW, state.worldH)) {
@@ -2332,7 +2431,7 @@
       if (aiImg && aiImg.complete && aiImg.naturalWidth > 0) {
         const th = 124, tw = th * (aiImg.naturalWidth / aiImg.naturalHeight);
         ctx.filter = 'brightness(2.2) saturate(1.5)';
-        ctx.drawImage(aiImg, ai.x - tw / 2, ai.y + 16 - th, tw, th);
+        ctx.translate(ai.x, ai.y + 16); if (ai.face < 0) ctx.scale(-1, 1); ctx.drawImage(aiImg, -tw / 2, -th, tw, th);
         ctx.filter = 'none';
       } else {
         ctx.fillStyle = ai.color; ctx.beginPath(); ctx.arc(ai.x, ai.y - 20, 22, 0, Math.PI * 2); ctx.fill();
@@ -2358,8 +2457,19 @@
         ctx.beginPath(); ctx.ellipse(0, 15, 29 + Math.sin(state.time * 4) * 2, 11, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        const bob = p.moving ? Math.abs(Math.sin(state.time * 12)) * 6 : Math.sin(state.time * 3.4) * 2.5;
-        const tilt = p.moving ? Math.sin(state.time * 12) * 0.055 : 0;
+        // Directional chevron pointer around feet aura so walking/aim direction is unmistakably clear
+        ctx.save();
+        ctx.translate(Math.cos(p.aim) * 32, 15 + Math.sin(p.aim) * 12);
+        ctx.rotate(p.aim);
+        ctx.fillStyle = p.moving ? '#ffe6a3' : stObj.aura;
+        ctx.globalAlpha = p.moving ? 0.92 : 0.5;
+        ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-4, -5); ctx.lineTo(-2, 0); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        const stride = p.moving ? Math.sin(p.runCycle) : 0;
+        const bob = p.moving ? Math.abs(stride) * 7.5 : Math.sin(state.time * 3.2) * 2.2;
+        const squashY = p.moving ? (1 - Math.abs(stride) * 0.045) : (1 + Math.sin(state.time * 3.2) * 0.015);
+        const stretchX = 1 / squashY;
         const img = IMAGES[hero.img];
         if (img && img.complete && img.naturalWidth > 0) {
           const targetH = 124;
@@ -2377,11 +2487,55 @@
             ctx.restore();
           }
           ctx.translate(0, 16 - bob - p.raiseLift);
-          if (p.flipAngle) { ctx.translate(0, -targetH * 0.45); ctx.rotate(p.flipAngle); ctx.translate(0, targetH * 0.45); }
-          else ctx.rotate(tilt);
-          if (p.face < 0) ctx.scale(-1, 1);
+          if (p.flipAngle) {
+            ctx.translate(0, -targetH * 0.45); ctx.rotate(p.flipAngle); ctx.translate(0, targetH * 0.45);
+          } else {
+            ctx.rotate(p.lean);
+          }
+          ctx.scale(p.scaleX * stretchX, squashY);
           ctx.filter = p.hitFlash > 0 ? 'brightness(2.8) saturate(0.2)' : stObj.filter;
-          ctx.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
+
+          // Sezen is already in a dynamic mid-air leap pose; other 7 heroes use articulated leg-stride splitting!
+          const canSplitLegs = hero.id !== 'sezen' && p.moving && !p.flipAngle;
+          if (!canSplitLegs) {
+            ctx.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
+          } else {
+            const iw = img.naturalWidth, ih = img.naturalHeight;
+            const splitRatio = 0.62;
+            const srcSplitY = ih * splitRatio;
+            const srcMidX = iw * 0.5;
+            const dstSplitY = -targetH * (1 - splitRatio);
+            const legH = targetH * (1 - splitRatio);
+            const halfW = targetW * 0.5;
+            const overlapSrc = ih * 0.03;
+            const overlapDst = targetH * 0.03;
+
+            const lSwing = stride * 0.28;
+            const rSwing = -stride * 0.28;
+            const lLift = -Math.max(0, stride) * 9;
+            const rLift = -Math.max(0, -stride) * 9;
+
+            // Back/Left leg swinging around hip
+            ctx.save();
+            ctx.translate(-halfW * 0.34, dstSplitY + lLift);
+            ctx.rotate(lSwing);
+            ctx.drawImage(img, 0, srcSplitY - overlapSrc, srcMidX, ih - srcSplitY + overlapSrc, -halfW * 0.66, -overlapDst, halfW, legH + overlapDst);
+            ctx.restore();
+
+            // Front/Right leg swinging opposite around hip
+            ctx.save();
+            ctx.translate(halfW * 0.34, dstSplitY + rLift);
+            ctx.rotate(rSwing);
+            ctx.drawImage(img, srcMidX, srcSplitY - overlapSrc, iw - srcMidX, ih - srcSplitY + overlapSrc, -halfW * 0.34, -overlapDst, halfW, legH + overlapDst);
+            ctx.restore();
+
+            // Upper Body (torso + arms + head + cape + weapon) counter-rocking naturally!
+            ctx.save();
+            ctx.translate(0, dstSplitY + 2);
+            ctx.rotate(stride * 0.045);
+            ctx.drawImage(img, 0, 0, iw, srcSplitY + overlapSrc, -halfW, -targetH * splitRatio, targetW, targetH * splitRatio + overlapDst);
+            ctx.restore();
+          }
           ctx.filter = 'none';
         }
         ctx.restore();
@@ -2462,15 +2616,55 @@
     ctx.globalAlpha = 1;
     ctx.restore();
 
-    // Screen-space atmospheric particles & cinematic vignette
+    // Screen-space Ghost of Tsushima / Elden Ring Atmosphere:
+    // Volumetric sunset god-rays, sweeping wind streaks, drifting fog band, & falling leaves/embers!
     ctx.save();
-    for (const ap of state.ambient) {
-      ctx.globalAlpha = ap.a; ctx.fillStyle = ap.color;
-      ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.r, 0, Math.PI * 2); ctx.fill();
+    // Soft diagonal golden god-rays from upper corner
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const rx = viewW * (0.12 + i * 0.24) + Math.sin(state.time * 0.35 + i) * 30;
+      const rg = ctx.createLinearGradient(rx, 0, rx + 260, viewH * 0.85);
+      const rayCol = state.stageId === 5 ? 'rgba(255, 130, 50, 0.065)' : (state.stageId === 4 ? 'rgba(120, 195, 255, 0.06)' : 'rgba(255, 224, 150, 0.075)');
+      rg.addColorStop(0, rayCol); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.moveTo(rx - 55, 0); ctx.lineTo(rx + 65, 0); ctx.lineTo(rx + 360, viewH); ctx.lineTo(rx + 180, viewH); ctx.closePath(); ctx.fill();
     }
+    // Sweeping wind streaks (Ghost of Tsushima style!)
+    ctx.strokeStyle = state.stageId === 5 ? 'rgba(255, 180, 110, 0.14)' : 'rgba(255, 248, 225, 0.16)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 5; i++) {
+      const wy = ((i * 157 + state.time * 18) % (viewH + 60)) - 30;
+      const wx = ((state.time * (190 + i * 35) + i * 310) % (viewW + 260)) - 130;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 55, wy - 10 + Math.sin(state.time * 2 + i) * 8, wx + 115, wy - 4); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Falling golden/crimson leaves & glowing embers
+    for (let idx = 0; idx < state.ambient.length; idx++) {
+      const ap = state.ambient[idx];
+      ctx.save();
+      ctx.translate(ap.x, ap.y);
+      ctx.rotate(state.time * 2.2 + ap.phase);
+      ctx.globalAlpha = ap.a;
+      if (state.stageId === 5) {
+        ctx.fillStyle = idx % 2 === 0 ? '#fb923c' : '#fde047';
+        ctx.beginPath(); ctx.arc(0, 0, ap.r, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Leaf silhouette (ginkgo gold / maple crimson / misty petal)
+        ctx.fillStyle = idx % 3 === 0 ? '#f87171' : (idx % 3 === 1 ? '#facc15' : ap.color);
+        ctx.beginPath(); ctx.ellipse(0, 0, ap.r * 1.9, ap.r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // Gentle horizon mist band at top edge
+    const mistG = ctx.createLinearGradient(0, 0, 0, viewH * 0.22);
+    mistG.addColorStop(0, state.stageId === 5 ? 'rgba(42, 16, 12, 0.34)' : 'rgba(205, 224, 232, 0.22)');
+    mistG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mistG; ctx.fillRect(0, 0, viewW, viewH * 0.22);
+
     ctx.globalAlpha = 1;
     const vg = ctx.createRadialGradient(viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.34, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,8,14,0.42)');
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,8,14,0.44)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, viewW, viewH);
     if (state.screenFlash > 0.01) {
       ctx.fillStyle = `rgba(220, 242, 255, ${state.screenFlash * 0.45})`;
@@ -2489,6 +2683,8 @@
       mctx.fillStyle = '#b48849'; mctx.fillRect(mw / 2, 0, mw / 2, mh / 2);
       mctx.fillStyle = '#334a62'; mctx.fillRect(0, mh / 2, mw / 2, mh / 2);
       mctx.fillStyle = '#5c2019'; mctx.fillRect(mw / 2, mh / 2, mw / 2, mh / 2);
+      mctx.fillStyle = '#1f7a9f'; mctx.beginPath(); mctx.ellipse(mw * 0.84, mh * 0.16, 11, 6, -0.1, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = '#248f8f'; mctx.beginPath(); mctx.ellipse(mw * 0.14, mh * 0.13, 8, 5, 0, 0, Math.PI * 2); mctx.fill();
       mctx.fillStyle = '#f0ca75'; mctx.beginPath(); mctx.arc(mw / 2, mh / 2, 7, 0, Math.PI * 2); mctx.fill();
     } else {
       mctx.fillStyle = '#182230'; mctx.fillRect(0, 0, mw, mh);

@@ -51,11 +51,11 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v4.0.0
+      - name: Publish APK to GitHub Release v4.2.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.0.0
-          name: أرض الأبطال v4.0.0 — ملحمة السيوف والبرق — رسومات أنمي مصوّرة + كومبو 3 ضربات + هالة السيف + شرارات البرق
+          tag_name: v4.2.0
+          name: أرض الأبطال v4.2.0 — ملحمة السيوف والبرق — حركة جري طبيعية + البحر الذهبي وبحيرة الغابة + جبال ضبابية + رياح وأوراق متطايرة
           body: |
             أول إصدار رسمي للتجربة من لعبة **أرض الأبطال (Land of Heroes)**!
             - **أندرويد:** حمّل ملف `app-debug.apk` أدناه وثبّته على جوالك مباشرة.
