@@ -240,11 +240,18 @@
       : 1;
     const safeSwirl = Math.abs(swirlX) < 0.28 ? (swirlX < 0 ? -0.28 : 0.28) : swirlX;
 
-    const dashStretchX = isDashing ? 1.14 : (isSprinting ? 1.05 : 1);
+    const cfg = (typeof window !== 'undefined' && window.GAME_CONFIG) || null;
+    const sqX = typeof p.squashX === 'number' ? p.squashX : 1;
+    const sqY = typeof p.squashY === 'number' ? p.squashY : 1;
+    const turnLean = typeof p.turnLean === 'number' ? p.turnLean : 0;
+    const breathAmp = (cfg && cfg.player && cfg.player.breathAmp) || 0.016;
+    const breathRate = (cfg && cfg.player && cfg.player.breathRate) || 2.4;
+    const idleBreath = (!isRunning && !isDashing && !isRaiseHold) ? (Math.sin(t * breathRate) * breathAmp) : 0;
+    const dashStretchX = isDashing ? 1.12 : (isSprinting ? 1.04 : 1);
     const dashStretchY = isDashing ? 0.90 : 1;
-    const sx = sxDyn * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
-    const sy = syDyn * dashStretchY;
-    const tilt = bodyPitch + sprintBoost + diagLean;
+    const sx = sxDyn * sqX * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
+    const sy = (syDyn + idleBreath) * sqY * dashStretchY;
+    const tilt = bodyPitch + sprintBoost + diagLean + turnLean * face;
 
     // 1. Dynamic Ground Contact Shadow + Sleek Minimalist Genshin Directional Ring
     const totalAir = Math.max(0, liftY - bobY);
@@ -319,6 +326,11 @@
         g.beginPath(); g.ellipse(px, py, 4.8, 2.3, t * 2 + i, 0, Math.PI * 2); g.fill();
       }
       g.restore();
+    }
+
+    // 3B. Dynamic Speed-Synced Trailing Scarf / Cape Ribbon
+    if (isRunning || isDashing) {
+      drawFlowingScarf(g, -face * 6, groundY - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 42);
     }
 
     // 4. Render Crisp, Upright Hand-Drawn Anime Sprite (Head + Body 100% locked!)
@@ -685,10 +697,18 @@
         : 1;
       const safeSwirl = Math.abs(swirlX) < 0.28 ? (swirlX < 0 ? -0.28 : 0.28) : swirlX;
       bodyPitch += sprintBoost + diagLean;
-      const dashStretchX = isDashing ? 1.14 : (isSprinting ? 1.05 : 1);
+      const cfg = (typeof window !== 'undefined' && window.GAME_CONFIG) || null;
+      const sqX = typeof p.squashX === 'number' ? p.squashX : 1;
+      const sqY = typeof p.squashY === 'number' ? p.squashY : 1;
+      const turnLean = typeof p.turnLean === 'number' ? p.turnLean : 0;
+      const breathAmp = (cfg && cfg.player && cfg.player.breathAmp) || 0.018;
+      const breathRate = (cfg && cfg.player && cfg.player.breathRate) || 2.4;
+      const idleBreath = (!moving && !isDashing && !isRaiseHold) ? (Math.sin(t * breathRate) * breathAmp) : 0;
+      bodyPitch += turnLean * face;
+      const dashStretchX = isDashing ? 1.12 : (isSprinting ? 1.04 : 1);
       const dashStretchY = isDashing ? 0.90 : 1;
-      const sx = sxDyn * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
-      const sy = syDyn * depthY360 * dashStretchY;
+      const sx = sxDyn * sqX * yawMag * depthX360 * dashStretchX * (p.turnPop || 1) * safeSwirl;
+      const sy = (syDyn + idleBreath) * sqY * depthY360 * dashStretchY;
       const drawH = targetH * 1.12;
       const drawW = (portrait && portrait.naturalWidth > 0)
         ? drawH * (portrait.naturalWidth / portrait.naturalHeight)
@@ -765,6 +785,11 @@
           g.beginPath(); g.ellipse(px, py, 4.8, 2.3, t * 2 + i, 0, Math.PI * 2); g.fill();
         }
         g.restore();
+      }
+
+      // 3B) Dynamic Speed-Synced Trailing Scarf / Cape Ribbon
+      if (moving || isDashing) {
+        drawFlowingScarf(g, -face * 6, groundY - drawH * 0.66 + bobY, heading, Math.min(1.25, spd + (isDashing ? 0.4 : 0)), cyc, t, pal.cape || glowCol, pal.capeEdge || '#fde68a', 44);
       }
 
       // 4) Unified Upright Genshin Impact Anime Illustration (ZERO detached head, ZERO upside-down roll!)
@@ -869,6 +894,39 @@
     g.fillStyle = edgeCol || '#fff7d6';
     g.globalAlpha = active ? 0.96 : 0.65;
     g.beginPath(); g.moveTo(r + 12, 0); g.lineTo(r - 2, -8); g.lineTo(r + 2, 0); g.lineTo(r - 2, 8); g.closePath(); g.fill();
+    g.restore();
+  }
+
+  // Dynamic speed-reactive flowing cape/scarf ribbon anchored behind shoulders
+  function drawFlowingScarf(g, anchorX, anchorY, heading, spd, cyc, t, col, edgeCol, lenBase) {
+    const wave1 = Math.sin(cyc * 1.4 || t * 3.0) * (4 + 9 * spd);
+    const wave2 = Math.cos((cyc * 1.9) || t * 3.4) * (5 + 11 * spd);
+    const len = lenBase * (0.45 + 0.95 * spd);
+    const backAng = heading + Math.PI;
+    const dx = Math.cos(backAng), dy = Math.sin(backAng) * 0.45;
+    const px = -dy, py = dx;
+    g.save();
+    g.globalAlpha = 0.72 + Math.min(0.25, spd * 0.2);
+    g.beginPath();
+    g.moveTo(anchorX, anchorY - 4);
+    g.quadraticCurveTo(
+      anchorX + dx * len * 0.5 + px * wave1,
+      anchorY + dy * len * 0.5 + py * wave1 - 3,
+      anchorX + dx * len + px * wave2,
+      anchorY + dy * len + py * wave2 + 4
+    );
+    g.quadraticCurveTo(
+      anchorX + dx * len * 0.55 + px * (wave1 * 0.45),
+      anchorY + dy * len * 0.55 + py * (wave1 * 0.45) + 8,
+      anchorX,
+      anchorY + 6
+    );
+    g.closePath();
+    g.fillStyle = col;
+    g.fill();
+    g.strokeStyle = edgeCol;
+    g.lineWidth = 1.6;
+    g.stroke();
     g.restore();
   }
 })();

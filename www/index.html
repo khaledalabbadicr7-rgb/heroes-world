@@ -926,7 +926,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.3.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v9.4.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1134,10 +1134,107 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=9.3.0"></script>
+<script src="./js/anime_puppet.js?v=9.4.0"></script>
 <script>
 (() => {
   'use strict';
+
+  // =========================================================
+  // 0. CONFIG — عدّل إحساس الحركة والقتال والأعداء من هنا بسهولة!
+  // =========================================================
+  const CONFIG = {
+    dtMax: 0.05,                  // سقف deltaTime لمنع القفزات المفاجئة
+
+    player: {
+      accel: 12.5,                // تسارع بدء الحركة (أعلى = استجابة أسرع)
+      friction: 11.5,             // احتكاك التوقف (أقل = انزلاق أنعم)
+      sprintMult: 1.32,           // مضاعف سرعة الركض السريع (Sprint)
+      sprintHoldTime: 0.42,       // ثوانٍ قبل التحول التلقائي للركض السريع
+      crouchMult: 0.62,           // مضاعف السرعة أثناء الانحناء
+      turnSpeed: 14.0,            // سرعة دوران البطل في 360°
+      breathRate: 2.4,            // سرعة التنفس في وضع الوقوف (Idle)
+      breathAmp: 0.017,           // شدة التنفس
+      forwardLeanMax: 0.12,       // إمالة الجذع للأمام أثناء الركض
+      turnLeanMax: 0.09,          // إمالة خفيفة أثناء الالتفاف السريع
+      dustIntervalWalk: 0.22,
+      dustIntervalSprint: 0.13
+    },
+
+    dash: {
+      speed: 620,                 // سرعة الانطلاق اللحظي للاندفاع
+      acrobatSpeed: 710,          // سرعة اندفاع سيزن الأكروبات
+      duration: 0.24,             // مدة الاندفاع بالثواني
+      drag: 7.5,                  // تباطؤ تدريجي للاندفاع (Friction / Drag)
+      afterimageChance: 0.85,     // كثافة الأطياف الشفافة (Ghost Trail)
+      stretchX: 1.20,             // تمدد أفقي لحظة بداية الاندفاع
+      stretchY: 0.82,             // انضغاط عمودي لحظة بداية الاندفاع
+      landSquashX: 1.15,          // انضغاط عند نهاية الاندفاع/الهبوط
+      landSquashY: 0.86
+    },
+
+    squash: {
+      stiffness: 185,             // صلابة زنبرك التمدد والانضغاط
+      damping: 14                 // تخميد الارتداد (أعلى = أهدأ)
+    },
+
+    combat: {
+      hitstopMs: 52,              // توقف لحظي للإطارات عند الضربة العادية (40–70ms)
+      critHitstopMs: 66,          // توقف لحظي أقوى عند الضربة الحرجة / القاضية
+      hitFlashDur: 0.13,          // مدة الوميض الأبيض القصير
+      knockbackBase: 320,         // قوة الارتداد الأساسية للعدو
+      bossKnockbackScale: 0.18,   // مقاومة الزعيم للارتداد
+      shakeHit: 4.5,              // اهتزاز الكاميرا للضربة العادية
+      shakeCrit: 8.5,             // اهتزاز الكاميرا للضربة الحرجة
+      shakeSlam: 13.0,            // اهتزاز الكاميرا لضربة الزعيم الساحقة
+      shakeDecay: 26.0
+    },
+
+    camera: {
+      lerp: 5.8,                  // نعومة تتبع الكاميرا (أقل = تأخير أنعم)
+      lookAhead: 42,              // تقدم الكاميرا أمام اتجاه المشي
+      sprintLookAhead: 74,        // تقدم الكاميرا أثناء الركض السريع
+      baseZoom: 1.0,
+      sprintZoom: 0.95,
+      dashZoom: 0.925,
+      zoomLerp: 6.5
+    },
+
+    enemy: {
+      accel: 8.5,                 // تسارع العدو نحو الهدف
+      friction: 7.5,              // احتكاك تباطؤ العدو الطبيعي
+      knockbackDrag: 5.2,         // احتكاك تلاشي الارتداد
+      patrolSpeedMult: 0.38,      // سرعة الدورية الهادئة
+      patrolPauseMin: 0.9,
+      patrolPauseMax: 2.1,
+      patrolRadius: 150,          // نطاق الدورية حول نقطة البداية
+      aggroRange: 420,            // مسافة اكتشاف اللاعب في العالم المفتوح
+      strafeSpeedMult: 0.72,      // سرعة الالتفاف الدائري الجانبي حول اللاعب
+      strafeMinDist: 105,         // أقرب مسافة أمان أثناء الـ strafe
+      strafeMaxDist: 195,         // أبعد مسافة للـ strafe قبل المطاردة
+      strafeDuration: 1.35,       // مدة الالتفاف قبل التحضير للهجوم
+      attackRange: 135,           // مسافة بدء هجوم العدو القريب
+      rangedMinDist: 165,         // مسافة أمان العدو بعيد المدى
+      rangedMaxDist: 310,
+      windupTime: 0.48,           // مدة التوقف والتوهج التحذيري قبل الضربة
+      attackDuration: 0.22,       // مدة اندفاع الضربة
+      attackLungeSpeed: 390,      // سرعة انقضاض العدو أثناء الهجوم
+      recoverTime: 0.68           // مدة الاستراحة بعد الهجوم
+    },
+
+    boss: {
+      accel: 5.5,
+      friction: 5.0,
+      strafeMinDist: 160,
+      strafeMaxDist: 280,
+      strafeSpeedMult: 0.62,
+      windupCharge: 0.78,
+      windupSlam: 0.92,
+      chargeSpeed: 480,
+      chargeDrag: 2.4,
+      recoverTime: 0.85
+    }
+  };
+  window.GAME_CONFIG = CONFIG;
 
   // =========================================================
   // 1. AUDIO SYNTHESIZER (iOS-safe Web Audio)
@@ -1389,6 +1486,18 @@
     const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
     return a + diff * t;
   };
+  const expLerp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+  function triggerSquash(ent, sx, sy) {
+    ent.squashX = sx; ent.squashY = sy; ent.squashVx = 0; ent.squashVy = 0;
+  }
+  function stepSquash(ent, dt) {
+    if (typeof ent.squashX !== 'number') { ent.squashX = 1; ent.squashY = 1; ent.squashVx = 0; ent.squashVy = 0; }
+    const k = CONFIG.squash.stiffness, d = CONFIG.squash.damping;
+    ent.squashVx += ((1 - ent.squashX) * k - ent.squashVx * d) * dt;
+    ent.squashVy += ((1 - ent.squashY) * k - ent.squashVy * d) * dt;
+    ent.squashX += ent.squashVx * dt;
+    ent.squashY += ent.squashVy * dt;
+  }
   const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 
   let toastTimer = null;
@@ -1599,7 +1708,7 @@
         const targetW = targetH * (fw / fh);
         g.save();
         g.translate(0, 30 + bBobY);
-        g.scale(faceDir * bYawMag * bDepthX, bScaleY);
+        g.scale(faceDir * bYawMag * bDepthX * (e.squashX || 1), bScaleY * (e.squashY || 1));
         if (bLean) {
           g.translate(0, -targetH * 0.32);
           g.rotate(bLean);
@@ -1637,8 +1746,23 @@
     const cMain = flash ? '#ffffff' : e.color;
     const cRim = flash ? '#ffffff' : e.rim;
     const cDark = flash ? '#cbd5e1' : '#0f172a';
-    const step = Math.sin(t * 14 + e.seed);
-    const flap = Math.sin(t * 17 + e.seed);
+    const animP = typeof e.animPhase === 'number' ? e.animPhase : (t * 6 + e.seed);
+    const mSpdRatio = clamp(Math.hypot(e.vx || 0, e.vy || 0) / Math.max(1, e.speed || 100), 0, 1.6);
+    const step = Math.sin(animP * 1.45) * Math.max(0.25, mSpdRatio);
+    const flap = Math.sin(animP * 1.85 + (e.seed || 0));
+    const mBreath = Math.sin(t * 2.8 + (e.seed || 0)) * 0.035;
+    const mSqX = (typeof e.squashX === 'number' ? e.squashX : 1);
+    const mSqY = (typeof e.squashY === 'number' ? e.squashY : 1) + mBreath;
+    if (e.aiState === 'windup') {
+      // Clear visual windup glow telegraph ring before monster attacks!
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = '#ff6b6b';
+      g.globalAlpha = 0.55 + 0.35 * Math.sin(t * 28);
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, e.radius + 9 + Math.sin(t * 24) * 3, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
     const isTopDown360 = (e.type === 'crow' || e.type === 'scorpion' || e.type === 'imp' || e.type === 'shadow');
 
     // Subtle 360° directional pointer under every monster
@@ -1666,10 +1790,11 @@
     g.save();
     if (isTopDown360) {
       g.rotate(mHeading);
+      g.scale(mSqX, mSqY);
     } else {
       const gPitch = mSin * Math.abs(mCos) * 0.34 + mSin * (1 - Math.abs(mCos)) * 0.18;
-      g.scale(mFace * mYaw, 1 + mSin * 0.05);
-      g.rotate(gPitch);
+      g.scale(mFace * mYaw * mSqX, (1 + mSin * 0.05) * mSqY);
+      g.rotate(gPitch + (e.aiState === 'windup' ? -0.18 : (e.aiState === 'recover' ? 0.10 : 0.08 * mSpdRatio)));
     }
     g.strokeStyle = cDark;
     g.lineWidth = 1.6;
@@ -1944,7 +2069,10 @@
         coins: bossDef.rewardCoins, xp: bossDef.rewardXp,
         hitFlash: 0, seed: Math.random() * 10, atkCd: 0.9,
         aiTimer: 2.2, telegraph: null, telegraphTimer: 0, chargeAngle: 0, chargeTimer: 0, summonedHalf: false,
-        walkCycle: 0, attackAnimTimer: 0, attackAnimDur: 0.56, moving: false, face: -1
+        walkCycle: 0, animPhase: 0, attackAnimTimer: 0, attackAnimDur: 0.56, moving: false, face: -1,
+        aiState: 'chase', stateTimer: 1.4, strafeDir: Math.random() < 0.5 ? 1 : -1,
+        homeX: x, homeY: y, patrolX: x, patrolY: y,
+        squashX: 1, squashY: 1, squashVx: 0, squashVy: 0
       });
       return;
     }
@@ -1954,7 +2082,11 @@
       x, y, vx: 0, vy: 0, radius: base.radius,
       hp: base.hp, maxHp: base.hp, dmg: base.dmg, speed: base.speed, color: base.color, rim: base.rim,
       coins: base.coins, xp: base.xp, ranged: !!base.ranged,
-      hitFlash: 0, seed: Math.random() * 10, atkCd: rand(0.4, 1.1)
+      hitFlash: 0, seed: Math.random() * 10, atkCd: rand(0.4, 1.1),
+      aiState: 'patrol', stateTimer: rand(0.8, 1.8), strafeDir: Math.random() < 0.5 ? 1 : -1,
+      homeX: x, homeY: y, patrolX: x + rand(-90, 90), patrolY: y + rand(-90, 90),
+      animPhase: Math.random() * 6, attackAngle: 0, hitTargetOnce: false,
+      squashX: 1, squashY: 1, squashVx: 0, squashVy: 0
     });
   }
 
@@ -2162,6 +2294,7 @@
     }
     p.kickDur = 0.34;
     p.kickTimer = 0.34;
+    triggerSquash(p, 0.88, 1.15);
     p.kickCd = 1.05;
     p.heading = p.aim;
     p.lungeX = Math.cos(p.aim) * 24;
@@ -2180,7 +2313,7 @@
     }
     if (hits > 0) {
       state.shake = Math.max(state.shake, 9);
-      state.hitstop = 0.048;
+      state.hitstop = CONFIG.combat.critHitstopMs / 1000;
       showBanner('🦵 ركلة إعصارية!', true, 0.75);
     }
   }
@@ -2216,11 +2349,18 @@
     const ang = Math.hypot(dx, dy) > 0.1 ? Math.atan2(dy, dx) : p.aim;
     p.aim = ang; p.heading = ang;
     p.face = Math.cos(ang) >= 0 ? 1 : -1;
-    p.dashVx = Math.cos(ang) * (hero.acrobat ? 650 : 550);
-    p.dashVy = Math.sin(ang) * (hero.acrobat ? 650 : 550);
-    p.dashTimer = hero.acrobat ? 0.25 : 0.22;
-    p.sprintTime = 0.6; p.isSprinting = true;
+    const dSpd = hero.acrobat ? CONFIG.dash.acrobatSpeed : CONFIG.dash.speed;
+    p.dashVx = Math.cos(ang) * dSpd;
+    p.dashVy = Math.sin(ang) * dSpd;
+    p.vx = p.dashVx * 0.65; p.vy = p.dashVy * 0.65;
+    p.dashTimer = hero.acrobat ? CONFIG.dash.duration + 0.03 : CONFIG.dash.duration;
+    p.dashDur = p.dashTimer;
+    p.sprintTime = CONFIG.player.sprintHoldTime + 0.15; p.isSprinting = true;
+    triggerSquash(p, CONFIG.dash.stretchX, CONFIG.dash.stretchY);
     spawnShockRing(p.x, p.y + 8, 64, hero.accentTint || '#56ccf2', 0.26);
+    for (let i = 0; i < 6; i++) {
+      state.particles.push({ x: p.x - Math.cos(ang)*10 + rand(-8,8), y: p.y + 14 + rand(-4,4), vx: -Math.cos(ang)*rand(40,95)+rand(-22,22), vy: -rand(10,35), r: rand(4,7.5), color: '#efe6cf', life: 0.36, maxLife: 0.36 });
+    }
     p.invuln = 0.36; p.dashCd = st.dashCd;
     AudioFX.play('dash');
     burst(p.x, p.y, hero.accentTint, 12, 160);
@@ -2245,9 +2385,18 @@
   }
 
   function damageEnemy(e, dmg, isCrit, angle, knock) {
-    e.hp -= dmg; e.hitFlash = 0.13;
-    const km = e.isBoss ? 0.16 : 1;
-    e.vx += Math.cos(angle) * knock * km; e.vy += Math.sin(angle) * knock * km;
+    e.hp -= dmg;
+    e.hitFlash = CONFIG.combat.hitFlashDur;
+    const km = e.isBoss ? CONFIG.combat.bossKnockbackScale : 1;
+    const kbForce = Math.max(CONFIG.combat.knockbackBase * 0.45, knock || CONFIG.combat.knockbackBase) * km;
+    e.vx += Math.cos(angle) * kbForce;
+    e.vy += Math.sin(angle) * kbForce;
+    triggerSquash(e, 1.24, 0.78);
+    // Interrupt small monster windup if struck hard by crit/heavy knockback
+    if (!e.isBoss && isCrit && e.aiState === 'windup') { e.aiState = 'recover'; e.stateTimer = 0.45; }
+    // True 40–70ms Hitstop freeze-frame + crisp screen shake!
+    state.hitstop = Math.max(state.hitstop, (isCrit ? CONFIG.combat.critHitstopMs : CONFIG.combat.hitstopMs) / 1000);
+    state.shake = Math.max(state.shake, isCrit ? CONFIG.combat.shakeCrit : CONFIG.combat.shakeHit);
     AudioFX.play(isCrit ? 'crit' : 'hit');
     burst(e.x, e.y - 10, isCrit ? '#ffe6a3' : '#fff', isCrit ? 10 : 6, 145);
     addFloatText(e.x + rand(-12, 12), e.y - (e.isBoss ? 88 : e.radius + 14), isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffe6a3' : '#ffffff', isCrit ? 22 : 15);
@@ -2334,8 +2483,9 @@
 
     // Hitstop freeze-frame for God-of-War / Elden-Ring punchy feel!
     if (state.hitstop > 0) { state.hitstop = Math.max(0, state.hitstop - dt); return; }
-    const baseZoom = (state.player.dashTimer > 0) ? 0.93 : (state.player.isSprinting ? 0.955 : 1.0);
-    state.zoom += (baseZoom - state.zoom) * Math.min(1, dt * 6.5);
+    const baseZoom = (state.player.dashTimer > 0) ? CONFIG.camera.dashZoom : (state.player.isSprinting ? CONFIG.camera.sprintZoom : CONFIG.camera.baseZoom);
+    state.zoom = expLerp(state.zoom, baseZoom, CONFIG.camera.zoomLerp, dt);
+    stepSquash(state.player, dt);
     state.screenFlash = Math.max(0, state.screenFlash - dt * 2.2);
     if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.comboCount = 0; }
 
@@ -2368,7 +2518,7 @@
       p.swingTimer = Math.max(0, p.swingTimer - dt);
       if (p.crouching) { p.crouching = false; el('btnCrouch')?.classList.remove('active'); }
     }
-    state.shake = Math.max(0, state.shake - dt * 28);
+    state.shake = Math.max(0, state.shake - dt * CONFIG.combat.shakeDecay);
 
     let mx = input.joyX, my = input.joyY;
     if (input.keys['KeyW'] || input.keys['ArrowUp']) my -= 1;
@@ -2379,45 +2529,67 @@
     if (mLen > 1) { mx /= mLen; my /= mLen; }
 
     if (p.dashTimer > 0) {
-      p.dashTimer -= dt; p.x += p.dashVx * dt; p.y += p.dashVy * dt;
-      // Sleek forward Genshin dash for sword/staff/bow heroes; acrobat flips!
-      p.flipAngle = hero.acrobat ? (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
+      p.dashTimer -= dt;
+      // Smooth decelerating dash impulse (drag) instead of flat constant speed!
+      const drag = Math.exp(-CONFIG.dash.drag * dt);
+      p.dashVx *= drag; p.dashVy *= drag;
+      p.x += p.dashVx * dt; p.y += p.dashVy * dt;
+      p.vx = p.dashVx; p.vy = p.dashVy;
+      p.flipAngle = hero.acrobat ? (1 - p.dashTimer / (p.dashDur || 0.25)) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
       p.isSprinting = true;
-      p.sprintTime = Math.max(p.sprintTime || 0, 0.55);
-      if (Math.random() < 0.9) state.afterimages.push({ x: p.x, y: p.y, life: 0.24, color: hero.accentTint, face: p.face });
+      p.sprintTime = Math.max(p.sprintTime || 0, CONFIG.player.sprintHoldTime + 0.12);
+      if (Math.random() < CONFIG.dash.afterimageChance) {
+        state.afterimages.push({ x: p.x, y: p.y, life: 0.24, maxLife: 0.24, color: hero.accentTint, face: p.face });
+      }
+      if (Math.random() < 0.45) {
+        state.particles.push({ x: p.x + rand(-8,8), y: p.y + 14 + rand(-4,4), vx: -p.dashVx * 0.12 + rand(-18,18), vy: -rand(8,24), r: rand(3.5,6.5), color: '#e7dcc0', life: 0.30, maxLife: 0.30 });
+      }
+      if (p.dashTimer <= 0) {
+        // Landing squash when dash settles!
+        triggerSquash(p, CONFIG.dash.landSquashX, CONFIG.dash.landSquashY);
+      }
     } else {
       p.flipAngle = 0;
       const wantMove = mLen > 0.08;
       if (wantMove && !p.crouching) {
         p.sprintTime = Math.min(2, (p.sprintTime || 0) + dt);
-        p.isSprinting = p.sprintTime >= 0.42;
+        p.isSprinting = p.sprintTime >= CONFIG.player.sprintHoldTime;
       } else {
         p.sprintTime = Math.max(0, (p.sprintTime || 0) - dt * 3.5);
         if (!wantMove) p.isSprinting = false;
       }
-      const sprintMult = p.isSprinting ? 1.32 : 1.0;
-      const stanceSpd = p.crouching ? st.speed * 0.62 : (st.speed * sprintMult);
-      const targetVx = wantMove ? mx * stanceSpd : 0;
-      const targetVy = wantMove ? my * stanceSpd : 0;
-      const accel = wantMove ? 11.5 : 14;
-      p.vx += (targetVx - p.vx) * Math.min(1, dt * accel);
-      p.vy += (targetVy - p.vy) * Math.min(1, dt * accel);
+      const sprintMult = p.isSprinting ? CONFIG.player.sprintMult : 1.0;
+      const stanceSpd = p.crouching ? st.speed * CONFIG.player.crouchMult : (st.speed * sprintMult);
+      if (wantMove) {
+        const targetVx = mx * stanceSpd;
+        const targetVy = my * stanceSpd;
+        // Exponential frame-independent Acceleration!
+        p.vx = expLerp(p.vx, targetVx, CONFIG.player.accel, dt);
+        p.vy = expLerp(p.vy, targetVy, CONFIG.player.accel, dt);
+      } else {
+        // Smooth exponential Friction (inertia slide to a natural stop)!
+        const damp = Math.exp(-CONFIG.player.friction * dt);
+        p.vx *= damp; p.vy *= damp;
+        if (Math.hypot(p.vx, p.vy) < 2) { p.vx = 0; p.vy = 0; }
+      }
       const curSpd = Math.hypot(p.vx, p.vy);
-      p.speedRatio = clamp(curSpd / Math.max(1, st.speed), 0, 1);
-      p.moving = p.speedRatio > 0.08;
+      p.speedRatio = clamp(curSpd / Math.max(1, st.speed), 0, 1.35);
+      p.moving = curSpd > 14;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
       if (p.moving) {
+        const prevHeading = typeof p.heading === 'number' ? p.heading : 0;
         p.moveDirX = p.vx / Math.max(1, curSpd);
         p.moveDirY = p.vy / Math.max(1, curSpd);
-        p.runCycle += dt * (7.2 + 6.2 * p.speedRatio + (p.isSprinting ? 2.6 : 0));
+        // Stride frequency scales directly with REAL velocity (faster = quicker wider steps!)
+        p.runCycle += dt * (4.8 + 8.5 * p.speedRatio);
         if (p.isSprinting && Math.random() < 0.28) {
-          state.afterimages.push({ x: p.x, y: p.y, life: 0.14, color: hero.accentTint, face: p.face });
+          state.afterimages.push({ x: p.x, y: p.y, life: 0.14, maxLife: 0.14, color: hero.accentTint, face: p.face });
         }
-        p.stepDustCd -= dt * (0.4 + p.speedRatio * 0.9 + (p.isSprinting ? 0.5 : 0));
-        if (p.stepDustCd <= 0 && p.speedRatio > 0.28) {
-          p.stepDustCd = p.isSprinting ? 0.14 : 0.22;
+        p.stepDustCd -= dt * (0.45 + p.speedRatio * 0.9);
+        if (p.stepDustCd <= 0 && p.speedRatio > 0.24) {
+          p.stepDustCd = p.isSprinting ? CONFIG.player.dustIntervalSprint : CONFIG.player.dustIntervalWalk;
           state.particles.push({
             x: p.x - p.moveDirX * 14 + rand(-5, 5),
             y: p.y + 15 - p.moveDirY * 3,
@@ -2431,19 +2603,23 @@
         if (!input.mouseAim) {
           const targetAng = Math.atan2(p.moveDirY, p.moveDirX);
           p.aim = targetAng;
-          p.heading = typeof p.heading === 'number' ? lerpAngle(p.heading, targetAng, Math.min(1, dt * 14)) : targetAng;
+          p.heading = lerpAngle(prevHeading, targetAng, 1 - Math.exp(-CONFIG.player.turnSpeed * dt));
+          const turnDelta = Math.atan2(Math.sin(targetAng - prevHeading), Math.cos(targetAng - prevHeading));
+          p.turnLean = expLerp(p.turnLean || 0, clamp(turnDelta * 0.18, -CONFIG.player.turnLeanMax, CONFIG.player.turnLeanMax), 10, dt);
           if (Math.abs(p.moveDirX) > 0.22) {
             const newFace = p.moveDirX >= 0 ? 1 : -1;
             if (newFace !== p.face) {
               p.face = newFace;
-              p.turnPop = 0.86; // Snappy turn squash instead of paper-thin 0-scale mirror!
+              p.turnPop = 0.86;
+              triggerSquash(p, 0.90, 1.09);
             }
           }
         } else {
-          p.heading = typeof p.heading === 'number' ? lerpAngle(p.heading, p.aim, Math.min(1, dt * 14)) : p.aim;
+          p.heading = lerpAngle(prevHeading, p.aim, 1 - Math.exp(-CONFIG.player.turnSpeed * dt));
         }
       } else {
         p.stepDustCd = 0.04;
+        p.turnLean = expLerp(p.turnLean || 0, 0, 10, dt);
       }
       if (input.mouseAim) {
         p.aim = Math.atan2(input.mouseY + state.cam.y - p.y, input.mouseX + state.cam.x - p.x);
@@ -2464,13 +2640,13 @@
     resolveObstacles(p);
     if (input.attackHeld || input.keys['Space']) performAttack();
 
-    const lead = p.moving ? (p.isSprinting ? 64 : 38) : 0;
-    const camLeadX = (p.moveDirX || 0) * lead * p.speedRatio;
-    const camLeadY = (p.moveDirY || 0) * lead * 0.72 * p.speedRatio;
+    const lead = p.moving ? (p.isSprinting ? CONFIG.camera.sprintLookAhead : CONFIG.camera.lookAhead) : 0;
+    const camLeadX = (p.moveDirX || 0) * lead * Math.min(1.1, p.speedRatio);
+    const camLeadY = (p.moveDirY || 0) * lead * 0.72 * Math.min(1.1, p.speedRatio);
     const tcx = state.worldW <= viewW ? (state.worldW - viewW) / 2 : clamp(p.x + camLeadX - viewW / 2, 0, state.worldW - viewW);
     const tcy = state.worldH <= viewH ? (state.worldH - viewH) / 2 : clamp(p.y + camLeadY - viewH / 2, 0, state.worldH - viewH);
-    state.cam.x += (tcx - state.cam.x) * Math.min(1, dt * 5.8);
-    state.cam.y += (tcy - state.cam.y) * Math.min(1, dt * 5.8);
+    state.cam.x = expLerp(state.cam.x, tcx, CONFIG.camera.lerp, dt);
+    state.cam.y = expLerp(state.cam.y, tcy, CONFIG.camera.lerp, dt);
 
     // Open World Village interactions
     state.interactTarget = null;
@@ -2514,91 +2690,250 @@
       }
     }
 
-    // Enemies AI
+    // Enemies AI — Natural 6-State FSM (patrol, chase, strafe, windup, attack, recover)
+    // powered by velocity + acceleration + friction (NO robotic straight-line sliding!)
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (e.hp <= 0) { state.enemies.splice(i, 1); handleEnemyDeath(e); continue; }
-      e.hitFlash = Math.max(0, e.hitFlash - dt); e.atkCd = Math.max(0, e.atkCd - dt);
-      e.vx *= Math.pow(0.06, dt); e.vy *= Math.pow(0.06, dt);
-      const dP = dist(e.x, e.y, p.x, p.y), ang = Math.atan2(p.y - e.y, p.x - e.x);
-      e.heading = typeof e.heading === 'number'
-        ? lerpAngle(e.heading, e.chargeTimer > 0 ? e.chargeAngle : ang, Math.min(1, dt * (e.isBoss ? 9 : 13)))
-        : ang;
-      const eTargetFace = Math.cos(e.heading) >= 0 ? 1 : -1;
-      e.displayYaw = typeof e.displayYaw === 'number' ? (e.displayYaw + (eTargetFace - e.displayYaw) * Math.min(1, dt * 14)) : eTargetFace;
+      e.hitFlash = Math.max(0, e.hitFlash - dt);
+      e.atkCd = Math.max(0, e.atkCd - dt);
+      stepSquash(e, dt);
 
+      const dP = dist(e.x, e.y, p.x, p.y);
+      const ang = Math.atan2(p.y - e.y, p.x - e.x);
+      let desiredVx = 0, desiredVy = 0;
+      let moveAccel = e.isBoss ? CONFIG.boss.accel : CONFIG.enemy.accel;
+      let useFriction = false;
+
+      // Safe village pushback
       if (state.mode === 'openworld' && dist(e.x, e.y, 1400, 1000) < 280 && !e.isBoss) {
         const away = Math.atan2(e.y - 1000, e.x - 1400);
-        e.x += Math.cos(away) * 150 * dt; e.y += Math.sin(away) * 150 * dt;
-      }
-
-      if (e.isBoss) {
+        desiredVx = Math.cos(away) * e.speed * 1.15;
+        desiredVy = Math.sin(away) * e.speed * 1.15;
+      } else if (e.isBoss) {
+        // ===== BIG BOSS NATURAL 6-STATE FSM =====
         if (e.attackAnimTimer > 0) e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
-        e.moving = false;
         if (Math.abs(p.x - e.x) > 8) e.face = p.x < e.x ? -1 : 1;
+        e.stateTimer = (e.stateTimer || 0) - dt;
+
         if (e.telegraph) {
+          // WINDUP: brakes smoothly, squats & glows before unleashing strike!
+          useFriction = true;
+          e.aiState = 'windup';
           e.telegraphTimer -= dt;
           if (e.telegraphTimer <= 0) {
-            if (e.telegraph === 'charge') { e.chargeTimer = 0.45; AudioFX.play('heavy'); }
-            else if (e.telegraph === 'slam') {
+            if (e.telegraph === 'charge') {
+              e.chargeTimer = 0.52;
+              e.vx = Math.cos(e.chargeAngle) * CONFIG.boss.chargeSpeed;
+              e.vy = Math.sin(e.chargeAngle) * CONFIG.boss.chargeSpeed;
+              e.aiState = 'attack';
+              triggerSquash(e, 1.16, 0.85);
+              AudioFX.play('heavy');
+            } else if (e.telegraph === 'slam') {
               e.attackAnimDur = 0.48; e.attackAnimTimer = 0.48;
-              AudioFX.play('cannon'); burst(e.x, e.y, e.aura || '#ef4444', 28, 260); state.shake = Math.max(state.shake, 12);
-              if (dP < 150 + p.radius) damagePlayer(e.dmg * 1.25);
+              e.aiState = 'recover'; e.stateTimer = CONFIG.boss.recoverTime;
+              triggerSquash(e, 1.24, 0.76);
+              AudioFX.play('cannon'); burst(e.x, e.y, e.aura || '#ef4444', 30, 265);
+              state.shake = Math.max(state.shake, CONFIG.combat.shakeSlam);
+              if (dP < 155 + p.radius) damagePlayer(e.dmg * 1.25);
             }
             e.telegraph = null;
           }
         } else if (e.chargeTimer > 0) {
-          e.moving = true;
-          e.walkCycle = (e.walkCycle || 0) + dt * 11;
-          e.chargeTimer -= dt; e.x += Math.cos(e.chargeAngle) * 440 * dt; e.y += Math.sin(e.chargeAngle) * 440 * dt;
+          // ATTACK (Charge decelerating with drag)
+          e.aiState = 'attack';
+          e.chargeTimer -= dt;
+          const cdamp = Math.exp(-CONFIG.boss.chargeDrag * dt);
+          e.vx *= cdamp; e.vy *= cdamp;
+          desiredVx = e.vx; desiredVy = e.vy; moveAccel = 0;
+          if (e.chargeTimer <= 0) { e.aiState = 'recover'; e.stateTimer = CONFIG.boss.recoverTime; }
+        } else if (e.aiState === 'recover') {
+          useFriction = true;
+          if (e.stateTimer <= 0) { e.aiState = 'strafe'; e.stateTimer = 1.4; e.strafeDir *= -1; }
         } else {
-          const chase = dP < 700 || state.mode === 'stage';
-          if (chase && dP > 54) {
-            e.moving = true;
-            e.walkCycle = (e.walkCycle || 0) + dt * (e.speed / 28);
-            e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt;
+          const chase = dP < 740 || state.mode === 'stage';
+          if (!chase) {
+            e.aiState = 'patrol';
+            useFriction = true;
+          } else if (dP > CONFIG.boss.strafeMaxDist) {
+            e.aiState = 'chase';
+            desiredVx = Math.cos(ang) * e.speed;
+            desiredVy = Math.sin(ang) * e.speed;
+          } else {
+            // STRAFE: circle menacingly around the hero maintaining distance!
+            e.aiState = 'strafe';
+            const perp = ang + Math.PI * 0.5 * (e.strafeDir || 1);
+            const radial = dP < CONFIG.boss.strafeMinDist ? -0.45 : 0.15;
+            const sSpd = e.speed * CONFIG.boss.strafeSpeedMult;
+            desiredVx = (Math.cos(perp) + Math.cos(ang) * radial) * sSpd;
+            desiredVy = (Math.sin(perp) + Math.sin(ang) * radial) * sSpd;
           }
           e.aiTimer -= dt;
           if (e.aiTimer <= 0 && chase) {
             const roll = Math.random();
-            if (roll < 0.36) { e.telegraph = 'charge'; e.telegraphTimer = 0.75; e.chargeAngle = ang; e.aiTimer = 3.2; }
-            else if (roll < 0.7) {
+            if (roll < 0.36) {
+              e.telegraph = 'charge'; e.telegraphTimer = CONFIG.boss.windupCharge; e.chargeAngle = ang; e.aiTimer = 3.2;
+              triggerSquash(e, 1.12, 0.88);
+            } else if (roll < 0.7) {
               e.attackAnimDur = 0.56; e.attackAnimTimer = 0.56;
+              e.aiState = 'recover'; e.stateTimer = 0.6;
+              triggerSquash(e, 0.90, 1.12);
               AudioFX.play('magic');
               for (let k = 0; k < 8; k++) {
                 const a = ang + (k * Math.PI * 2) / 8;
                 state.projectiles.push({ fromPlayer: false, x: e.x, y: e.y - 12, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, dmg: Math.round(e.dmg * 0.72), color: e.aura || '#f97316', radius: 9, life: 2.2 });
               }
               e.aiTimer = 3.0;
-            } else { e.telegraph = 'slam'; e.telegraphTimer = 0.9; e.aiTimer = 3.4; }
+            } else {
+              e.telegraph = 'slam'; e.telegraphTimer = CONFIG.boss.windupSlam; e.aiTimer = 3.4;
+              triggerSquash(e, 0.86, 1.18);
+            }
           }
           if (!e.summonedHalf && e.hp < e.maxHp * 0.5 && state.mode === 'stage') {
             e.summonedHalf = true;
             const mt = STAGES[state.stageId - 1].waves[0].type;
             spawnEnemy(mt, e.x - 60, e.y); spawnEnemy(mt, e.x + 60, e.y);
-            spawnShockRing(e.x, e.y, 210, '#ef4444', 0.52); state.shake = Math.max(state.shake, 12); e.speed *= 1.18; AudioFX.play('thunder'); showBanner('🔥 المرحلة الثانية: غضب الزعيم!', false, 2.0);
+            spawnShockRing(e.x, e.y, 210, '#ef4444', 0.52); state.shake = Math.max(state.shake, CONFIG.combat.shakeSlam); e.speed *= 1.18; AudioFX.play('thunder'); showBanner('🔥 المرحلة الثانية: غضب الزعيم!', false, 2.0);
           }
         }
       } else {
-        const aggro = state.mode === 'stage' ? 9999 : 380;
-        if (dP < aggro) {
-          if (e.ranged && dP < 270 && dP > 140) {
-            if (e.atkCd <= 0) {
-              e.atkCd = 2.0;
-              state.projectiles.push({ fromPlayer: false, x: e.x, y: e.y, vx: Math.cos(ang) * 240, vy: Math.sin(ang) * 240, dmg: e.dmg, color: e.rim, radius: 7, life: 1.9 });
+        // ===== SMALL MONSTER NATURAL 6-STATE FSM (patrol / chase / strafe / windup / attack / recover) =====
+        const aggro = state.mode === 'stage' ? 9999 : CONFIG.enemy.aggroRange;
+        e.stateTimer = (e.stateTimer || 0) - dt;
+
+        if (e.aiState === 'windup') {
+          // Clear stop + tiny pull-back squat + glowing telegraph before strike!
+          useFriction = true;
+          if (e.stateTimer <= 0) {
+            e.aiState = 'attack';
+            e.stateTimer = CONFIG.enemy.attackDuration;
+            e.attackAngle = ang;
+            e.hitTargetOnce = false;
+            if (e.ranged) {
+              triggerSquash(e, 0.86, 1.16);
+              state.projectiles.push({ fromPlayer: false, x: e.x, y: e.y, vx: Math.cos(ang) * 245, vy: Math.sin(ang) * 245, dmg: e.dmg, color: e.rim, radius: 7, life: 1.9 });
+              e.vx -= Math.cos(ang) * 90; e.vy -= Math.sin(ang) * 90;
+            } else {
+              // Explosive melee forward lunge!
+              triggerSquash(e, 1.22, 0.80);
+              e.vx = Math.cos(ang) * CONFIG.enemy.attackLungeSpeed;
+              e.vy = Math.sin(ang) * CONFIG.enemy.attackLungeSpeed;
             }
-          } else { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
+          }
+        } else if (e.aiState === 'attack') {
+          const damp = Math.exp(-3.8 * dt);
+          e.vx *= damp; e.vy *= damp;
+          moveAccel = 0;
+          if (!e.ranged && !e.hitTargetOnce && dP < e.radius + p.radius + 8 && e.atkCd <= 0) {
+            e.hitTargetOnce = true; e.atkCd = 0.85;
+            damagePlayer(e.dmg);
+          }
+          if (e.stateTimer <= 0) {
+            e.aiState = 'recover';
+            e.stateTimer = CONFIG.enemy.recoverTime + rand(-0.1, 0.15);
+            triggerSquash(e, 1.10, 0.90);
+          }
+        } else if (e.aiState === 'recover') {
+          useFriction = true;
+          if (e.stateTimer <= 0) {
+            e.aiState = dP < aggro ? 'strafe' : 'patrol';
+            e.stateTimer = rand(0.9, 1.4);
+            if (Math.random() < 0.5) e.strafeDir *= -1;
+          }
+        } else if (dP > aggro) {
+          // PATROL: calm roaming around home position with gentle pauses!
+          e.aiState = 'patrol';
+          const dHome = dist(e.x, e.y, e.patrolX, e.patrolY);
+          if (dHome < 18 || e.stateTimer <= 0) {
+            e.patrolX = clamp(e.homeX + rand(-CONFIG.enemy.patrolRadius, CONFIG.enemy.patrolRadius), 80, state.worldW - 80);
+            e.patrolY = clamp(e.homeY + rand(-CONFIG.enemy.patrolRadius, CONFIG.enemy.patrolRadius), 80, state.worldH - 80);
+            e.stateTimer = rand(CONFIG.enemy.patrolPauseMin, CONFIG.enemy.patrolPauseMax);
+            useFriction = true;
+          } else {
+            const pAng = Math.atan2(e.patrolY - e.y, e.patrolX - e.x);
+            desiredVx = Math.cos(pAng) * e.speed * CONFIG.enemy.patrolSpeedMult;
+            desiredVy = Math.sin(pAng) * e.speed * CONFIG.enemy.patrolSpeedMult;
+          }
+        } else if (e.ranged) {
+          if (dP > CONFIG.enemy.rangedMaxDist) {
+            e.aiState = 'chase';
+            desiredVx = Math.cos(ang) * e.speed;
+            desiredVy = Math.sin(ang) * e.speed;
+          } else {
+            e.aiState = 'strafe';
+            const perp = ang + Math.PI * 0.5 * (e.strafeDir || 1);
+            const radPush = dP < CONFIG.enemy.rangedMinDist ? -0.6 : 0;
+            desiredVx = (Math.cos(perp) + Math.cos(ang) * radPush) * e.speed * CONFIG.enemy.strafeSpeedMult;
+            desiredVy = (Math.sin(perp) + Math.sin(ang) * radPush) * e.speed * CONFIG.enemy.strafeSpeedMult;
+            if (e.stateTimer <= 0 && e.atkCd <= 0) {
+              e.aiState = 'windup'; e.stateTimer = CONFIG.enemy.windupTime; e.atkCd = 2.0;
+              e.vx -= Math.cos(ang) * 75; e.vy -= Math.sin(ang) * 75;
+              triggerSquash(e, 1.16, 0.84);
+            }
+          }
+        } else {
+          // MELEE: chase -> strafe sideways around player -> windup -> lunge attack -> recover!
+          if (dP > CONFIG.enemy.strafeMaxDist) {
+            e.aiState = 'chase';
+            desiredVx = Math.cos(ang) * e.speed;
+            desiredVy = Math.sin(ang) * e.speed;
+          } else {
+            e.aiState = 'strafe';
+            const perp = ang + Math.PI * 0.5 * (e.strafeDir || 1);
+            const radPush = dP < CONFIG.enemy.strafeMinDist ? -0.55 : 0.25;
+            const sSpd = e.speed * CONFIG.enemy.strafeSpeedMult;
+            desiredVx = (Math.cos(perp) + Math.cos(ang) * radPush) * sSpd;
+            desiredVy = (Math.sin(perp) + Math.sin(ang) * radPush) * sSpd;
+            if (e.stateTimer <= 0 || dP < CONFIG.enemy.attackRange * 0.78) {
+              e.aiState = 'windup';
+              e.stateTimer = CONFIG.enemy.windupTime;
+              e.vx -= Math.cos(ang) * 95; e.vy -= Math.sin(ang) * 95;
+              triggerSquash(e, 1.18, 0.82);
+            }
+          }
         }
       }
+
+      // Apply Acceleration & Friction (NO direct position stepping!)
+      if (useFriction) {
+        const fd = Math.exp(-(e.isBoss ? CONFIG.boss.friction : CONFIG.enemy.friction) * dt);
+        e.vx *= fd; e.vy *= fd;
+      } else if (moveAccel > 0) {
+        e.vx = expLerp(e.vx, desiredVx, moveAccel, dt);
+        e.vy = expLerp(e.vy, desiredVy, moveAccel, dt);
+      }
+      // Subtle extra knockback settle
       e.x += e.vx * dt; e.y += e.vy * dt;
+
+      // Real speed drives procedural limb / wing / leg phase!
+      const eCurSpd = Math.hypot(e.vx, e.vy);
+      e.moving = eCurSpd > 14;
+      e.animPhase = (e.animPhase || 0) + dt * (e.aiState === 'windup' ? 1.6 : (2.0 + eCurSpd * 0.082));
+      if (e.isBoss && e.moving) {
+        e.walkCycle = (e.walkCycle || 0) + dt * (1.2 + eCurSpd / 34);
+      }
+
+      // Smooth heading & 3D yaw flip
+      const targetH = e.chargeTimer > 0 ? e.chargeAngle : (e.aiState === 'patrol' && e.moving ? Math.atan2(e.vy, e.vx) : ang);
+      e.heading = typeof e.heading === 'number'
+        ? lerpAngle(e.heading, targetH, 1 - Math.exp(-(e.isBoss ? 9 : 13) * dt))
+        : targetH;
+      const eTargetFace = Math.cos(e.heading) >= 0 ? 1 : -1;
+      e.displayYaw = typeof e.displayYaw === 'number' ? expLerp(e.displayYaw, eTargetFace, 14, dt) : eTargetFace;
+
+      // Soft enemy separation
       for (let j = i - 1; j >= 0; j--) {
         const o = state.enemies[j], dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), minD = e.radius + o.radius - 4;
-        if (d < minD && d > 0.01) { const push = (minD - d) * 0.3; e.x += (dx / d) * push; e.y += (dy / d) * push; o.x -= (dx / d) * push; o.y -= (dy / d) * push; }
+        if (d < minD && d > 0.01) {
+          const push = (minD - d) * 0.3;
+          e.x += (dx / d) * push; e.y += (dy / d) * push;
+          o.x -= (dx / d) * push; o.y -= (dy / d) * push;
+        }
       }
       resolveObstacles(e);
-      if (dP < e.radius + p.radius - 3 && e.atkCd <= 0) {
-        e.atkCd = e.isBoss ? 1.0 : 0.95;
-        if (e.isBoss && !(e.attackAnimTimer > 0)) { e.attackAnimDur = 0.52; e.attackAnimTimer = 0.52; }
+      if (e.isBoss && dP < e.radius + p.radius - 3 && e.atkCd <= 0) {
+        e.atkCd = 1.0;
+        if (!(e.attackAnimTimer > 0)) { e.attackAnimDur = 0.52; e.attackAnimTimer = 0.52; }
         damagePlayer(e.dmg);
       }
     }
@@ -3331,14 +3666,14 @@
 
   let lastTs = performance.now();
   function loop(ts) {
-    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    const dt = Math.min(CONFIG.dtMax, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts;
     update(dt); render();
     requestAnimationFrame(loop);
   }
 
   updateMenuStats(); renderHeroGrid(); resize();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js?v=22').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=23').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
