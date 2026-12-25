@@ -1314,7 +1314,7 @@
       x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
       atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
       swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0
+      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
@@ -1689,7 +1689,7 @@
       invuln: 0.8, hitFlash: 0, swingTimer: 0, flipAngle: 0, lungeX: 0, lungeY: 0
     });
     state.projectiles = []; state.particles = []; state.floatTexts = [];
-    state.slashArcs = []; state.afterimages = []; state.lightningBolts = []; state.shockRings = []; state.enemies = []; state.pickups = []; state.chests = []; state.comboCount = 0; state.comboTimer = 0; state.player.charging = false; state.player.heavyCd = 0; state.player.auraBoost = 0;
+    state.slashArcs = []; state.afterimages = []; state.lightningBolts = []; state.shockRings = []; state.enemies = []; state.pickups = []; state.chests = []; state.comboCount = 0; state.comboTimer = 0; state.player.charging = false; state.player.heavyCd = 0; state.player.auraBoost = 0; state.player.vx = 0; state.player.vy = 0; state.player.speedRatio = 0;
   }
 
   function enterStage(stageId) {
@@ -1987,43 +1987,63 @@
       p.flipAngle = hero.acrobat ? (1 - p.dashTimer / 0.25) * Math.PI * 2 * (p.dashVx >= 0 ? 1 : -1) : 0;
       if (Math.random() < 0.85) state.afterimages.push({ x: p.x, y: p.y, life: 0.22, color: hero.accentTint, face: p.face });
     } else {
-      p.flipAngle = 0; p.x += mx * st.speed * dt; p.y += my * st.speed * dt; p.moving = mLen > 0.08;
+      p.flipAngle = 0;
+      const wantMove = mLen > 0.08;
+      const targetVx = wantMove ? mx * st.speed : 0;
+      const targetVy = wantMove ? my * st.speed : 0;
+      // Smooth acceleration / deceleration inertia (feels weighted & fluid instead of robotic!)
+      const accel = wantMove ? 14 : 16;
+      p.vx += (targetVx - p.vx) * Math.min(1, dt * accel);
+      p.vy += (targetVy - p.vy) * Math.min(1, dt * accel);
+      const curSpd = Math.hypot(p.vx, p.vy);
+      p.speedRatio = clamp(curSpd / Math.max(1, st.speed), 0, 1);
+      p.moving = p.speedRatio > 0.08;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
       if (p.moving) {
-        p.moveDirX = mx; p.moveDirY = my;
-        p.runCycle += dt * (11.5 * Math.min(1, mLen));
-        p.stepDustCd -= dt;
-        if (p.stepDustCd <= 0) {
-          p.stepDustCd = 0.17;
+        p.moveDirX = p.vx / Math.max(1, curSpd);
+        p.moveDirY = p.vy / Math.max(1, curSpd);
+        p.runCycle += dt * (7.5 + 6.5 * p.speedRatio);
+        p.stepDustCd -= dt * (0.4 + p.speedRatio * 0.9);
+        if (p.stepDustCd <= 0 && p.speedRatio > 0.28) {
+          p.stepDustCd = 0.22;
           state.particles.push({
-            x: p.x - mx * 12 + rand(-6, 6),
-            y: p.y + 14 - my * 4,
-            vx: -mx * rand(18, 42) + rand(-12, 12),
-            vy: -rand(10, 26),
-            r: rand(3.5, 6.5),
+            x: p.x - p.moveDirX * 14 + rand(-5, 5),
+            y: p.y + 15 - p.moveDirY * 3,
+            vx: -p.moveDirX * rand(16, 36) + rand(-10, 10),
+            vy: -rand(8, 20),
+            r: rand(3.0, 5.8),
             color: state.stageId === 5 ? '#fdba74' : '#e7dcc0',
-            life: 0.34, maxLife: 0.34
+            life: 0.36, maxLife: 0.36
           });
         }
         if (!input.mouseAim) {
-          p.aim = Math.atan2(my, mx);
-          if (Math.abs(mx) > 0.14) p.face = mx >= 0 ? 1 : -1;
+          p.aim = Math.atan2(p.moveDirY, p.moveDirX);
+          if (Math.abs(p.moveDirX) > 0.22) {
+            const newFace = p.moveDirX >= 0 ? 1 : -1;
+            if (newFace !== p.face) {
+              p.face = newFace;
+              p.turnPop = 0.86; // Snappy turn squash instead of paper-thin 0-scale mirror!
+            }
+          }
         }
       } else {
-        p.moveDirX *= Math.pow(0.01, dt);
-        p.moveDirY *= Math.pow(0.01, dt);
-        p.stepDustCd = 0.05;
+        p.stepDustCd = 0.04;
       }
       if (input.mouseAim) {
         p.aim = Math.atan2(input.mouseY + state.cam.y - p.y, input.mouseX + state.cam.x - p.x);
-        if (Math.abs(Math.cos(p.aim)) > 0.14) p.face = Math.cos(p.aim) >= 0 ? 1 : -1;
+        if (Math.abs(Math.cos(p.aim)) > 0.22) {
+          const newFace = Math.cos(p.aim) >= 0 ? 1 : -1;
+          if (newFace !== p.face) { p.face = newFace; p.turnPop = 0.86; }
+        }
       }
-      // Smooth horizontal facing flip (no jarring snap)
-      p.scaleX += (p.face - p.scaleX) * Math.min(1, dt * 16);
-      if (Math.abs(p.scaleX) < 0.08) p.scaleX = p.face * 0.08;
-      // Forward lean into movement direction (minimal sideways lean when walking straight up/down!)
-      const attackLean = p.swingTimer > 0 ? p.face * 0.18 * (p.swingTimer / p.swingDur) : 0;
-      const targetLean = (p.moving ? (p.moveDirX * 0.16) : 0) + attackLean;
-      p.lean += (targetLean - p.lean) * Math.min(1, dt * 12);
+      p.turnPop += (1 - p.turnPop) * Math.min(1, dt * 18);
+      p.scaleX = p.face * p.turnPop;
+      // Natural velocity-driven forward tilt (zero awkward sideways tilt when moving up/down)
+      const attackLean = p.swingTimer > 0 ? p.face * 0.14 * (p.swingTimer / p.swingDur) : 0;
+      const targetLean = (p.moveDirX * p.speedRatio * 0.12) + attackLean;
+      p.lean += (targetLean - p.lean) * Math.min(1, dt * 11);
     }
     resolveObstacles(p);
     if (input.attackHeld || input.keys['Space']) performAttack();
@@ -2467,8 +2487,8 @@
         ctx.restore();
 
         const stride = p.moving ? Math.sin(p.runCycle) : 0;
-        const bob = p.moving ? Math.abs(stride) * 7.5 : Math.sin(state.time * 3.2) * 2.2;
-        const squashY = p.moving ? (1 - Math.abs(stride) * 0.045) : (1 + Math.sin(state.time * 3.2) * 0.015);
+        const bob = p.moving ? Math.abs(stride) * (5.5 * p.speedRatio) : Math.sin(state.time * 3.0) * 2.0;
+        const squashY = p.moving ? (1 - Math.abs(stride) * 0.032 * p.speedRatio) : (1 + Math.sin(state.time * 3.0) * 0.012);
         const stretchX = 1 / squashY;
         const img = IMAGES[hero.img];
         if (img && img.complete && img.naturalWidth > 0) {
@@ -2490,51 +2510,32 @@
           if (p.flipAngle) {
             ctx.translate(0, -targetH * 0.45); ctx.rotate(p.flipAngle); ctx.translate(0, targetH * 0.45);
           } else {
-            ctx.rotate(p.lean);
+            // Natural forward speed-skew (keeps feet grounded cleanly while torso leans smoothly into the run!)
+            const skewX = -p.lean * 0.95 - (p.moving ? Math.sin(p.runCycle * 2) * 0.025 * p.speedRatio : 0);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
           }
           ctx.scale(p.scaleX * stretchX, squashY);
           ctx.filter = p.hitFlash > 0 ? 'brightness(2.8) saturate(0.2)' : stObj.filter;
 
-          // Sezen is already in a dynamic mid-air leap pose; other 7 heroes use articulated leg-stride splitting!
-          const canSplitLegs = hero.id !== 'sezen' && p.moving && !p.flipAngle;
-          if (!canSplitLegs) {
+          // Keep illustration intact (no harsh waist/cape/sword slicing!); only gentle footstep lift when sprinting!
+          const doBootStep = hero.id !== 'sezen' && p.moving && p.speedRatio > 0.2 && !p.flipAngle;
+          if (!doBootStep) {
             ctx.drawImage(img, -targetW / 2, -targetH, targetW, targetH);
           } else {
             const iw = img.naturalWidth, ih = img.naturalHeight;
-            const splitRatio = 0.62;
+            const splitRatio = 0.78; // Below cape/skirt/sword hilt — only lower boots alternate!
             const srcSplitY = ih * splitRatio;
             const srcMidX = iw * 0.5;
             const dstSplitY = -targetH * (1 - splitRatio);
-            const legH = targetH * (1 - splitRatio);
+            const bootH = targetH * (1 - splitRatio);
             const halfW = targetW * 0.5;
-            const overlapSrc = ih * 0.03;
-            const overlapDst = targetH * 0.03;
+            const olSrc = ih * 0.02, olDst = targetH * 0.02;
+            const lLift = -Math.max(0, stride) * 6.5 * p.speedRatio;
+            const rLift = -Math.max(0, -stride) * 6.5 * p.speedRatio;
 
-            const lSwing = stride * 0.28;
-            const rSwing = -stride * 0.28;
-            const lLift = -Math.max(0, stride) * 9;
-            const rLift = -Math.max(0, -stride) * 9;
-
-            // Back/Left leg swinging around hip
-            ctx.save();
-            ctx.translate(-halfW * 0.34, dstSplitY + lLift);
-            ctx.rotate(lSwing);
-            ctx.drawImage(img, 0, srcSplitY - overlapSrc, srcMidX, ih - srcSplitY + overlapSrc, -halfW * 0.66, -overlapDst, halfW, legH + overlapDst);
-            ctx.restore();
-
-            // Front/Right leg swinging opposite around hip
-            ctx.save();
-            ctx.translate(halfW * 0.34, dstSplitY + rLift);
-            ctx.rotate(rSwing);
-            ctx.drawImage(img, srcMidX, srcSplitY - overlapSrc, iw - srcMidX, ih - srcSplitY + overlapSrc, -halfW * 0.34, -overlapDst, halfW, legH + overlapDst);
-            ctx.restore();
-
-            // Upper Body (torso + arms + head + cape + weapon) counter-rocking naturally!
-            ctx.save();
-            ctx.translate(0, dstSplitY + 2);
-            ctx.rotate(stride * 0.045);
-            ctx.drawImage(img, 0, 0, iw, srcSplitY + overlapSrc, -halfW, -targetH * splitRatio, targetW, targetH * splitRatio + overlapDst);
-            ctx.restore();
+            ctx.drawImage(img, 0, srcSplitY - olSrc, srcMidX, ih - srcSplitY + olSrc, -halfW, dstSplitY - olDst + lLift, halfW, bootH + olDst);
+            ctx.drawImage(img, srcMidX, srcSplitY - olSrc, iw - srcMidX, ih - srcSplitY + olSrc, 0, dstSplitY - olDst + rLift, halfW, bootH + olDst);
+            ctx.drawImage(img, 0, 0, iw, srcSplitY + olSrc, -halfW, -targetH, targetW, targetH * splitRatio + olDst);
           }
           ctx.filter = 'none';
         }
