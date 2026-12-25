@@ -51,11 +51,11 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v7.5.0
+      - name: Publish APK to GitHub Release v7.5.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7.5.0
-          name: "أرض الأبطال v7.5.0 — حركة بشرية حقيقية (فخذ + ركبة + ذراعان + رفع السيف فوق الرأس)"
+          tag_name: v7.5.1
+          name: "أرض الأبطال v7.5.1 — حركة الرأس والرقبة الطبيعية مع الجري والضرب والتحية"
           body: |
             إصدار **v7.5.0** من لعبة **أرض الأبطال (Land of Heroes)**!
             - هيكل بشري مفصلي ناعم بتظليل أنمي + **وجه وشعر الأنمي الحقيقي** لكل بطل من الأبطال الـ 8.

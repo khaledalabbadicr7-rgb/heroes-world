@@ -688,16 +688,63 @@
       g.beginPath(); g.ellipse(0, -torsoLen + 1, tw * 0.85, 5.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.restore();
 
-      // 4E. REAL HIGH-DETAIL ANIME HEAD/FACE/HAIR (cropped cleanly from hero_*.png!)
+      // 4E. CONNECTED NECK + NATURAL HUMAN HEAD MOTION (nods, breathes, follows sword/kick/run/bow!)
+      const headAimNod = (typeof p.aim === 'number' && !bowAmt && !p.charging) ? Math.sin(p.aim) * 0.14 : 0;
+      let headTilt = fullLean * 0.72 + headAimNod;
+      let headBobY = 0;
+      let headShiftX = 0;
+
+      if (moving) {
+        // Overlapping action: head nods slightly behind footsteps & tilts dynamically into the run!
+        const nPhase = cyc * 2 - 0.65;
+        headTilt += Math.sin(nPhase) * (0.09 + 0.09 * spd) + (crouching ? 0.10 : 0.10 * spd);
+        headBobY += Math.sin(nPhase - 0.35) * (1.8 + 1.6 * spd);
+        headShiftX += Math.cos(cyc - 0.4) * (1.4 * spd);
+      } else {
+        // Alive subtle breathing nod & gentle look-around while standing idle
+        headTilt += Math.sin(t * 2.4 - 0.55) * 0.065;
+        headBobY += Math.sin(t * 2.4 - 0.85) * 1.1;
+        headShiftX += Math.sin(t * 1.15) * 1.1;
+      }
+
+      if (crouching) {
+        headTilt += 0.14;
+      }
+      if (bowAmt > 0.02) {
+        headTilt = fullLean * 1.15;
+        headBobY += bowAmt * 1.5;
+      }
+      if (p.charging) {
+        // Looks UP heroically at the blazing raised sword with charging tremor!
+        const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
+        headTilt = -0.32 * ch + Math.sin(t * 34) * 0.025 * ch;
+        headBobY -= 1.2 * ch;
+      } else if (p.kickTimer > 0) {
+        const k = 1 - p.kickTimer / (p.kickDur || 0.34);
+        headTilt = -0.26 * Math.sin(k * Math.PI);
+      } else if (p.swingTimer > 0) {
+        const sp = 1 - p.swingTimer / (p.swingDur || 0.24);
+        const combo = p.lastCombo || 1;
+        if (p.isHeavySlam || combo === 1) headTilt = lerp(-0.24, 0.28, sp);
+        else if (combo === 2) headTilt = lerp(0.18, -0.22, sp);
+        else headTilt = 0.22 * Math.sin(sp * Math.PI * 2);
+      }
+      if (p.hitFlash > 0) headTilt -= 0.28;
+
+      const hxFinal = neckX + headShiftX;
+      const hyFinal = neckY + headBobY;
+
+      // Shaded anatomical neck bridge prevents any gap between collar and chin when head tilts/nods
+      drawTaperedLimb(g, shX, shY + 2, hxFinal, hyFinal + 2, 4.8 * scale, 4.0 * scale, pal.skin, pal.armorSh, '#1f1824');
+
       g.save();
-      g.translate(neckX, neckY);
-      g.rotate(fullLean * (bowAmt > 0.1 ? 0.92 : 0.45) + (p.charging ? -0.10 : 0));
+      g.translate(hxFinal, hyFinal);
+      g.rotate(headTilt);
       if (headImg && headImg.complete && headImg.naturalWidth > 0) {
         const hh = 40 * scale * pal.headScale;
         const hw = hh * (headImg.naturalWidth / headImg.naturalHeight);
         g.drawImage(headImg, -hw * pal.headNeckX, -hh * pal.headNeckY, hw, hh);
       } else {
-        // Quick fallback circle only while PNG finishes first load
         g.fillStyle = pal.skin; g.beginPath(); g.arc(0, -14, 12, 0, Math.PI * 2); g.fill();
       }
       g.restore();
