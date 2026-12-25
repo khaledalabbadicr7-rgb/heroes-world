@@ -100,7 +100,14 @@
     ['bousy',  'attack', './assets/sprites/bousy_attack.png?v=8.0.0',  { scale: 1.22, idleFrame: 3 }],
     ['lolita', 'run',    './assets/sprites/lolita_run.png?v=8.0.0',    { scale: 1.18, idleFrame: 0 }],
     ['lolita', 'attack', './assets/sprites/lolita_attack.png?v=8.0.0', { scale: 1.24, idleFrame: 3 }],
-    ['misa',   'run',    './assets/sprites/misa_run.png?v=8.0.0',      { scale: 1.18, idleFrame: 0 }],
+    ['misa',     'run',    './assets/sprites/misa_run.png?v=8.0.0',        { scale: 1.18, idleFrame: 0 }],
+    ['misa',     'attack', './assets/sprites/misa_attack.png?v=10.0.0',    { scale: 1.24, idleFrame: 3 }],
+    ['bedromen', 'run',    './assets/sprites/bedromen_run.png?v=10.0.0',   { scale: 1.20, idleFrame: 0 }],
+    ['bedromen', 'attack', './assets/sprites/bedromen_attack.png?v=10.0.0',{ scale: 1.28, idleFrame: 3 }],
+    ['noyan',    'run',    './assets/sprites/noyan_run.png?v=10.0.0',      { scale: 1.20, idleFrame: 0 }],
+    ['noyan',    'attack', './assets/sprites/noyan_attack.png?v=10.0.0',   { scale: 1.28, idleFrame: 3 }],
+    ['sezen',    'run',    './assets/sprites/sezen_run.png?v=10.0.0',      { scale: 1.18, idleFrame: 0 }],
+    ['sezen',    'attack', './assets/sprites/sezen_attack.png?v=10.0.0',   { scale: 1.24, idleFrame: 3 }],
   ];
   V8_SPRITES.forEach(([hid, st, url, extra]) => {
     const si = new Image();
