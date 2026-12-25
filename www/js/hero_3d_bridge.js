@@ -111,8 +111,8 @@ function buildRig(heroId, gltf) {
   const model = cloneSkinned(gltf.scene);
   model.scale.setScalar(def.scale || 1.0);
   const KEEP_GEAR = {
-    lucy:     new Set(['1H_Sword', 'Round_Shield', 'Knight_Helmet']),
-    misa:     new Set(['1H_Sword', 'Badge_Shield', 'Knight_Helmet']),
+    lucy:     new Set(['1H_Sword', 'Round_Shield']),
+    misa:     new Set(['1H_Sword', 'Badge_Shield']),
     teoman:   new Set(['2H_Sword', 'Knight_Helmet']),
     bedromen: new Set(['2H_Axe']),
     lolita:   new Set(['2H_Staff']),
@@ -127,7 +127,7 @@ function buildRig(heroId, gltf) {
     '1H_Crossbow','2H_Crossbow','Knife','Knife_Offhand'
   ]);
   const keepSet = KEEP_GEAR[heroId] || KEEP_GEAR.lucy;
-  let spineBone = null, hipsBone = null, legL = null, legR = null, shinL = null, shinR = null;
+  let spineBone = null, hipsBone = null, headBone = null, legL = null, legR = null, shinL = null, shinR = null;
   model.traverse(o => {
     if (ALL_GEAR.has(o.name)) {
       o.visible = keepSet.has(o.name);
@@ -136,6 +136,7 @@ function buildRig(heroId, gltf) {
       const n = o.name.toLowerCase();
       if (!hipsBone && (n === 'hips' || n.includes('hip'))) hipsBone = o;
       if (!spineBone && (n === 'spine' || n === 'torso' || n === 'chest')) spineBone = o;
+      if (!headBone && n === 'head') headBone = o;
       if (!legL && n.includes('upperleg') && n.includes('.l')) legL = o;
       if (!legR && n.includes('upperleg') && n.includes('.r')) legR = o;
       if (!shinL && n.includes('lowerleg') && n.includes('.l')) shinL = o;
@@ -144,8 +145,81 @@ function buildRig(heroId, gltf) {
     if (o.isMesh && o.material) {
       o.material = o.material.clone();
       o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
+      // Match Lucy's ranger tunic/cape warmth & Misa's golden dawn guard!
+      if (heroId === 'lucy' && o.name === 'Knight_Cape' && o.material.color) {
+        o.material.color.setHex(0x15803d);
+      } else if (heroId === 'misa' && o.name === 'Knight_Cape' && o.material.color) {
+        o.material.color.setHex(0xca8a04);
+      }
     }
   });
+
+  // Sculpted 3D anime hair + ponytail + tiara for Lucy & Misa (moves 100% locked with head bone in 360°!)
+  if (headBone && (heroId === 'lucy' || heroId === 'misa')) {
+    const isLucy = heroId === 'lucy';
+    const hairCol = isLucy ? 0x9e3f22 : 0xeab84d;
+    const hairDark = isLucy ? 0x6f2814 : 0xb88628;
+    const hairMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.45, metalness: 0.08 });
+    const hairMat2 = new THREE.MeshStandardMaterial({ color: hairDark, roughness: 0.52, metalness: 0.06 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85, emissive: isLucy ? 0x9a3412 : 0x713f12, emissiveIntensity: 0.28 });
+    const gemMat = new THREE.MeshStandardMaterial({ color: isLucy ? 0xf97316 : 0xfef08a, emissive: isLucy ? 0xea580c : 0xfacc15, emissiveIntensity: 0.9, roughness: 0.12 });
+
+    const hGrp = new THREE.Group();
+    // Main hair dome covering male flat-top cleanly
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.61, 18, 14), hairMat);
+    cap.scale.set(1.03, 0.86, 1.02);
+    cap.position.set(0, 0.72, -0.05);
+    hGrp.add(cap);
+    // Back hair sweep covering nape
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), hairMat2);
+    back.scale.set(1.0, 1.02, 0.68);
+    back.position.set(0, 0.44, -0.26);
+    hGrp.add(back);
+    // Sculpted side bangs framing cheeks gracefully
+    [-1, 1].forEach(side => {
+      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), hairMat);
+      lock.scale.set(0.75, 2.05, 0.95);
+      lock.position.set(side * 0.48, 0.34, 0.22);
+      lock.rotation.z = side * -0.14;
+      hGrp.add(lock);
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), hairMat);
+      fringe.scale.set(1.18, 0.58, 0.72);
+      fringe.position.set(side * 0.20, 0.80, 0.44);
+      fringe.rotation.z = side * 0.22;
+      hGrp.add(fringe);
+    });
+    // High bouncy ponytail for Lucy OR flowing golden back cascade for Misa
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.055, 10, 16), goldMat);
+    if (isLucy) {
+      tie.position.set(0, 0.86, -0.58);
+      tie.rotation.x = 0.55;
+      hGrp.add(tie);
+      const pony1 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), hairMat);
+      pony1.scale.set(0.88, 1.65, 0.85);
+      pony1.position.set(0, 0.58, -0.84);
+      pony1.rotation.x = 0.48;
+      hGrp.add(pony1);
+      const ponyTip = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.65, 12), hairMat2);
+      ponyTip.position.set(0, 0.14, -1.04);
+      ponyTip.rotation.x = Math.PI + 0.35;
+      hGrp.add(ponyTip);
+    } else {
+      const mane = new THREE.Mesh(new THREE.SphereGeometry(0.50, 14, 12), hairMat);
+      mane.scale.set(1.06, 1.42, 0.55);
+      mane.position.set(0, 0.18, -0.44);
+      hGrp.add(mane);
+    }
+    // Delicate golden tiara circlet + glowing forehead gem
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.032, 8, 28), goldMat);
+    band.rotation.x = Math.PI / 2 - 0.12;
+    band.position.set(0, 0.85, 0.02);
+    hGrp.add(band);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), gemMat);
+    gem.scale.set(0.85, 1.25, 0.7);
+    gem.position.set(0, 0.90, 0.56);
+    hGrp.add(gem);
+    headBone.add(hGrp);
+  }
   root.add(model);
 
   const mixer = new THREE.AnimationMixer(model);
@@ -478,8 +552,10 @@ window.Hero3DBridge = {
       playClip(rig, 'dodge', 0.06, 1.45, true);
     } else if (p.kickTimer > 0) {
       playClip(rig, 'kick', 0.04, 1.75, true);
-    } else if (p.charging) {
+    } else if (p.charging || (p.specialAuraTimer > 0.45 && (p.specialKind === 'thunder_roar' || p.specialKind === 'holy_aegis' || p.specialKind === 'star_meteor'))) {
       playClip(rig, 'raise', 0.08, 1.0, false);
+    } else if (p.specialAuraTimer > 0.72 && (p.specialKind === 'fire_arrows' || p.specialKind === 'arrow_rain' || p.specialKind === 'lightning_spears' || p.specialKind === 'dagger_storm')) {
+      playClip(rig, 'atk3', 0.06, 1.35, true);
     } else if (p.swingTimer > 0) {
       const combo = p.lastCombo || 1;
       const key = p.isHeavySlam ? 'atk2' : (combo === 3 ? 'atk3' : (combo === 2 ? 'atk2' : 'atk1'));
@@ -513,12 +589,16 @@ window.Hero3DBridge = {
 
     const landDrop = rig.landTimer > 0 ? Math.sin((rig.landTimer / 0.24) * Math.PI) * 0.16 : 0;
     rig.model.position.y = -(rig.crouchBlend * 0.20 + landDrop);
+    const roarLean = (p.specialAuraTimer > 0.55 && p.specialKind === 'thunder_roar') ? -0.18 : 0;
     const sprintLean = (moving && !crouching) ? Math.min(0.16, speedRatio * 0.11) : 0;
-    rig.model.rotation.x = sprintLean + rig.crouchBlend * 0.22 + rig.bowBlend * 0.42;
+    rig.model.rotation.x = sprintLean + roarLean + rig.crouchBlend * 0.22 + rig.bowBlend * 0.42;
 
-    if (styleObj && styleObj.id === 'urban') rimLight.color.setHex(0x38bdf8);
+    if (p.specialAuraTimer > 0 && p.specialAuraColor) rimLight.color.setHex(parseHexColor(p.specialAuraColor, 0xfde047));
+    else if (heroId === 'lucy') rimLight.color.setHex(0xfde68a);
+    else if (styleObj && styleObj.id === 'urban') rimLight.color.setHex(0x38bdf8);
     else if (styleObj && styleObj.id === 'villager') rimLight.color.setHex(0xfbbf24);
     else rimLight.color.setHex(def.tint || 0x34d399);
+    rimLight.intensity = p.specialAuraTimer > 0 ? 2.45 : (heroId === 'lucy' ? 1.55 : 1.15);
 
     renderer.render(scene, camera);
 

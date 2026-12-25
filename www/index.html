@@ -852,14 +852,42 @@
     font-size: 17px;
   }
   #btnBow span { font-size: 8.5px; margin-top: -1px; color: #fdf2f8; }
-  .action-pad { width: 246px; height: 222px; }
+  #btnSpecial {
+    right: 12px;
+    bottom: 176px;
+    width: 66px;
+    height: 66px;
+    border: 2px solid #fff7ed;
+    font-size: 22px;
+    animation: specialPulse 2.1s ease-in-out infinite;
+    box-shadow: 0 0 22px rgba(249, 115, 22, 0.55), 0 8px 20px rgba(0,0,0,0.52);
+  }
+  #btnSpecial span { font-size: 8.5px; font-weight: 900; margin-top: -1px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.92); line-height: 1.05; text-align: center; }
+  @keyframes specialPulse {
+    0%, 100% { filter: brightness(1.0); }
+    50% { filter: brightness(1.18); }
+  }
+  .action-pad { width: 246px; height: 248px; }
+  #comboBadge { bottom: calc(256px + var(--safe-bottom)); }
+  .hero-skill-pill {
+    margin-top: 6px; display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+    color: #fff7ed; border: 1px solid rgba(255,255,255,0.35);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .hero-card-skill {
+    margin-top: 3px; font-size: 9.8px; font-weight: 800; color: #fde68a;
+    background: rgba(15,23,42,0.72); border: 1px solid rgba(253,224,71,0.32);
+    border-radius: 999px; padding: 1px 6px; display: inline-block; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 
   
   @media (max-width: 560px) {
     .hud-center { position: fixed; top: calc(74px + var(--safe-top)); left: 50%; transform: translateX(-50%); max-width: 82vw; }
     .action-pad { right: calc(6px + var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); transform: scale(0.84); transform-origin: bottom right; }
     #joystickZone { left: calc(4px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); transform: scale(0.86); transform-origin: bottom left; }
-    #comboBadge { bottom: calc(230px + var(--safe-bottom)); font-size: 11.5px; }
+    #comboBadge { bottom: calc(242px + var(--safe-bottom)); font-size: 11.5px; }
   }
 
   /* ===== MONETIZATION & AD MODAL ===== */
@@ -964,7 +992,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.1.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.2.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -988,6 +1016,7 @@
         <div class="preview-name">
           <h2 id="previewHeroName">لوسي</h2>
           <span id="previewHeroRole">مبارزة رشيقة</span>
+          <div class="hero-skill-pill" id="previewHeroSkill" style="background:linear-gradient(135deg,#ea580c,#9a3412);">🔥 أسهم النار — تطلق 5 سهام نارية متوهجة!</div>
         </div>
 
         <div class="style-picker" aria-label="اختيار المظهر">
@@ -1032,7 +1061,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1210" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1220" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1106,6 +1135,7 @@
     <button class="pad-btn" id="btnHeal" aria-label="جرعة شفاء">🧪<div class="qty" id="healQty">2</div></button>
     <button class="pad-btn" id="btnDash" aria-label="دحرجة ومهارة">💨<span>مهارة</span><div class="cd-overlay hidden" id="dashCdOverlay"></div></button>
     <button class="pad-btn" id="btnJump" aria-label="قفز">⬆️<span>قفز</span></button>
+    <button class="pad-btn" id="btnSpecial" aria-label="مهارة البطل الخاصة"><em id="specIcon" style="font-style:normal;">🔥</em><span id="specLabel">أسهم النار</span><div class="cd-overlay hidden" id="specCdOverlay"></div></button>
     <button class="pad-btn" id="btnAttack" aria-label="هجوم">⚔️<span>هجوم</span></button>
   </div>
 </div>
@@ -1144,7 +1174,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.1.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.2.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1193,8 +1223,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.1.0"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.1.0"></script>
+<script src="./js/anime_puppet.js?v=12.2.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.2.0"></script>
 <script>
 (() => {
   'use strict';
@@ -1697,14 +1727,22 @@
   };
 
   const HEROES = [
-    { id: 'lucy',     name: 'لوسي',        gender: 'female', role: 'مبارزة رشيقة',         img: './assets/hero_lucy.png',     accentTint: '#34d399', baseHp: 125, baseAtk: 22, baseSpeed: 228, crit: 0.15, dashCd: 2.2 },
-    { id: 'bousy',    name: 'بوسي',        gender: 'female', role: 'صيادة سريعة الضربات',  img: './assets/hero_bousy.png',    accentTint: '#a3e635', baseHp: 118, baseAtk: 21, baseSpeed: 228, crit: 0.25, dashCd: 2.2 },
-    { id: 'lolita',   name: 'لوليتا',      gender: 'female', role: 'ساحرة الطاقة النجمية', img: './assets/hero_lolita.png',   accentTint: '#c084fc', baseHp: 116, baseAtk: 26, baseSpeed: 228, crit: 0.18, dashCd: 2.2 },
-    { id: 'misa',     name: 'ميسا',        gender: 'female', role: 'حارسة الفجر المدرعة',  img: './assets/hero_misa.png',     accentTint: '#fde047', baseHp: 162, baseAtk: 20, baseSpeed: 228, crit: 0.12, dashCd: 2.2 },
-    { id: 'teoman',   name: 'تيومان',      gender: 'male',   role: 'محارب السيف الذهبي',   img: './assets/hero_teoman.png',   accentTint: '#f97316', baseHp: 148, baseAtk: 29, baseSpeed: 228, crit: 0.16, dashCd: 2.2 },
-    { id: 'bedromen', name: 'بيدرومين',    gender: 'male',   role: 'عملاق الفأس الأسطوري', img: './assets/hero_bedromen.png', accentTint: '#fb923c', baseHp: 185, baseAtk: 25, baseSpeed: 228, crit: 0.12, dashCd: 2.2 },
-    { id: 'noyan',    name: 'نويان',       gender: 'male',   role: 'قناص رمح البرق',       img: './assets/hero_noyan.png',    accentTint: '#38bdf8', baseHp: 134, baseAtk: 25, baseSpeed: 228, crit: 0.21, dashCd: 2.2 },
-    { id: 'sezen',    name: 'سيزن أكروبات',gender: 'male',   role: 'بهلوان الخناجر الذهبية',img: './assets/hero_sezen.png',   accentTint: '#eab308', baseHp: 122, baseAtk: 23, baseSpeed: 228, crit: 0.23, dashCd: 2.2, acrobat: true }
+    { id: 'lucy',     name: 'لوسي',        gender: 'female', role: 'مبارزة رشيقة',         img: './assets/hero_lucy.png',     accentTint: '#f97316', baseHp: 125, baseAtk: 22, baseSpeed: 228, crit: 0.15, dashCd: 2.2,
+      skill: { key: 'fire_arrows', name: 'أسهم النار', icon: '🔥', cd: 3.4, color: '#f97316', bg: 'radial-gradient(circle at 35% 30%, #fde047, #ea580c 60%, #9a3412)', desc: 'تطلق 5 سهام نارية متوهجة!' } },
+    { id: 'bousy',    name: 'بوسي',        gender: 'female', role: 'صيادة سريعة الضربات',  img: './assets/hero_bousy.png',    accentTint: '#84cc16', baseHp: 118, baseAtk: 21, baseSpeed: 228, crit: 0.25, dashCd: 2.2,
+      skill: { key: 'arrow_rain', name: 'مطر السهام', icon: '🏹', cd: 3.6, color: '#84cc16', bg: 'radial-gradient(circle at 35% 30%, #d9f99d, #65a30d 60%, #365314)', desc: '7 سهام مطاردة + سرعة رياح!' } },
+    { id: 'lolita',   name: 'لوليتا',      gender: 'female', role: 'ساحرة الطاقة النجمية', img: './assets/hero_lolita.png',   accentTint: '#c084fc', baseHp: 116, baseAtk: 26, baseSpeed: 228, crit: 0.18, dashCd: 2.2,
+      skill: { key: 'star_meteor', name: 'مطر النجوم', icon: '🌌', cd: 4.2, color: '#c084fc', bg: 'radial-gradient(circle at 35% 30%, #f5d0fe, #9333ea 60%, #581c87)', desc: '5 نيازك نجمية تسقط من السماء!' } },
+    { id: 'misa',     name: 'ميسا',        gender: 'female', role: 'حارسة الفجر المدرعة',  img: './assets/hero_misa.png',     accentTint: '#fde047', baseHp: 162, baseAtk: 20, baseSpeed: 228, crit: 0.12, dashCd: 2.2,
+      skill: { key: 'holy_aegis', name: 'فجر مقدس', icon: '🛡️', cd: 4.6, color: '#fde047', bg: 'radial-gradient(circle at 35% 30%, #fef9c3, #eab308 60%, #854d0e)', desc: 'درع ذهبي + شفاء + موجة نور!' } },
+    { id: 'teoman',   name: 'تيومان',      gender: 'male',   role: 'محارب السيف الذهبي',   img: './assets/hero_teoman.png',   accentTint: '#38bdf8', baseHp: 148, baseAtk: 29, baseSpeed: 228, crit: 0.16, dashCd: 2.2,
+      skill: { key: 'thunder_roar', name: 'زئير الرعد', icon: '⚡', cd: 3.8, color: '#38bdf8', bg: 'radial-gradient(circle at 35% 30%, #fef08a, #0ea5e9 55%, #1e3a8a)', desc: 'هالة من جسده وشعاع رعد من فمه!' } },
+    { id: 'bedromen', name: 'بيدرومين',    gender: 'male',   role: 'عملاق الفأس الأسطوري', img: './assets/hero_bedromen.png', accentTint: '#fb923c', baseHp: 185, baseAtk: 25, baseSpeed: 228, crit: 0.12, dashCd: 2.2,
+      skill: { key: 'quake_slam', name: 'زلزال الفأس', icon: '🌋', cd: 4.0, color: '#fb923c', bg: 'radial-gradient(circle at 35% 30%, #fed7aa, #ea580c 60%, #7c2d12)', desc: '3 موجات زلزالية نارية ساحقة!' } },
+    { id: 'noyan',    name: 'نويان',       gender: 'male',   role: 'قناص رمح البرق',       img: './assets/hero_noyan.png',    accentTint: '#38bdf8', baseHp: 134, baseAtk: 25, baseSpeed: 228, crit: 0.21, dashCd: 2.2,
+      skill: { key: 'lightning_spears', name: 'رماح البرق', icon: '🔱', cd: 3.5, color: '#38bdf8', bg: 'radial-gradient(circle at 35% 30%, #e0f2fe, #0284c7 60%, #0c4a6e)', desc: '4 رماح برق خارقة + صواعق!' } },
+    { id: 'sezen',    name: 'سيزن أكروبات',gender: 'male',   role: 'بهلوان الخناجر الذهبية',img: './assets/hero_sezen.png',   accentTint: '#facc15', baseHp: 122, baseAtk: 23, baseSpeed: 228, crit: 0.23, dashCd: 2.2, acrobat: true,
+      skill: { key: 'dagger_storm', name: 'إعصار الخناجر', icon: '✨', cd: 3.2, color: '#facc15', bg: 'radial-gradient(circle at 35% 30%, #fef9c3, #ca8a04 60%, #713f12)', desc: '8 خناجر ذهبية تدور 360°!' } }
   ];
 
   const WEAPONS = [
@@ -1999,11 +2037,11 @@ ${prod.title}
       x: 750, y: 550, radius: 22, hp: 125, maxHp: 125, aim: 0, face: 1,
       atkCd: 0, dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
       swingTimer: 0, swingDur: 0.22, swingDir: 1, lungeX: 0, lungeY: 0,
-      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, crouching: false, bowTimer: 0, bowDur: 1.25, swordTipX: 0, swordTipY: 0, sprintTime: 0, isSprinting: false, walkCycle: 0, z: 0, vz: 0, grounded: true, jumpCount: 0, coyoteTimer: 0, jumpBufferTimer: 0, airSlamActive: false, kneeBend: 0, torsoLean: 0
+      invuln: 0, hitFlash: 0, flipAngle: 0, moving: false, heavyCd: 0, charging: false, chargeTime: 0, auraBoost: 0, raiseLift: 0, vx: 0, vy: 0, runCycle: 0, scaleX: 1, lean: 0, moveDirX: 0, moveDirY: 0, stepDustCd: 0, turnPop: 1, speedRatio: 0, kickTimer: 0, kickDur: 0.34, kickCd: 0, lastCombo: 1, isHeavySlam: false, crouching: false, bowTimer: 0, bowDur: 1.25, swordTipX: 0, swordTipY: 0, sprintTime: 0, isSprinting: false, walkCycle: 0, z: 0, vz: 0, grounded: true, jumpCount: 0, coyoteTimer: 0, jumpBufferTimer: 0, airSlamActive: false, kneeBend: 0, torsoLean: 0, specialCd: 0, specialAuraTimer: 0, specialAuraDur: 1.2, specialAuraColor: '#f97316', specialKind: '', speedBoostTimer: 0
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
-    obstacles: [], particles: [], ambient: [], floatTexts: [], slashArcs: [], afterimages: [], lightningBolts: [], shockRings: [], hitstop: 0, zoom: 1, screenFlash: 0, comboCount: 0, comboTimer: 0,
+    obstacles: [], particles: [], ambient: [], floatTexts: [], slashArcs: [], afterimages: [], lightningBolts: [], shockRings: [], beams: [], meteors: [], hitstop: 0, zoom: 1, screenFlash: 0, comboCount: 0, comboTimer: 0,
     interactTarget: null, respawnTimer: 0, bannerTimer: 0
   };
 
@@ -2945,7 +2983,7 @@ ${prod.title}
       invuln: 0.8, hitFlash: 0, swingTimer: 0, flipAngle: 0, lungeX: 0, lungeY: 0
     });
     state.projectiles = []; state.particles = []; state.floatTexts = [];
-    state.slashArcs = []; state.afterimages = []; state.lightningBolts = []; state.shockRings = []; state.enemies = []; state.pickups = []; state.chests = []; state.comboCount = 0; state.comboTimer = 0; state.player.charging = false; state.player.heavyCd = 0; state.player.auraBoost = 0; state.player.vx = 0; state.player.vy = 0; state.player.speedRatio = 0; state.player.z = 0; state.player.vz = 0; state.player.grounded = true; state.player.jumpCount = 0; state.player.coyoteTimer = 0; state.player.jumpBufferTimer = 0; state.player.airSlamActive = false; state.player.kneeBend = 0; state.player.torsoLean = 0; state.player.walkCycle = 0;
+    state.slashArcs = []; state.afterimages = []; state.lightningBolts = []; state.shockRings = []; state.beams = []; state.meteors = []; state.enemies = []; state.pickups = []; state.chests = []; state.comboCount = 0; state.comboTimer = 0; state.player.charging = false; state.player.heavyCd = 0; state.player.auraBoost = 0; state.player.vx = 0; state.player.vy = 0; state.player.speedRatio = 0; state.player.z = 0; state.player.vz = 0; state.player.grounded = true; state.player.jumpCount = 0; state.player.coyoteTimer = 0; state.player.jumpBufferTimer = 0; state.player.airSlamActive = false; state.player.kneeBend = 0; state.player.torsoLean = 0; state.player.walkCycle = 0; state.player.specialCd = 0; state.player.specialAuraTimer = 0; state.player.speedBoostTimer = 0;
   }
 
   function enterStage(stageId) {
@@ -3242,6 +3280,175 @@ ${prod.title}
     }
   }
 
+  function performSpecialSkill() {
+    if (state.mode === 'menu' || state.paused) return;
+    const p = state.player;
+    const hero = getHeroById(save.selectedHeroId);
+    const sk = hero.skill;
+    if (!sk || p.specialCd > 0) return;
+
+    const st = getComputedStats();
+    p.specialCd = Math.max(1.8, sk.cd - (save.boots || 0) * 0.14);
+    p.specialKind = sk.key;
+    p.specialAuraColor = sk.color;
+    p.crouching = false; el('btnCrouch')?.classList.remove('active');
+
+    // Auto-aim smoothly toward nearest enemy in 360°
+    const tgt = findNearestEnemy(480);
+    if (tgt && !input.mouseAim) p.aim = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    p.heading = p.aim;
+    p.face = Math.cos(p.aim) >= 0 ? 1 : -1;
+    p.auraBoost = 1.0;
+
+    if (sk.key === 'fire_arrows') {
+      // 🔥 LUCY: Radiant flame aura + 5 blazing flaming arrows in a fan!
+      p.specialAuraDur = 1.1; p.specialAuraTimer = 1.1;
+      AudioFX.play('bow'); AudioFX.play('heavy');
+      state.shake = Math.max(state.shake, 7);
+      spawnShockRing(p.x, p.y + 8, 86, '#f97316', 0.36);
+      burst(p.x, p.y - 26, '#fde047', 16, 175);
+      burst(p.x, p.y - 26, '#f97316', 14, 150);
+      for (let i = -2; i <= 2; i++) {
+        const ang = p.aim + i * 0.16;
+        state.projectiles.push({
+          fromPlayer: true, x: p.x + Math.cos(ang) * 26, y: p.y - 24 - (p.z || 0) + Math.sin(ang) * 20,
+          vx: Math.cos(ang) * 610, vy: Math.sin(ang) * 610,
+          dmg: Math.round(st.atk * 1.18), isCrit: i === 0, knock: 210,
+          color: '#f97316', radius: 11, life: 0.95, projType: 'fire_arrow', explodeRadius: 56
+        });
+      }
+      showBanner('🔥 لوسي: أسهم النار المتوهجة!', true, 1.4);
+    } else if (sk.key === 'thunder_roar') {
+      // ⚡ TEOMAN: Massive body aura eruption + roaring THUNDER SPARK BEAM from his MOUTH!
+      p.specialAuraDur = 1.55; p.specialAuraTimer = 1.55;
+      p.invuln = Math.max(p.invuln, 0.72);
+      state.screenFlash = 0.38;
+      state.shake = Math.max(state.shake, 16);
+      AudioFX.play('thunder');
+      setTimeout(() => AudioFX.play('cannon'), 90);
+      // Huge erupting energy aura rings around Teoman's entire body
+      spawnShockRing(p.x, p.y + 12, 132, '#fde047', 0.44);
+      spawnShockRing(p.x, p.y + 12, 175, '#38bdf8', 0.54);
+      burst(p.x, p.y - 28, '#fef08a', 22, 230);
+      burst(p.x, p.y - 28, '#38bdf8', 22, 240);
+      // Roaring Thunder Spark Beam straight from Teoman's MOUTH!
+      const len = 390, ang = p.aim;
+      const mx = p.x + Math.cos(ang) * 16, my = p.y - 46 - (p.z || 0) + Math.sin(ang) * 6;
+      state.beams.push({ x: mx, y: my, angle: ang, len, width: 52, color: '#38bdf8', core: '#fef08a', life: 1.05, maxLife: 1.05, followPlayer: true });
+      // Damage every enemy inside the mouth thunder beam corridor!
+      const ux = Math.cos(ang), uy = Math.sin(ang);
+      for (const e of state.enemies) {
+        const dx = e.x - mx, dy = e.y - my;
+        const proj = dx * ux + dy * uy;
+        const perp = Math.abs(dx * -uy + dy * ux);
+        if (proj >= -24 && proj <= len + e.radius && perp <= 58 + e.radius) {
+          damageEnemy(e, Math.round(st.atk * 2.85), true, ang, 380);
+          spawnLightningBolt(mx, my, e.x, e.y - 16, '#fef08a', 0.34, 4.6, 2);
+          burst(e.x, e.y - 14, '#38bdf8', 12, 210);
+        }
+      }
+      // Subtle recoil from blasting roar!
+      p.vx -= ux * 120; p.vy -= uy * 120;
+      showBanner('⚡ تيومان: هالة الجسد وزئير الرعد!', true, 1.5);
+    } else if (sk.key === 'arrow_rain') {
+      // 🏹 BOUSY: 7 rapid homing emerald hunting arrows + wind speed boost!
+      p.specialAuraDur = 2.6; p.specialAuraTimer = 2.6;
+      p.speedBoostTimer = 3.2;
+      AudioFX.play('bow');
+      spawnShockRing(p.x, p.y + 8, 92, '#84cc16', 0.34);
+      burst(p.x, p.y - 18, '#bef264', 18, 190);
+      for (let i = 0; i < 7; i++) {
+        const ang = p.aim + (i - 3) * 0.32;
+        state.projectiles.push({
+          fromPlayer: true, x: p.x + Math.cos(ang) * 20, y: p.y - 22 + Math.sin(ang) * 16,
+          vx: Math.cos(ang) * 540, vy: Math.sin(ang) * 540,
+          dmg: Math.round(st.atk * 0.92), isCrit: i % 2 === 0, knock: 150,
+          color: '#84cc16', radius: 9, life: 1.25, projType: 'arrow', homing: true
+        });
+      }
+      showBanner('🏹 بوسي: مطر السهام وسرعة الرياح!', true, 1.4);
+    } else if (sk.key === 'star_meteor') {
+      // 🌌 LOLITA: 5 blazing astral meteors slamming down from the sky!
+      p.specialAuraDur = 1.25; p.specialAuraTimer = 1.25;
+      AudioFX.play('magic');
+      burst(p.x, p.y - 34, '#e9d5ff', 18, 190);
+      for (let i = 0; i < 5; i++) {
+        const en = state.enemies[i % Math.max(1, state.enemies.length)];
+        const tx = en ? en.x + rand(-36, 36) : p.x + Math.cos(p.aim + (i - 2) * 0.45) * 155;
+        const ty = en ? en.y + rand(-26, 26) : p.y + Math.sin(p.aim + (i - 2) * 0.45) * 120;
+        state.meteors.push({ x: tx, y: ty, delay: i * 0.14, h: 360, dmg: Math.round(st.atk * 1.55), color: i % 2 === 0 ? '#c084fc' : '#fde047', hit: false });
+      }
+      showBanner('🌌 لوليتا: مطر النيازك النجمية!', true, 1.4);
+    } else if (sk.key === 'holy_aegis') {
+      // 🛡️ MISA: Golden dawn shield + 28% heal + invulnerability + holy shockwave!
+      p.specialAuraDur = 1.9; p.specialAuraTimer = 1.9;
+      p.invuln = Math.max(p.invuln, 1.85);
+      const heal = Math.round(p.maxHp * 0.28);
+      p.hp = Math.min(p.maxHp, p.hp + heal);
+      AudioFX.play('heal'); AudioFX.play('thunder');
+      addFloatText(p.x, p.y - 54, `+${heal} ❤️`, '#fde047', 19);
+      spawnShockRing(p.x, p.y + 8, 170, '#fde047', 0.48);
+      burst(p.x, p.y - 20, '#fef08a', 24, 220);
+      for (const e of state.enemies) {
+        if (dist(p.x, p.y, e.x, e.y) <= 175 + e.radius) damageEnemy(e, Math.round(st.atk * 1.65), true, Math.atan2(e.y - p.y, e.x - p.x), 360);
+      }
+      showBanner('🛡️ ميسا: درع الفجر المقدس!', true, 1.4);
+    } else if (sk.key === 'quake_slam') {
+      // 🌋 BEDROMEN: Leaping axe quake erupting 3 molten lava rings!
+      p.specialAuraDur = 1.25; p.specialAuraTimer = 1.25;
+      p.vz = Math.max(p.vz || 0, 320); p.grounded = false;
+      p.swingTimer = 0.34; p.swingDur = 0.34; p.isHeavySlam = true;
+      AudioFX.play('cannon'); state.shake = Math.max(state.shake, 16);
+      [95, 160, 225].forEach((r, idx) => setTimeout(() => {
+        spawnShockRing(p.x, p.y + 12, r, idx === 0 ? '#fde047' : '#f97316', 0.42);
+        burst(p.x, p.y + 8, idx === 0 ? '#fde047' : '#fb923c', 16, 220);
+      }, idx * 120));
+      for (const e of state.enemies) {
+        if (dist(p.x, p.y, e.x, e.y) <= 220 + e.radius) damageEnemy(e, Math.round(st.atk * 2.45), true, Math.atan2(e.y - p.y, e.x - p.x), 420);
+      }
+      showBanner('🌋 بيدرومين: زلزال الفأس البركاني!', true, 1.4);
+    } else if (sk.key === 'lightning_spears') {
+      // 🔱 NOYAN: 4 piercing cyan lightning-spears + chain arcs!
+      p.specialAuraDur = 1.15; p.specialAuraTimer = 1.15;
+      AudioFX.play('thunder'); state.shake = Math.max(state.shake, 10);
+      for (let i = 0; i < 4; i++) {
+        const ang = p.aim + (i - 1.5) * 0.14;
+        state.projectiles.push({
+          fromPlayer: true, x: p.x + Math.cos(ang) * 28, y: p.y - 22 + Math.sin(ang) * 16,
+          vx: Math.cos(ang) * 720, vy: Math.sin(ang) * 720,
+          dmg: Math.round(st.atk * 1.42), isCrit: true, knock: 220,
+          color: '#38bdf8', radius: 10, life: 0.85, projType: 'spear_bolt'
+        });
+      }
+      let prev = null;
+      for (const e of state.enemies.slice(0, 5)) {
+        if (dist(p.x, p.y, e.x, e.y) < 340) {
+          spawnLightningBolt(prev ? prev.x : p.x, prev ? prev.y - 16 : p.y - 30, e.x, e.y - 16, '#38bdf8', 0.30, 4.0, 2);
+          damageEnemy(e, Math.round(st.atk * 1.25), true, p.aim, 190);
+          prev = e;
+        }
+      }
+      showBanner('🔱 نويان: عاصفة رماح البرق!', true, 1.4);
+    } else if (sk.key === 'dagger_storm') {
+      // ✨ SEZEN: 8 spinning golden daggers bursting 360°!
+      p.specialAuraDur = 1.15; p.specialAuraTimer = 1.15;
+      p.speedBoostTimer = 2.4;
+      AudioFX.play('slash'); AudioFX.play('crit');
+      spawnShockRing(p.x, p.y + 8, 120, '#facc15', 0.36);
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + p.aim;
+        state.projectiles.push({
+          fromPlayer: true, x: p.x + Math.cos(ang) * 22, y: p.y - 18 + Math.sin(ang) * 16,
+          vx: Math.cos(ang) * 580, vy: Math.sin(ang) * 580,
+          dmg: Math.round(st.atk * 1.12), isCrit: true, knock: 190,
+          color: '#facc15', radius: 9, life: 0.82, projType: 'dagger'
+        });
+      }
+      showBanner('✨ سيزن: إعصار الخناجر الذهبية 360°!', true, 1.4);
+    }
+    updateHud();
+  }
+
   function usePotion() {
     if (save.potions <= 0) { showToast('لا تملك جرعات شفاء! اشترها من المتجر'); return; }
     const p = state.player;
@@ -3449,10 +3656,23 @@ ${prod.title}
     const p = state.player, st = getComputedStats(), hero = getHeroById(save.selectedHeroId);
     p.atkCd = Math.max(0, p.atkCd - dt);
     p.heavyCd = Math.max(0, p.heavyCd - dt);
+    p.specialCd = Math.max(0, (p.specialCd || 0) - dt);
+    p.specialAuraTimer = Math.max(0, (p.specialAuraTimer || 0) - dt);
+    p.speedBoostTimer = Math.max(0, (p.speedBoostTimer || 0) - dt);
     p.kickCd = Math.max(0, p.kickCd - dt);
     p.kickTimer = Math.max(0, p.kickTimer - dt);
     if (p.bowTimer > 0) p.bowTimer = Math.max(0, p.bowTimer - dt);
     p.auraBoost = Math.max(0, p.auraBoost - dt * 1.45);
+    if (p.specialAuraTimer > 0 && p.specialKind === 'thunder_roar' && Math.random() < 0.55) {
+      // Crackling electric sparks erupting all around Teoman's body while aura burns!
+      const ra = Math.random() * Math.PI * 2;
+      const sx = p.x + Math.cos(ra) * rand(18, 42);
+      const sy = p.y - rand(6, 78) - (p.z || 0);
+      spawnLightningBolt(sx, sy, sx + rand(-34, 34), sy + rand(-42, 22), Math.random() < 0.5 ? '#38bdf8' : '#fef08a', 0.14, 2.2, 1);
+    }
+    if (p.specialAuraTimer > 0 && p.specialKind === 'fire_arrows' && Math.random() < 0.5) {
+      state.particles.push({ x: p.x + rand(-24, 24), y: p.y - rand(10, 68) - (p.z || 0), vx: rand(-30, 30), vy: -rand(35, 95), r: rand(2.6, 5.2), color: Math.random() < 0.5 ? '#fde047' : '#f97316', life: 0.36, maxLife: 0.36 });
+    }
     if (p.charging) {
       p.crouching = false;
       el('btnCrouch')?.classList.remove('active');
@@ -3522,7 +3742,8 @@ ${prod.title}
         if (!wantMove) p.isSprinting = false;
       }
       const sprintMult = p.isSprinting ? CONFIG.player.sprintMult : 1.0;
-      const stanceSpd = p.crouching ? st.speed * CONFIG.player.crouchMult : (st.speed * sprintMult);
+      const skillSpdMult = (p.speedBoostTimer > 0) ? 1.32 : 1.0;
+      const stanceSpd = (p.crouching ? st.speed * CONFIG.player.crouchMult : (st.speed * sprintMult)) * skillSpdMult;
       if (wantMove) {
         const targetVx = mx * stanceSpd;
         const targetVy = my * stanceSpd;
@@ -4002,6 +4223,11 @@ ${prod.title}
         }
       }
       pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+      if (pr.projType === 'fire_arrow' && Math.random() < 0.9) {
+        state.particles.push({ x: pr.x + rand(-4, 4), y: pr.y + rand(-4, 4), vx: -pr.vx * 0.08 + rand(-25, 25), vy: -rand(15, 55), r: rand(3.5, 7.2), color: Math.random() < 0.45 ? '#fde047' : (Math.random() < 0.5 ? '#f97316' : '#ef4444'), life: 0.24, maxLife: 0.24 });
+      } else if (pr.projType === 'spear_bolt' && Math.random() < 0.6) {
+        state.particles.push({ x: pr.x + rand(-3, 3), y: pr.y + rand(-3, 3), vx: -pr.vx * 0.05 + rand(-20, 20), vy: rand(-20, 20), r: rand(2.2, 4.4), color: Math.random() < 0.5 ? '#e0f2fe' : '#38bdf8', life: 0.16, maxLife: 0.16 });
+      }
       if (pr.x < 30 || pr.y < 30 || pr.x > state.worldW - 30 || pr.y > state.worldH - 30) {
         if (pr.explodeRadius) triggerExplosion(pr);
         else { burst(clamp(pr.x, 30, state.worldW - 30), clamp(pr.y, 30, state.worldH - 30), '#cbd5e1', 5, 95); AudioFX.play('hit_wall'); }
@@ -4044,6 +4270,40 @@ ${prod.title}
       const sr = state.shockRings[i]; sr.life -= dt;
       if (sr.life <= 0) state.shockRings.splice(i, 1);
       else sr.r = sr.maxR * (1 - sr.life / sr.maxLife);
+    }
+    // Roaring Thunder Mouth Beams (Teoman)
+    for (let i = state.beams.length - 1; i >= 0; i--) {
+      const b = state.beams[i]; b.life -= dt;
+      if (b.followPlayer) {
+        b.x = p.x + Math.cos(b.angle) * 16;
+        b.y = p.y - 46 - (p.z || 0) + Math.sin(b.angle) * 6;
+      }
+      if (b.life <= 0) { state.beams.splice(i, 1); continue; }
+      if (Math.random() < 0.85) {
+        const d = rand(20, b.len);
+        const px = b.x + Math.cos(b.angle) * d + rand(-16, 16);
+        const py = b.y + Math.sin(b.angle) * d + rand(-16, 16);
+        state.particles.push({ x: px, y: py, vx: Math.cos(b.angle) * rand(80, 210) + rand(-60, 60), vy: Math.sin(b.angle) * rand(80, 210) + rand(-60, 60), r: rand(2.4, 5.2), color: Math.random() < 0.5 ? '#fef08a' : '#38bdf8', life: 0.2, maxLife: 0.2 });
+      }
+    }
+    // Falling Star Meteors (Lolita)
+    for (let i = state.meteors.length - 1; i >= 0; i--) {
+      const m = state.meteors[i];
+      if (m.delay > 0) { m.delay -= dt; continue; }
+      m.h -= 980 * dt;
+      if (m.h <= 0) {
+        AudioFX.play('cannon');
+        state.shake = Math.max(state.shake, 9);
+        spawnShockRing(m.x, m.y + 8, 98, m.color || '#c084fc', 0.36);
+        burst(m.x, m.y, '#fde047', 16, 220);
+        burst(m.x, m.y, m.color || '#c084fc', 14, 180);
+        for (const e of state.enemies) {
+          if (dist(m.x, m.y, e.x, e.y) <= 95 + e.radius) {
+            damageEnemy(e, m.dmg, true, Math.atan2(e.y - m.y, e.x - m.x), 260);
+          }
+        }
+        state.meteors.splice(i, 1);
+      }
     }
     updateHud();
   }
@@ -4714,6 +4974,60 @@ ${prod.title}
           ctx.beginPath(); ctx.arc(0, auraY, aRad, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
+        // Full-body erupting signature aura during hero special skills!
+        if (p.specialAuraTimer > 0) {
+          const spA = Math.min(1, p.specialAuraTimer / Math.max(0.2, p.specialAuraDur || 1.2));
+          const aCol = p.specialAuraColor || hero.accentTint || '#38bdf8';
+          const jz = p.z || 0;
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          if (p.specialKind === 'thunder_roar') {
+            // ⚡ TEOMAN: Blazing cyan/gold vertical aura flames + spinning rune circle!
+            ctx.save(); ctx.translate(0, 16); ctx.scale(1, 0.42); ctx.rotate(state.time * 4.2);
+            ctx.strokeStyle = '#fde047'; ctx.globalAlpha = 0.9 * spA; ctx.lineWidth = 4.2;
+            ctx.beginPath(); ctx.arc(0, 0, 62 + Math.sin(state.time * 16) * 5, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+            for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 32, Math.sin(a) * 32); ctx.lineTo(Math.cos(a) * 68, Math.sin(a) * 68); ctx.stroke(); }
+            ctx.restore();
+            for (let k = 0; k < 5; k++) {
+              const ox = (k - 2) * 16 + Math.sin(state.time * 22 + k * 1.9) * 5;
+              const fh = 96 + (k === 2 ? 38 : Math.abs(Math.cos(state.time * 15 + k)) * 32);
+              const fg = ctx.createLinearGradient(ox, 16 - jz, ox, 16 - jz - fh);
+              fg.addColorStop(0, 'rgba(56,189,248,' + (0.72 * spA).toFixed(2) + ')');
+              fg.addColorStop(0.5, 'rgba(253,224,71,' + (0.58 * spA).toFixed(2) + ')');
+              fg.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = fg;
+              ctx.beginPath(); ctx.ellipse(ox, 16 - jz - fh * 0.42, 13, fh * 0.54, Math.sin(state.time * 14 + k) * 0.08, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (p.specialKind === 'fire_arrows') {
+            // 🔥 LUCY: Radiant warm sunlit flame halo + glowing petal embers!
+            const lg = ctx.createRadialGradient(0, -48 - jz, 10, 0, -48 - jz, 92);
+            lg.addColorStop(0, 'rgba(254,240,138,' + (0.62 * spA).toFixed(2) + ')');
+            lg.addColorStop(0.45, 'rgba(249,115,22,' + (0.42 * spA).toFixed(2) + ')');
+            lg.addColorStop(1, 'rgba(239,68,68,0)');
+            ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, -48 - jz, 92, 0, Math.PI * 2); ctx.fill();
+            ctx.save(); ctx.translate(0, 16); ctx.scale(1, 0.42); ctx.rotate(-state.time * 3.2);
+            ctx.strokeStyle = '#fb923c'; ctx.globalAlpha = 0.85 * spA; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          } else if (p.specialKind === 'holy_aegis') {
+            // 🛡️ MISA: Glowing golden sacred shield dome!
+            const mg = ctx.createRadialGradient(0, -42 - jz, 18, 0, -42 - jz, 76);
+            mg.addColorStop(0, 'rgba(254,249,195,' + (0.18 * spA).toFixed(2) + ')');
+            mg.addColorStop(0.75, 'rgba(253,224,71,' + (0.52 * spA).toFixed(2) + ')');
+            mg.addColorStop(1, 'rgba(253,224,71,0)');
+            ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, -42 - jz, 76, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fef08a'; ctx.globalAlpha = 0.88 * spA; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(0, -42 - jz, 62 + Math.sin(state.time * 8) * 3, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            const gg = ctx.createRadialGradient(0, -46 - jz, 10, 0, -46 - jz, 78);
+            gg.addColorStop(0, aCol + 'aa');
+            gg.addColorStop(0.6, aCol + '44');
+            gg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = spA * 0.9;
+            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, -46 - jz, 78, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
         // True 360° rigged 3D skeletal hero composited live onto the 2D painted world (falls back seamlessly to AnimePuppet while GLB loads!)
         let tip = null;
         if (window.Hero3DBridge) {
@@ -4751,9 +5065,36 @@ ${prod.title}
     for (const pr of state.projectiles) {
       ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = pr.color; ctx.globalAlpha = 0.5;
-      ctx.beginPath(); ctx.arc(0, 0, pr.radius * 2.1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (pr.projType === 'arrow') {
+      ctx.fillStyle = pr.color; ctx.globalAlpha = pr.projType === 'fire_arrow' ? 0.32 : 0.5;
+      ctx.beginPath(); ctx.arc(0, 0, pr.radius * (pr.projType === 'fire_arrow' ? 1.45 : 2.1), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      if (pr.projType === 'fire_arrow') {
+        // Bold blazing crimson-orange flame arrow body + yellow-white core + sharp arrowhead!
+        ctx.save();
+        const fg = ctx.createLinearGradient(-56, 0, 18, 0);
+        fg.addColorStop(0, 'rgba(185,28,28,0)'); fg.addColorStop(0.32, 'rgba(239,68,68,0.92)'); fg.addColorStop(0.72, 'rgba(249,115,22,0.96)'); fg.addColorStop(1, 'rgba(253,224,71,0.98)');
+        ctx.fillStyle = fg;
+        const wob = Math.sin(state.time * 42 + pr.x) * 3;
+        ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-4, -12 - wob); ctx.lineTo(-56, 0); ctx.lineTo(-4, 12 + wob); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#7c2d12'; ctx.fillRect(-20, -2.5, 32, 5);
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(-14, -1.6, 26, 3.2);
+        // Fletching feathers
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-27, -7); ctx.lineTo(-22, 0); ctx.lineTo(-27, 7); ctx.closePath(); ctx.fill();
+        // Sharp flaming arrowhead
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(28, 0); ctx.lineTo(10, 8); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
+      } else if (pr.projType === 'spear_bolt') {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-44, -4.5, 62, 9);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-32, -2, 52, 4);
+        ctx.beginPath(); ctx.moveTo(14, -8); ctx.lineTo(32, 0); ctx.lineTo(14, 8); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      } else if (pr.projType === 'dagger') {
+        ctx.rotate(state.time * 24);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(4, 0); ctx.lineTo(0, 13); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(0, -3.2); ctx.lineTo(11, 0); ctx.lineTo(0, 3.2); ctx.closePath(); ctx.fill();
+      } else if (pr.projType === 'arrow') {
         ctx.fillStyle = '#fde047'; ctx.fillRect(-16, -2.5, 28, 5);
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(12, -6); ctx.lineTo(22, 0); ctx.lineTo(12, 6); ctx.closePath(); ctx.fill();
       } else {
@@ -4786,6 +5127,54 @@ ${prod.title}
       ctx.beginPath(); ctx.arc(lb.x2, lb.y2, 14 * al, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+
+    // Roaring Thunder Spark Beam straight out of Teoman's MOUTH!
+    if (state.beams.length > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const b of state.beams) {
+        const al = Math.max(0, b.life / b.maxLife);
+        const ex = b.x + Math.cos(b.angle) * b.len;
+        const ey = b.y + Math.sin(b.angle) * b.len;
+        // Wide outer cyan electric glow
+        ctx.strokeStyle = b.color || '#38bdf8'; ctx.globalAlpha = al * 0.65; ctx.lineWidth = b.width * (0.7 + al * 0.65);
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ex, ey); ctx.stroke();
+        // Jagged crackling gold & cyan roar arcs racing down the beam
+        ctx.strokeStyle = '#fde047'; ctx.globalAlpha = al * 0.92; ctx.lineWidth = 10 * al + 2;
+        drawJaggedLine(ctx, b.x, b.y, ex, ey, 16, 26);
+        ctx.strokeStyle = '#38bdf8'; ctx.globalAlpha = al * 0.88; ctx.lineWidth = 6 * al + 1.5;
+        drawJaggedLine(ctx, b.x, b.y, ex, ey, 14, 34);
+        // Blinding white-hot inner plasma core
+        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = al; ctx.lineWidth = 14 * al + 2;
+        drawJaggedLine(ctx, b.x, b.y, ex, ey, 12, 9);
+        // Mouth-origin roaring star flare!
+        const mg = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, 48 * al + 14);
+        mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.35, '#fef08a'); mg.addColorStop(0.7, '#38bdf8'); mg.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.globalAlpha = al; ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(b.x, b.y, 48 * al + 14, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Falling Astral Star Meteors (Lolita)
+    if (state.meteors.length > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const m of state.meteors) {
+        if (m.delay > 0) {
+          ctx.strokeStyle = m.color || '#c084fc'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.ellipse(m.x, m.y + 8, 42, 16, 0, 0, Math.PI * 2); ctx.stroke();
+          continue;
+        }
+        const tFall = clamp(1 - m.h / 360, 0, 1);
+        ctx.strokeStyle = m.color || '#c084fc'; ctx.globalAlpha = 0.5 + tFall * 0.45; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.ellipse(m.x, m.y + 8, 62 * (1 - tFall * 0.25), 24 * (1 - tFall * 0.25), 0, 0, Math.PI * 2); ctx.stroke();
+        const mx = m.x + m.h * 0.28, my = m.y - m.h;
+        const mg = ctx.createLinearGradient(mx + 44, my - 110, mx, my);
+        mg.addColorStop(0, 'rgba(192,132,252,0)'); mg.addColorStop(0.6, m.color || '#c084fc'); mg.addColorStop(1, '#ffffff');
+        ctx.strokeStyle = mg; ctx.lineWidth = 18; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(mx + 44, my - 110); ctx.lineTo(mx, my); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx, my, 15, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // Combat Particles
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -4911,6 +5300,22 @@ ${prod.title}
       if (p.heavyCd > 0.05) { hOv.textContent = p.heavyCd.toFixed(1); hOv.classList.remove('hidden'); }
       else hOv.classList.add('hidden');
     }
+    const specBtn = el('btnSpecial');
+    if (specBtn) {
+      const hero = getHeroById(save.selectedHeroId);
+      const sk = hero && hero.skill;
+      if (sk) {
+        const sIcon = el('specIcon'), sLab = el('specLabel'), sOv = el('specCdOverlay');
+        if (sIcon) sIcon.textContent = sk.icon;
+        if (sLab) sLab.textContent = sk.name;
+        specBtn.style.background = sk.bg;
+        specBtn.style.boxShadow = `0 0 22px ${sk.color}88, 0 8px 20px rgba(0,0,0,0.52)`;
+        if (sOv) {
+          if ((p.specialCd || 0) > 0.05) { sOv.textContent = p.specialCd.toFixed(1); sOv.classList.remove('hidden'); }
+          else sOv.classList.add('hidden');
+        }
+      }
+    }
     const cb = el('comboBadge');
     if (cb) {
       if (state.comboCount > 0 && state.comboTimer > 0) {
@@ -4950,6 +5355,12 @@ ${prod.title}
     ring.style.background = `radial-gradient(ellipse, ${style.ringBg}, transparent 72%)`;
     el('previewHeroName').textContent = hero.name;
     el('previewHeroRole').textContent = hero.role;
+    const pSk = el('previewHeroSkill');
+    if (pSk && hero.skill) {
+      pSk.textContent = `${hero.skill.icon} ${hero.skill.name} — ${hero.skill.desc}`;
+      pSk.style.background = hero.skill.bg;
+      pSk.style.borderColor = hero.skill.color;
+    }
     el('previewStyleBadge').textContent = style.badge;
     el('previewWeaponTag').textContent = `${weapon.icon} ${weapon.name}`;
     el('statAtk').style.width = clamp((st.atk / 145) * 100, 10, 100) + '%'; el('statAtkNum').textContent = st.atk;
@@ -4972,6 +5383,7 @@ ${prod.title}
         <div class="hero-card-info">
           <div class="hero-card-name">${h.name}</div>
           <div class="hero-card-role">${h.role}</div>
+          ${h.skill ? `<div class="hero-card-skill">${h.skill.icon} ${h.skill.name}</div>` : ''}
         </div>`;
       card.addEventListener('click', () => {
         AudioFX.unlock(); AudioFX.play('click');
@@ -5145,6 +5557,7 @@ ${prod.title}
   el('btnKick')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); e.stopPropagation(); performKick(); });
   el('btnCrouch')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); e.stopPropagation(); toggleCrouch(); });
   el('btnBow')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); e.stopPropagation(); triggerBow(); });
+  el('btnSpecial')?.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); e.stopPropagation(); performSpecialSkill(); });
   const btnHeavy = el('btnHeavy');
   if (btnHeavy) {
     btnHeavy.addEventListener('pointerdown', e => { AudioFX.unlock(); e.preventDefault(); e.stopPropagation(); triggerHeavySwordCharge(); });
@@ -5162,6 +5575,7 @@ ${prod.title}
     if (e.code === 'KeyK') { AudioFX.unlock(); performKick(); }
     if (e.code === 'KeyC') { AudioFX.unlock(); toggleCrouch(); }
     if (e.code === 'KeyB') { AudioFX.unlock(); triggerBow(); }
+    if (e.code === 'KeyV' || e.code === 'KeyT') { AudioFX.unlock(); if (!e.repeat) performSpecialSkill(); }
     if (e.code === 'KeyR' || e.code === 'KeyF') { AudioFX.unlock(); if (!e.repeat) triggerHeavySwordCharge(); }
     if (e.code === 'KeyE') { if (state.interactTarget) state.interactTarget.action(); else openShopModal(); }
   });
@@ -5189,13 +5603,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1210')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1220')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1210', '1');
+        sessionStorage.setItem('hw_reloaded_v1220', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=37').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=38').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
