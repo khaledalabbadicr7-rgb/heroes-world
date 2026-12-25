@@ -115,7 +115,7 @@
     if (p.charging && (hs.raise || hs.attack)) return hs.raise ? 'raise' : 'attack';
     if (p.swingTimer > 0 && hs.attack) return 'attack';
     if (p.bowTimer > 0 && hs.idle) return 'idle';
-    if (p.moving && (p.speedRatio || 0) > 0.08 && hs.run) return 'run';
+    if (((!p.grounded && (p.z || 0) > 6) || (p.moving && (p.speedRatio || 0) > 0.08)) && hs.run) return 'run';
     if (hs.idle) return 'idle';
     if (hs.attack) return 'idle_from_attack';
     if (hs.run) return 'idle_from_run';
@@ -137,6 +137,7 @@
     const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
     const actualSpeed = Math.hypot(p.vx || 0, p.vy || 0);
     const walkCyc = typeof p.walkCycle === 'number' ? p.walkCycle : (p.runCycle || 0);
+    const isAirJumpFrame = stateKey === 'run' && !p.grounded && (p.z || 0) > 6;
     const isRunning = stateKey === 'run' && (actualSpeed > 5 || (p.moving && (p.speedRatio || 0) > 0.08));
     const spd = isRunning ? Math.min(1, Math.max(0.25, p.speedRatio || (actualSpeed / 220))) : 0;
     const cyc = walkCyc;
@@ -155,6 +156,8 @@
       const s = 1 - p.swingTimer / (p.swingDur || 0.24);
       if (p.isHeavySlam) frameIdx = Math.min(total - 1, 1 + Math.floor(s * (total - 1)));
       else frameIdx = Math.min(total - 1, Math.floor(s * total));
+    } else if (isAirJumpFrame && !isRunning) {
+      frameIdx = (p.vz || 0) > 0 ? Math.min(total - 1, 2) : Math.min(total - 1, 3);
     } else if (isRunning) {
       frameIdx = Math.floor(Math.abs(walkCyc) * 0.85) % total;
       if (frameIdx < 0) frameIdx += total;
@@ -841,12 +844,12 @@
       const legSwing = (pActualSpd > 5 || moving) ? Math.sin(pWalk) * 0.4 : 0;
       const walkBounce = (pActualSpd > 5 || moving) ? -Math.abs(Math.sin(pWalk)) * (5.5 * Math.min(1.2, Math.max(0.35, spd || pActualSpd / 200))) : 0;
 
-      // Exact hip split & leg x-regions per hero (keeps weapons intact with upper torso!)
+      // Exact hip + KNEE split & leg x-regions per hero (keeps weapons intact with upper torso!)
       const legSpec = (heroId === 'noyan')
-        ? { hipFrac: 0.58, leftX0: 0.30, splitX: 0.52, rightX1: 0.88, keepLeftX: 0.30 }
+        ? { hipFrac: 0.58, kneeFrac: 0.78, leftX0: 0.30, splitX: 0.52, rightX1: 0.88, keepLeftX: 0.30 }
         : (heroId === 'sezen')
-          ? { hipFrac: 0.56, leftX0: 0.28, splitX: 0.56, rightX1: 0.86, keepLeftX: 0 }
-          : { hipFrac: 0.62, leftX0: 0.14, splitX: 0.48, rightX1: 0.86, keepLeftX: 0 };
+          ? { hipFrac: 0.56, kneeFrac: 0.77, leftX0: 0.28, splitX: 0.56, rightX1: 0.86, keepLeftX: 0 }
+          : { hipFrac: 0.62, kneeFrac: 0.80, leftX0: 0.14, splitX: 0.48, rightX1: 0.86, keepLeftX: 0 };
 
       const kneeDrop = airborne ? 0 : kneeBend * 6.5;
       g.save();
@@ -877,28 +880,50 @@
         const sxMid = sw * legSpec.splitX;
         const rx1 = sw * legSpec.rightX1;
 
-        const activeLegSwing = airborne ? (0.30 + kneeBend * 0.24) : legSwing;
-        const legScaleY = 1 - kneeBend * 0.12;
-        if (Math.abs(activeLegSwing) > 0.015 || kneeBend > 0.05) {
-          // LEFT LEG — ctx.save() / translate(hip) / rotate(-activeLegSwing) + knee flex compression
-          const lW = (sxMid - lx0) * (drawW / sw);
-          const lPivotX = -drawW / 2 + ((lx0 + sxMid) * 0.5 / sw) * drawW;
-          g.save();
-          g.translate(lPivotX, hipDy);
-          g.rotate(-activeLegSwing);
-          g.scale(1, legScaleY);
-          g.drawImage(portrait, lx0, hipSy - 4, sxMid - lx0, legSh + 4, -lW / 2, -3, lW, legH + 3);
-          g.restore();
+        const kneeSy = sh * legSpec.kneeFrac;
+        const thighSh = kneeSy - hipSy;
+        const shinSh = sh - kneeSy;
+        const thighH = drawH * (legSpec.kneeFrac - legSpec.hipFrac);
+        const shinH = drawH * (1 - legSpec.kneeFrac);
+        const crouchAmt = crouching ? 0.55 : 0;
+        const walkActive = (pActualSpd > 5 || moving);
 
-          // RIGHT LEG — ctx.save() / translate(hip) / rotate(+activeLegSwing) + knee flex compression
-          const rW = (rx1 - sxMid) * (drawW / sw);
-          const rPivotX = -drawW / 2 + ((sxMid + rx1) * 0.5 / sw) * drawW;
+        // True 2-segment Hip -> Thigh -> KNEE JOINT -> Shin/Boot angles!
+        // Facing RIGHT (+1): forward thigh lifts (-angle? Wait: canvas Y-down +rotate = CW = LEFT/back; -rotate = CCW = RIGHT/forward)
+        // So lifting thigh forward = negative angle; bending knee BACK = positive angle!
+        const lHipAng = airborne
+          ? (-0.42 - kneeBend * 0.25)
+          : (walkActive ? -Math.sin(pWalk) * 0.44 : -crouchAmt * 0.48);
+        const rHipAng = airborne
+          ? (0.28 + kneeBend * 0.16)
+          : (walkActive ? Math.sin(pWalk) * 0.44 : -crouchAmt * 0.34);
+        const lKneeBend = airborne
+          ? (0.72 + kneeBend * 0.25)
+          : (walkActive ? Math.max(0.06, Math.sin(pWalk + 0.9) * 0.56 + kneeBend * 0.22) : crouchAmt * 0.85);
+        const rKneeBend = airborne
+          ? (0.58 + kneeBend * 0.22)
+          : (walkActive ? Math.max(0.06, Math.sin(pWalk + Math.PI + 0.9) * 0.56 + kneeBend * 0.22) : crouchAmt * 0.65);
+
+        const drawArticulatedLeg = (sx0, sWidth, hipAng, kBend) => {
+          const legW = sWidth * (drawW / sw);
+          const pivotX = -drawW / 2 + ((sx0 + sWidth * 0.5) / sw) * drawW;
           g.save();
-          g.translate(rPivotX, hipDy);
-          g.rotate(activeLegSwing);
-          g.scale(1, legScaleY);
-          g.drawImage(portrait, sxMid, hipSy - 4, rx1 - sxMid, legSh + 4, -rW / 2, -3, rW, legH + 3);
+          g.translate(pivotX, hipDy);
+          g.rotate(hipAng);
+          // Upper Thigh (Hip -> Knee)
+          g.drawImage(portrait, sx0, hipSy - 4, sWidth, thighSh + 8, -legW / 2, -4, legW, thighH + 8);
+          // True Knee Joint Pivot -> Lower Shin & Boot bends backward cleanly!
+          g.translate(0, thighH - 1);
+          g.rotate(kBend);
+          g.drawImage(portrait, sx0, kneeSy - 4, sWidth, shinSh + 4, -legW / 2, -4, legW, shinH + 4);
           g.restore();
+        };
+
+        if (walkActive || airborne || kneeBend > 0.05 || crouching) {
+          // Back/Left articulated leg with real bending knee
+          drawArticulatedLeg(lx0, sxMid - lx0, lHipAng, lKneeBend);
+          // Front/Right articulated leg with real bending knee
+          drawArticulatedLeg(sxMid, rx1 - sxMid, rHipAng, rKneeBend);
 
           // Keep Noyan's spear shaft connected seamlessly to upper body/hand
           if (legSpec.keepLeftX > 0) {

@@ -51,17 +51,18 @@ jobs:
         with:
           name: heroes-world-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish APK to GitHub Release v9.5.0
+      - name: Publish APK to GitHub Release v9.7.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v9.6.0
-          name: "أرض الأبطال v9.5.0 — تدوير الأرجل والأذرع بـ walkCycle للأبطال والأعداء مع عصا التحكم"
+          tag_name: v9.7.0
+          name: "أرض الأبطال v9.7.0 — مفاصل ركبة حقيقية (فخذ ← ركبة ← ساق) + قفز z + زر قفز + تحديث تلقائي"
           body: |
-            إصدار **v9.5.0** من لعبة **أرض الأبطال (Land of Heroes)**!
-            - حساب السرعة الفعلية `speed = Math.hypot(vx, vy)` وتحديث `walkCycle += speed * dt * 0.08` عندما `speed > 5` والعودة تدريجياً للصفر عند التوقف للأبطال والأعداء.
-            - فصل الساق اليمنى واليسرى وتدويرهما بـ `save()/translate()/rotate(±Math.sin(walkCycle) * 0.4)` وعكس الذراعين ورفع الجذع والرأس بـ `Math.abs(Math.sin(walkCycle))`.
-            - تقوية عصا التحكم (Joystick) على الجوال وتحديث `vx/vy` فقط.
-            - **اللعب الفوري:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=950
+            إصدار **v9.7.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - مفاصل ركبة حقيقية من قطعتين (فخذ ← مفصل ركبة ← ساق وحذاء) لـ **بيدرومين ونويان وسيزن أكروبات** أثناء المشي والجري والانحناء والقفز!
+            - إطار قفز مثني الركبة لـ **لوسي وتيومان وبوسي ولوليتا وميسا** حتى عند القفز في المكان!
+            - القفز الفيزيائي على محور `z` (قفزة مزدوجة + ضربة هوائية ساحقة) وزر **قفز** منفصل وعزل اللمس المتعدد بـ `e.stopPropagation()`.
+            - تحديث تلقائي للمتصفح (`sw.js v26`) وظهور شارة `v9.7.0` في القائمة الرئيسية وقائمة الإيقاف المؤقت.
+            - **اللعب الفوري:** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=970
           files: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:
