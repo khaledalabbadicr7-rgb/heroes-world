@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.3.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.3.1)</title>
   <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
@@ -222,7 +222,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.3.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.3.1 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -316,7 +316,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.3.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.3.1</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
@@ -566,10 +566,11 @@
     // 4. THREE.JS WORLD & BIOMES
     // =========================================================
     const canvas = $('glCanvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const isMobile3D = window.innerWidth < 800 || /Android|iPhone|iPad/i.test(navigator.userAgent);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile3D, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile3D ? 1.25 : 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = isMobile3D ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
 
@@ -581,7 +582,8 @@
     const hemi = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.95); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff7dc, 2.0);
     sun.position.set(16, 28, 16); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.near = 2; sun.shadow.camera.far = 90;
+    const shSz = isMobile3D ? 512 : 1024;
+    sun.shadow.mapSize.set(shSz, shSz); sun.shadow.camera.near = 2; sun.shadow.camera.far = 90;
     sun.shadow.camera.left = -30; sun.shadow.camera.right = 30; sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
     scene.add(sun);
     const rim = new THREE.DirectionalLight(0x60a5fa, 0.72); rim.position.set(-18, 12, -16); scene.add(rim);

@@ -45,13 +45,19 @@ function lerpAngle(a, b, t) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 }
 
-const SIZE = 320;
+const SIZE = 224;
 let renderer = null, scene = null, camera = null, rimLight = null;
 let ready = false, failed = false;
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const gltfCache = new Map();
 const loadingSet = new Set();
+
+// Mobile FPS Boost: LRU pose-cache for 3D enemy/boss frames (avoids 10+ WebGL renders per frame!)
+const enemyPoseCache = new Map();
+const MAX_POSE_CACHE = 96;
+let cacheFillsThisFrame = 0;
+let lastHeroFrameTag = -1;
 
 let currentHeroId = null;
 let rig = null;
@@ -62,7 +68,7 @@ function initGL() {
   try {
     const off = document.createElement('canvas');
     off.width = SIZE; off.height = SIZE;
-    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: false, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     renderer.setPixelRatio(1);
     renderer.setSize(SIZE, SIZE, false);
     renderer.setClearColor(0x000000, 0);
@@ -451,38 +457,78 @@ window.Hero3DBridge = {
     const heading = typeof e.heading === 'number'
       ? e.heading
       : (eSpd > 4 ? Math.atan2(e.vy, e.vx) : Math.atan2((opts.playerY || e.y) - e.y, (opts.playerX || e.x) - e.x));
-    // True 360° Three.js rotation facing heading (front, back, sides, diagonals!)
-    r.root.rotation.y = Math.atan2(Math.cos(heading), Math.sin(heading));
+    // Reset per-frame enemy render budget whenever hero time ticks
+    if (Math.abs(t - lastHeroFrameTag) > 0.002) { lastHeroFrameTag = t; cacheFillsThisFrame = 0; }
+
+    // True 360° Three.js rotation facing heading (quantized to 24 crisp angles for LRU cache!)
+    const yawBins = isBoss ? 24 : 16;
+    const rawYaw = Math.atan2(Math.cos(heading), Math.sin(heading));
+    const qYawBin = ((Math.round((rawYaw / (Math.PI * 2)) * yawBins) % yawBins) + yawBins) % yawBins;
+    const qYaw = (qYawBin / yawBins) * Math.PI * 2;
 
     const st = ENEMY_STYLES[e.type] || { scale: 0.96, tint: 0xa855f7 };
     const colHex = isBoss ? parseHexColor(e.aura, 0xef4444) : parseHexColor(e.rim || e.color, st.tint);
-    rimLight.color.setHex(colHex);
 
-    const sc = isBoss ? 1.24 : st.scale;
-    r.model.scale.setScalar(sc);
-    r.model.position.y = 0;
-    r.model.rotation.x = eSpd > 25 ? 0.08 : 0;
-
-    // Pick exact 3D skeletal clip driven independently per enemy phase!
+    // Pick exact 3D skeletal clip & quantized phase
     const phase = (e.seed || 0) * 0.7;
+    let clipKey = 'idle', poseT = t * 0.95 + phase, pBin = 0;
     if (e.hitFlash > 0) {
-      poseClipAt(r, 'hit', 0.14);
+      clipKey = 'hit'; poseT = 0.14; pBin = 0;
     } else if (e.attackAnimTimer > 0) {
-      const pAtk = 1 - e.attackAnimTimer / (e.attackAnimDur || 0.52);
-      poseClipAt(r, isBoss ? 'atk3' : 'atk1', Math.min(0.95, Math.max(0, pAtk)) * 0.85);
+      clipKey = isBoss ? 'atk3' : 'atk1';
+      const pAtk = Math.min(0.95, Math.max(0, 1 - e.attackAnimTimer / (e.attackAnimDur || 0.52)));
+      pBin = Math.floor(pAtk * 6);
+      poseT = (pBin / 6) * 0.85;
     } else if (e.telegraph === 'slam' || e.telegraph === 'charge' || e.aiState === 'windup') {
-      poseClipAt(r, 'raise', t * 0.65 + phase);
+      clipKey = 'raise'; pBin = Math.floor((t * 4 + phase) % 4); poseT = (pBin / 4) * 0.75;
     } else if (e.chargeTimer > 0) {
-      poseClipAt(r, 'run', t * 1.65 + phase);
+      clipKey = 'run'; pBin = Math.floor((t * 8 + phase) % 6); poseT = (pBin / 6) * 0.7;
     } else if (eSpd > 12) {
-      const walkKey = (eSpd > (isBoss ? 105 : 85)) ? 'run' : 'walk';
-      poseClipAt(r, walkKey, Math.abs(e.walkCycle || t * 2) * 0.28 + phase);
+      clipKey = (eSpd > (isBoss ? 105 : 85)) ? 'run' : 'walk';
+      pBin = Math.floor((Math.abs(e.walkCycle || t * 2) * 1.4 + phase) % 6);
+      poseT = (pBin / 6) * 0.85;
     } else {
-      poseClipAt(r, 'idle', t * 0.95 + phase);
+      clipKey = 'idle'; pBin = Math.floor((t * 2.5 + phase) % 4); poseT = (pBin / 4) * 1.0;
     }
 
-    showOnlyRig(r);
-    renderer.render(scene, camera);
+    const cacheKey = `${isBoss ? 'B' : 'M'}_${colHex.toString(16)}_${clipKey}_${qYawBin}_${pBin}_${eSpd > 25 ? 1 : 0}`;
+    let sprite = enemyPoseCache.get(cacheKey);
+    if (!sprite && cacheFillsThisFrame < 2) {
+      cacheFillsThisFrame++;
+      r.root.rotation.y = qYaw;
+      rimLight.color.setHex(colHex);
+      r.model.scale.setScalar(isBoss ? 1.24 : st.scale);
+      r.model.position.y = 0;
+      r.model.rotation.x = eSpd > 25 ? 0.08 : 0;
+      poseClipAt(r, clipKey, poseT);
+      showOnlyRig(r);
+      renderer.render(scene, camera);
+
+      const cs = isBoss ? 192 : 128;
+      sprite = document.createElement('canvas');
+      sprite.width = cs; sprite.height = cs;
+      sprite.getContext('2d').drawImage(renderer.domElement, 0, 0, cs, cs);
+      if (enemyPoseCache.size >= MAX_POSE_CACHE) {
+        const oldestKey = enemyPoseCache.keys().next().value;
+        enemyPoseCache.delete(oldestKey);
+      }
+      enemyPoseCache.set(cacheKey, sprite);
+    } else if (sprite) {
+      // Refresh LRU order
+      enemyPoseCache.delete(cacheKey);
+      enemyPoseCache.set(cacheKey, sprite);
+    } else {
+      // Instant fallback to closest cached canvas or live render without exceeding frame budget
+      r.root.rotation.y = rawYaw;
+      rimLight.color.setHex(colHex);
+      r.model.scale.setScalar(isBoss ? 1.24 : st.scale);
+      r.model.position.y = 0;
+      r.model.rotation.x = eSpd > 25 ? 0.08 : 0;
+      poseClipAt(r, clipKey, poseT);
+      showOnlyRig(r);
+      renderer.render(scene, camera);
+      sprite = renderer.domElement;
+    }
 
     const hopZ = isBoss ? Math.max(0, e.z || 0) : ((e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
     const drawH = isBoss ? 228 : (138 * (st.scale / 0.96));
@@ -504,11 +550,16 @@ window.Hero3DBridge = {
       g.restore();
     }
 
-    g.save();
-    if (e.hitFlash > 0) g.filter = 'brightness(2.4) saturate(0.2)';
-    g.drawImage(renderer.domElement, -drawH / 2, groundY + footOff - hopZ - drawH, drawH, drawH);
-    g.filter = 'none';
-    g.restore();
+    g.drawImage(sprite, -drawH / 2, groundY + footOff - hopZ - drawH, drawH, drawH);
+    // Ultra-fast additive hit flash (replaces catastrophic CPU g.filter!)
+    if (e.hitFlash > 0) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.52;
+      g.fillStyle = '#fffbeb';
+      g.beginPath(); g.ellipse(0, groundY - hopZ - drawH * 0.38, drawH * 0.22, drawH * 0.28, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
     return true;
   },
   draw(g, p, hero, styleObj, t, opts = {}) {
@@ -614,11 +665,15 @@ window.Hero3DBridge = {
     const targetH = (opts.height || 152) * 1.24;
     const drawW = targetH;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
-    g.save();
-    if (p.hitFlash > 0) g.filter = 'brightness(2.2) saturate(0.3)';
     g.drawImage(renderer.domElement, -drawW / 2, groundY + 38 - jumpZ - liftY - targetH, drawW, targetH);
-    g.filter = 'none';
-    g.restore();
+    if (p.hitFlash > 0) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.48;
+      g.fillStyle = '#fff7ed';
+      g.beginPath(); g.ellipse(0, groundY - jumpZ - liftY - 56, 30, 44, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
 
     if (slashData) {
       drawSlashRibbon(g, groundY, jumpZ + liftY, heading, slashData.combo, slashData.sp, slashData.heavy, glowCol, '#ffffff');
