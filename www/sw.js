@@ -1,9 +1,9 @@
-const CACHE_NAME = 'heroes-world-v16';
+const CACHE_NAME = 'heroes-world-v17';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './js/anime_puppet.js?v=7.5.2',
+  './js/anime_puppet.js?v=8.0.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -29,6 +29,16 @@ const ASSETS = [
   './assets/heads/head_bedromen.png?v=7.5.0',
   './assets/heads/head_noyan.png?v=7.5.0',
   './assets/heads/head_sezen.png?v=7.5.0',
+  './assets/sprites/teoman_run.png?v=8.0.0',
+  './assets/sprites/teoman_attack.png?v=8.0.0',
+  './assets/sprites/teoman_kick.png?v=8.0.0',
+  './assets/sprites/lucy_run.png?v=8.0.0',
+  './assets/sprites/lucy_attack.png?v=8.0.0',
+  './assets/sprites/bousy_run.png?v=8.0.0',
+  './assets/sprites/bousy_attack.png?v=8.0.0',
+  './assets/sprites/lolita_run.png?v=8.0.0',
+  './assets/sprites/lolita_attack.png?v=8.0.0',
+  './assets/sprites/misa_run.png?v=8.0.0',
   './assets/boss_ogre.png',
   './assets/boss_warlord.png',
   './assets/boss_scorpion.png',

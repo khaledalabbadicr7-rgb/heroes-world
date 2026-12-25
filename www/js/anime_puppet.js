@@ -88,17 +88,40 @@
     spriteSheets[heroId][stateName] = config;
   }
 
-  function pickSpriteState(p) {
-    if (p.kickTimer > 0) return 'kick';
-    if (p.charging) return 'raise';
-    if (p.swingTimer > 0) return p.isHeavySlam ? 'slam' : 'attack';
-    if (p.bowTimer > 0) return 'bow';
-    if (p.crouching) return p.moving ? 'crouch_walk' : 'crouch';
-    if (p.moving && (p.speedRatio || 0) > 0.08) return 'run';
-    return 'idle';
+  // ===== Auto-Register Hand-Drawn Multi-Frame Anime Sprite Sheets (v8.0.0) =====
+  const V8_SPRITES = [
+    ['teoman', 'run',    './assets/sprites/teoman_run.png?v=8.0.0',    { scale: 1.18, idleFrame: 0 }],
+    ['teoman', 'attack', './assets/sprites/teoman_attack.png?v=8.0.0', { scale: 1.24, idleFrame: 3 }],
+    ['teoman', 'kick',   './assets/sprites/teoman_kick.png?v=8.0.0',   { scale: 1.18 }],
+    ['lucy',   'run',    './assets/sprites/lucy_run.png?v=8.0.0',      { scale: 1.18, idleFrame: 0 }],
+    ['lucy',   'attack', './assets/sprites/lucy_attack.png?v=8.0.0',   { scale: 1.24, idleFrame: 3 }],
+    ['bousy',  'run',    './assets/sprites/bousy_run.png?v=8.0.0',     { scale: 1.18, idleFrame: 0 }],
+    ['bousy',  'attack', './assets/sprites/bousy_attack.png?v=8.0.0',  { scale: 1.22, idleFrame: 3 }],
+    ['lolita', 'run',    './assets/sprites/lolita_run.png?v=8.0.0',    { scale: 1.18, idleFrame: 0 }],
+    ['lolita', 'attack', './assets/sprites/lolita_attack.png?v=8.0.0', { scale: 1.24, idleFrame: 3 }],
+    ['misa',   'run',    './assets/sprites/misa_run.png?v=8.0.0',      { scale: 1.18, idleFrame: 0 }],
+  ];
+  V8_SPRITES.forEach(([hid, st, url, extra]) => {
+    const si = new Image();
+    si.src = url;
+    registerSpriteSheet(hid, st, { img: si, cols: 4, rows: 1, frames: 4, ...extra });
+  });
+
+  function pickSpriteState(p, heroId) {
+    const hs = spriteSheets[heroId];
+    if (!hs) return null;
+    if (p.kickTimer > 0 && hs.kick) return 'kick';
+    if (p.charging && (hs.raise || hs.attack)) return hs.raise ? 'raise' : 'attack';
+    if (p.swingTimer > 0 && hs.attack) return 'attack';
+    if (p.bowTimer > 0 && hs.idle) return 'idle';
+    if (p.moving && (p.speedRatio || 0) > 0.08 && hs.run) return 'run';
+    if (hs.idle) return 'idle';
+    if (hs.attack) return 'idle_from_attack';
+    if (hs.run) return 'idle_from_run';
+    return null;
   }
 
-  function drawSpriteFrame(g, sheet, p, t, targetH, face, styleObj) {
+  function drawSpriteFrame(g, sheet, stateKey, p, t, targetH, face, hero, styleObj) {
     const img = sheet.img;
     if (!img || !img.complete || img.naturalWidth === 0) return false;
     const cols = sheet.cols || sheet.frames || 4;
@@ -106,27 +129,121 @@
     const total = sheet.frames || cols * rows;
     const fw = img.naturalWidth / cols;
     const fh = img.naturalHeight / rows;
+
     let frameIdx = 0;
-    if (p.kickTimer > 0) frameIdx = Math.min(total - 1, Math.floor((1 - p.kickTimer / (p.kickDur || 0.34)) * total));
-    else if (p.swingTimer > 0) frameIdx = Math.min(total - 1, Math.floor((1 - p.swingTimer / (p.swingDur || 0.24)) * total));
-    else if (p.bowTimer > 0) frameIdx = Math.min(total - 1, Math.floor((1 - p.bowTimer / (p.bowDur || 1.25)) * total));
-    else {
-      const fps = (sheet.fps || 10) * (p.moving ? Math.max(0.65, p.speedRatio || 1) : 1);
-      frameIdx = Math.floor(p.moving ? (p.runCycle || 0) * 0.95 : t * fps) % total;
+    let isRaiseHold = false;
+    const crouching = !!p.crouching && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0);
+    const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
+
+    if (stateKey === 'idle_from_attack') {
+      frameIdx = sheet.idleFrame != null ? sheet.idleFrame : (total - 1);
+    } else if (stateKey === 'idle_from_run') {
+      frameIdx = sheet.idleFrame != null ? sheet.idleFrame : 0;
+    } else if (p.kickTimer > 0) {
+      const k = 1 - p.kickTimer / (p.kickDur || 0.34);
+      frameIdx = Math.min(total - 1, Math.floor(k * total));
+    } else if (p.charging) {
+      frameIdx = 0; // Frame 0 = BOTH HANDS RAISING SWORD/STAFF/BOW HIGH OVERHEAD!
+      isRaiseHold = true;
+    } else if (p.swingTimer > 0) {
+      const s = 1 - p.swingTimer / (p.swingDur || 0.24);
+      if (p.isHeavySlam) frameIdx = Math.min(total - 1, 1 + Math.floor(s * (total - 1)));
+      else frameIdx = Math.min(total - 1, Math.floor(s * total));
+    } else if (p.moving && (p.speedRatio || 0) > 0.08) {
+      frameIdx = Math.floor((p.runCycle || 0) * 1.15) % total;
       if (frameIdx < 0) frameIdx += total;
+    } else {
+      frameIdx = sheet.idleFrame != null ? sheet.idleFrame : 0;
     }
-    const drawH = targetH * (sheet.scale || 1);
+
+    const colIdx = frameIdx % cols;
+    const rowIdx = Math.floor(frameIdx / cols);
+    const pal = HERO_PALETTES[hero && hero.id] || HERO_PALETTES.teoman;
+    const glowCol = (hero && hero.accentTint) || pal.wCol || '#fbbf24';
+
+    const drawH = targetH * (sheet.scale || 1.16);
     const drawW = drawH * (fw / fh);
+    const groundY = 16;
+    const liftY = (p.raiseLift || 0) * (isRaiseHold ? 0.85 : 0.6);
+    const breath = (!p.moving && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0)) ? Math.sin(t * 2.8) * 0.018 : 0;
+    const sx = (crouching ? 1.07 : 1) * (p.turnPop || 1);
+    const sy = (crouching ? 0.82 : (1 + breath));
+    const tilt = bowAmt * 0.56 + (crouching ? 0.14 : 0);
+
+    // 1. Dynamic Ground Contact Shadow
+    const airScale = Math.max(0.45, 1 - liftY / 58);
     g.save();
-    g.fillStyle = 'rgba(0,0,0,0.42)';
-    g.beginPath(); g.ellipse(0, 16, 26, 9, 0, 0, Math.PI * 2); g.fill();
-    g.translate(0, (sheet.anchorY || 16) - (p.raiseLift || 0));
-    g.scale(face * (p.turnPop || 1), 1);
-    g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : (styleObj.filter || 'none');
-    g.drawImage(img, (frameIdx % cols) * fw, Math.floor(frameIdx / cols) * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
+    g.fillStyle = 'rgba(0,0,0,0.44)';
+    g.beginPath();
+    g.ellipse(0, groundY, 30 * airScale, 10 * airScale, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+
+    // 2. Samurai Rune Circle + Feathered Vertical Aura during Heavy Raise Hold
+    if (isRaiseHold) {
+      const ch = Math.min(1, (p.chargeTime || 0) / 0.6);
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const beamW = 54 + ch * 16;
+      const beamH = drawH + liftY + 60;
+      g.translate(0, groundY - beamH * 0.45);
+      g.scale(1, (beamH * 0.6) / beamW);
+      const pil = g.createRadialGradient(0, 0, 4, 0, 0, beamW);
+      pil.addColorStop(0, glowCol + '64');
+      pil.addColorStop(0.5, glowCol + '28');
+      pil.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = pil;
+      g.beginPath(); g.arc(0, 0, beamW, 0, Math.PI * 2); g.fill();
+      g.restore();
+
+      g.save();
+      g.translate(0, groundY); g.scale(1, 0.42); g.rotate(t * 2.5);
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = pal.wEdge || '#fff7d6'; g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, 56, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = glowCol; g.lineWidth = 2;
+      g.setLineDash([12, 8]);
+      g.beginPath(); g.arc(0, 0, 42, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      g.restore();
+    }
+
+    // 3. Sakura Petals during Samurai Honor Bow
+    if (bowAmt > 0.08) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) {
+        const px = Math.sin(t * 2.4 + i * 1.4) * 38 + face * 14;
+        const py = -112 + ((t * 42 + i * 24) % 128);
+        g.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#fde68a';
+        g.globalAlpha = bowAmt * 0.9;
+        g.beginPath(); g.ellipse(px, py, 4.8, 2.3, t * 2 + i, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+
+    // 4. Render Crisp Hand-Drawn Multi-Frame Anime Sprite!
+    g.save();
+    g.translate(0, groundY - liftY + 8);
+    if (p.flipAngle) {
+      g.translate(0, -drawH * 0.45);
+      g.rotate(p.flipAngle);
+      g.translate(0, drawH * 0.45);
+    }
+    g.scale(face * sx, sy);
+    if (tilt) g.rotate(tilt);
+    if (isRaiseHold) {
+      g.translate(Math.sin(t * 38) * 1.2, 0);
+    }
+    g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : ((styleObj && styleObj.filter) || 'none');
+    g.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
     g.filter = 'none';
     g.restore();
-    return true;
+
+    return {
+      x: isRaiseHold ? face * 14 : face * 48,
+      y: isRaiseHold ? -drawH - liftY + 12 : -drawH * 0.48 - liftY
+    };
   }
 
   // ===== Smooth Tapered Anatomical Limb Helper (ZERO boxy rectangles!) =====
@@ -357,11 +474,15 @@
       const face = p.face < 0 ? -1 : 1;
       const targetH = opts.height || 150;
 
-      // 1) If real hand-drawn multi-frame sprite sheet is registered (v8.0), play it!
-      const stName = pickSpriteState(p);
-      const sheet = spriteSheets[heroId] && (spriteSheets[heroId][stName] || (stName === 'crouch_walk' && spriteSheets[heroId].crouch));
-      if (sheet && drawSpriteFrame(g, sheet, p, t, targetH, face, styleObj)) {
-        return { x: face * 42, y: p.charging ? -targetH - 12 : -targetH * 0.5 };
+      // 1) Play REAL hand-drawn 4-frame side-profile anime sprite sheets whenever registered (v8.0.0)!
+      const stName = pickSpriteState(p, heroId);
+      if (stName) {
+        const keyLookup = stName === 'idle_from_attack' ? 'attack' : (stName === 'idle_from_run' ? 'run' : stName);
+        const sheet = spriteSheets[heroId] && spriteSheets[heroId][keyLookup];
+        if (sheet) {
+          const tip = drawSpriteFrame(g, sheet, stName, p, t, targetH, face, hero, styleObj);
+          if (tip) return tip;
+        }
       }
 
       // 2) Otherwise render our smooth anatomical human rig with the hero's REAL anime head!
