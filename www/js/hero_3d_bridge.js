@@ -47,7 +47,7 @@ function lerpAngle(a, b, t) {
 
 const isMobileBridge = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) < 820;
 // Tight balanced padding so long weapons NEVER clip AND faces get maximum sharp pixels!
-const CAM_PAD_K = 1.42;
+const CAM_PAD_K = 1.38;
 const setWideCam = (isTpp = false) => {
   if (isTpp) {
     camera.position.set(0, 1.02 + (1.92 - 1.02) * CAM_PAD_K, 6.05 * CAM_PAD_K);
@@ -57,10 +57,10 @@ const setWideCam = (isTpp = false) => {
     camera.lookAt(0, 0.98, 0);
   }
 };
-let baseHeroSize = 384;
-let heroSize = 384;
-let bossCacheSize = 304;
-let minionCacheSize = 224;
+let baseHeroSize = 416;
+let heroSize = 416;
+let bossCacheSize = 328;
+let minionCacheSize = 240;
 let bridgeDynScale = 1.0;
 let heroBlitCanvas = null, heroBlitCtx = null, heroRenderTick = 0, heroLastAtkTok = '', heroAvgFrameMs = 16.6;
 let renderer = null, scene = null, camera = null, rimLight = null;
@@ -74,7 +74,7 @@ const loadingSet = new Set();
 const enemyPoseCache = new Map();
 const enemyFallbackByClip = new Map();
 const enemyFallbackByRig = { B: null, M: null };
-const MAX_POSE_CACHE = 300;
+const MAX_POSE_CACHE = 380;
 let cacheFillsThisFrame = 0;
 let lastHeroFrameTag = -1;
 let qualityMode = 'hd';
@@ -90,8 +90,8 @@ function initGL() {
       const rawQ = localStorage.getItem('heroes_world_save_v1');
       if (rawQ) {
         const q0 = JSON.parse(rawQ).gfxQuality;
-        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 416 : 448; bossCacheSize = isMobileBridge ? 320 : 352; minionCacheSize = isMobileBridge ? 240 : 256; }
-        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 288; bossCacheSize = 240; minionCacheSize = 176; }
+        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 448 : 480; bossCacheSize = isMobileBridge ? 352 : 384; minionCacheSize = isMobileBridge ? 256 : 272; }
+        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 320; bossCacheSize = 256; minionCacheSize = 192; }
       }
     } catch (_) {}
     const off = document.createElement('canvas');
@@ -103,7 +103,7 @@ function initGL() {
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.30;
 
     scene = new THREE.Scene();
     // 3/4 isometric camera matching the exact 2D painted arena angle!
@@ -111,15 +111,15 @@ function initGL() {
     setWideCam(false);
 
     // Crisp bright studio 4-light rig so EVERY hero's eyes/face (even under hoods!) & monster skulls shine clearly!
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x4b6e22, 1.78);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x567a29, 1.92);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff8e1, 2.25);
+    const sun = new THREE.DirectionalLight(0xfff9e6, 2.35);
     sun.position.set(4, 8, 6);
     scene.add(sun);
-    const faceFill = new THREE.DirectionalLight(0xfffdf6, 1.15);
-    faceFill.position.set(0, 1.8, 8);
+    const faceFill = new THREE.DirectionalLight(0xffffff, 1.55);
+    faceFill.position.set(0, 2.2, 8.5);
     scene.add(faceFill);
-    rimLight = new THREE.DirectionalLight(0x38bdf8, 1.28);
+    rimLight = new THREE.DirectionalLight(0x60a5fa, 1.38);
     rimLight.position.set(-5, 4, -5);
     scene.add(rimLight);
 
@@ -163,6 +163,7 @@ function buildRig(heroId, gltf) {
   ]);
   const keepSet = KEEP_GEAR[heroId] || KEEP_GEAR.lucy;
   let spineBone = null, hipsBone = null, headBone = null, legL = null, legR = null, shinL = null, shinR = null;
+  let enemyEyeMats = [], enemyCloakMats = [];
   model.traverse(o => {
     if (ALL_GEAR.has(o.name)) {
       o.visible = keepSet.has(o.name);
@@ -178,6 +179,13 @@ function buildRig(heroId, gltf) {
       if (!shinR && n.includes('lowerleg') && n.includes('.r')) shinR = o;
     }
     if (o.isMesh && o.material) {
+      if (renderer && o.material.map) {
+        const maxA = Math.min(4, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 1);
+        if (o.material.map.anisotropy < maxA) { o.material.map.anisotropy = maxA; o.material.map.needsUpdate = true; }
+      }
+      if ((o.name === 'Rogue_Head_Hooded' || o.name === 'Knight_Head' || o.name === 'Barbarian_Head' || o.name === 'Mage_Head') && typeof o.material.roughness === 'number') {
+        o.material.roughness = Math.min(0.62, o.material.roughness);
+      }
       // Match Lucy's ranger tunic/cape warmth & Misa's golden dawn guard! (Avoid cloning materials for every mesh!)
       if (heroId === 'lucy' && o.name === 'Knight_Cape' && o.material.color) {
         o.material = o.material.clone();
@@ -191,6 +199,21 @@ function buildRig(heroId, gltf) {
         o.material = o.material.clone();
         o.material.color.setHex(0xb91c1c);
         o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
+      } else if (o.material.name === 'Glow' || (o.parent && /Eyes/i.test(o.parent.name)) || /Eyes/i.test(o.name)) {
+        // Vivid glowing 3D eyes on every Boss & Small Monster skull!
+        o.material = new THREE.MeshBasicMaterial({ color: (heroId === '__boss') ? 0xfde047 : 0x38bdf8 });
+        enemyEyeMats.push(o.material);
+      } else if ((o.parent && /Cloak/i.test(o.parent.name)) || /Cloak/i.test(o.name)) {
+        o.material = o.material.clone();
+        o.material.color.setHex((heroId === '__boss') ? 0x991b1b : 0x6d28d9);
+        o.material.roughness = 0.62;
+        enemyCloakMats.push(o.material);
+      } else if ((heroId === '__boss') && ((o.parent && /Helmet/i.test(o.parent.name)) || /Helmet/i.test(o.name))) {
+        // Rich dark gunmetal boss helmet so bright white skull jaw & blazing eyes POP dramatically!
+        o.material = o.material.clone();
+        o.material.color.setHex(0x64748b);
+        o.material.metalness = 0.55;
+        o.material.roughness = 0.36;
       }
     }
   });
@@ -202,33 +225,33 @@ function buildRig(heroId, gltf) {
     const bandMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.15 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.25 });
     const tGrp = new THREE.Group();
-    const tCap = new THREE.Mesh(new THREE.SphereGeometry(0.60, 18, 14), tHair);
-    tCap.scale.set(1.04, 0.82, 1.03);
-    tCap.position.set(0, 0.72, -0.05);
+    const tCap = new THREE.Mesh(new THREE.SphereGeometry(0.59, 20, 16), tHair);
+    tCap.scale.set(1.03, 0.78, 1.02);
+    tCap.position.set(0, 0.81, -0.06);
     tGrp.add(tCap);
-    // Clean spiky bangs above eyes (leaves eyes, brows, nose & mouth 100% exposed!)
-    [[-0.24, 0.83, 0.44, 0.28], [0.0, 0.87, 0.46, 0.0], [0.24, 0.83, 0.44, -0.28]].forEach(([x, y, z, rz]) => {
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 10), tHair);
+    // Clean spiky bangs well above eyes (100% of eyes, brows, nose & mouth clearly visible!)
+    [[-0.24, 0.92, 0.44, 0.30], [0.0, 0.96, 0.46, 0.0], [0.24, 0.92, 0.44, -0.30]].forEach(([x, y, z, rz]) => {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.40, 12), tHair);
       sp.position.set(x, y, z);
-      sp.rotation.x = 0.55;
+      sp.rotation.x = 0.50;
       sp.rotation.z = rz;
       tGrp.add(sp);
     });
     // Back layered spikes
-    [[-0.28, 0.52, -0.46], [0.0, 0.56, -0.52], [0.28, 0.52, -0.46]].forEach(([x, y, z]) => {
-      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.50, 10), tHair2);
+    [[-0.28, 0.58, -0.46], [0.0, 0.62, -0.52], [0.28, 0.58, -0.46]].forEach(([x, y, z]) => {
+      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.50, 12), tHair2);
       bk.position.set(x, y, z);
       bk.rotation.x = -2.25;
       tGrp.add(bk);
     });
-    // Crimson warrior headband + small gold crest
-    const hBand = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.048, 10, 28), bandMat);
+    // Crimson warrior headband + small gold crest positioned cleanly above brows
+    const hBand = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.044, 12, 30), bandMat);
     hBand.rotation.x = Math.PI / 2 - 0.10;
-    hBand.position.set(0, 0.84, 0.01);
+    hBand.position.set(0, 0.91, 0.01);
     tGrp.add(hBand);
     const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), goldMat);
     crest.scale.set(0.95, 1.15, 0.65);
-    crest.position.set(0, 0.87, 0.56);
+    crest.position.set(0, 0.94, 0.55);
     tGrp.add(crest);
     headBone.add(tGrp);
   }
@@ -246,7 +269,7 @@ function buildRig(heroId, gltf) {
     // Main hair dome covering male flat-top cleanly
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.61, 18, 14), hairMat);
     cap.scale.set(1.03, 0.86, 1.02);
-    cap.position.set(0, 0.72, -0.05);
+    cap.position.set(0, 0.80, -0.06);
     hGrp.add(cap);
     // Back hair sweep covering nape
     const back = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), hairMat2);
@@ -262,7 +285,7 @@ function buildRig(heroId, gltf) {
       hGrp.add(lock);
       const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), hairMat);
       fringe.scale.set(1.18, 0.58, 0.72);
-      fringe.position.set(side * 0.20, 0.80, 0.44);
+      fringe.position.set(side * 0.22, 0.88, 0.44);
       fringe.rotation.z = side * 0.22;
       hGrp.add(fringe);
     });
@@ -290,11 +313,11 @@ function buildRig(heroId, gltf) {
     // Delicate golden tiara circlet + glowing forehead gem
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.032, 8, 28), goldMat);
     band.rotation.x = Math.PI / 2 - 0.12;
-    band.position.set(0, 0.85, 0.02);
+    band.position.set(0, 0.91, 0.02);
     hGrp.add(band);
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), gemMat);
     gem.scale.set(0.85, 1.25, 0.7);
-    gem.position.set(0, 0.90, 0.56);
+    gem.position.set(0, 0.96, 0.55);
     hGrp.add(gem);
     headBone.add(hGrp);
   }
@@ -340,7 +363,7 @@ function buildRig(heroId, gltf) {
     bank: 0,
     lastTime: 0,
     hitFlashMatRestore: [],
-    hipsBone, spineBone, headBone, legL, legR, shinL, shinR,
+    hipsBone, spineBone, headBone, legL, legR, shinL, shinR, enemyEyeMats, enemyCloakMats,
     baseHipsY: hipsBone ? hipsBone.position.y : 0,
     hitAt: -10,
     crouchBlend: 0,
@@ -532,9 +555,9 @@ window.Hero3DBridge = {
     if (m === qualityMode && ready) return;
     qualityMode = m;
     bridgeDynScale = 1.0;
-    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 416 : 448; bossCacheSize = isMobileBridge ? 320 : 352; minionCacheSize = isMobileBridge ? 240 : 256; }
-    else if (m === 'smooth') { baseHeroSize = heroSize = 288; bossCacheSize = 240; minionCacheSize = 176; }
-    else { baseHeroSize = heroSize = 384; bossCacheSize = 304; minionCacheSize = 224; }
+    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 448 : 480; bossCacheSize = isMobileBridge ? 352 : 384; minionCacheSize = isMobileBridge ? 256 : 272; }
+    else if (m === 'smooth') { baseHeroSize = heroSize = 320; bossCacheSize = 256; minionCacheSize = 192; }
+    else { baseHeroSize = heroSize = 416; bossCacheSize = 328; minionCacheSize = 240; }
     enemyPoseCache.clear();
     enemyFallbackByClip.clear();
     enemyFallbackByRig.B = null;
@@ -628,8 +651,14 @@ window.Hero3DBridge = {
     }
 
     const leanFlag = eSpd > 25 ? 1 : 0;
-    const cacheKey = `${rigTag}_${clipKey}_${qYawBin}_${pBin}_${leanFlag}`;
-    const clipFallbackKey = `${rigTag}_${clipKey}`;
+    const eColorGrp = isBoss
+      ? (e.bossKey === 'ogre' ? 'G' : (e.bossKey === 'colossus' ? 'C' : (e.bossKey === 'scorpion' ? 'Y' : 'R')))
+      : ((e.type === 'slime' || e.type === 'goblin') ? 'G'
+        : (e.type === 'imp' || e.type === 'lava_beast') ? 'R'
+        : (e.type === 'shadow' || e.type === 'crow') ? 'V'
+        : (e.type === 'bandit' || e.type === 'boar' || e.type === 'scorpion' || e.type === 'sandmage') ? 'Y' : 'C');
+    const cacheKey = `${rigTag}_${eColorGrp}_${clipKey}_${qYawBin}_${pBin}_${leanFlag}`;
+    const clipFallbackKey = `${rigTag}_${eColorGrp}_${clipKey}`;
     let sprite = enemyPoseCache.get(cacheKey);
 
     const slowFrame = (opts.dt || 0.016) > 0.032;
@@ -642,10 +671,19 @@ window.Hero3DBridge = {
     } else if ((cacheFillsThisFrame < 1 && !slowFrame) || !enemyFallbackByRig[rigTag]) {
       // Max 1 WebGL enemy bake per frame (except very first frame for this rig!)
       cacheFillsThisFrame++;
+      const E_PAL = {
+        G: { eye: 0x4ade80, cloak: 0x15803d, rim: 0x86efac },
+        R: { eye: 0xfde047, cloak: 0x991b1b, rim: 0xfb923c },
+        V: { eye: 0xe879f9, cloak: 0x5b21b6, rim: 0xc084fc },
+        Y: { eye: 0xfef08a, cloak: 0xb45309, rim: 0xfbbf24 },
+        C: { eye: 0x38bdf8, cloak: 0x0369a1, rim: 0x7dd3fc }
+      }[eColorGrp];
+      if (r.enemyEyeMats) r.enemyEyeMats.forEach(m => m.color.setHex(E_PAL.eye));
+      if (r.enemyCloakMats) r.enemyCloakMats.forEach(m => m.color.setHex(E_PAL.cloak));
       r.root.rotation.y = qYaw;
-      rimLight.color.setHex(isBoss ? 0xfbbf24 : 0xdbeafe);
-      rimLight.intensity = isBoss ? 1.45 : 1.2;
-      r.model.scale.setScalar(isBoss ? 1.24 : 0.96);
+      rimLight.color.setHex(E_PAL.rim);
+      rimLight.intensity = isBoss ? 1.65 : 1.38;
+      r.model.scale.setScalar(isBoss ? 1.30 : 1.00);
       r.model.position.y = 0;
       r.model.rotation.x = leanFlag ? 0.08 : 0;
       setWideCam(false);
@@ -673,7 +711,7 @@ window.Hero3DBridge = {
     }
 
     const hopZ = isBoss ? Math.max(0, e.z || 0) : ((e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
-    const drawH = isBoss ? 228 : (138 * (st.scale / 0.96));
+    const drawH = isBoss ? 252 : (156 * (st.scale / 0.96));
     const footOff = isBoss ? 44 : Math.round(drawH * 0.22);
     const groundY = isBoss ? 24 : (e.radius * 0.78);
 
@@ -902,7 +940,7 @@ window.Hero3DBridge = {
     drawCompass360(g, groundY, heading, glowCol, '#fff7d6', moving || p.dashTimer > 0 || !!slashData, 37);
     g.restore();
 
-    const targetH = (opts.height || 152) * 1.28;
+    const targetH = (opts.height || 152) * 1.36;
     const padHeroH = targetH * CAM_PAD_K;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
     const oldCenterY = (groundY + 38 - jumpZ - liftY) - 0.5 * targetH;
