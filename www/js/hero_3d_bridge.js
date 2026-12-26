@@ -711,8 +711,8 @@ window.Hero3DBridge = {
     }
 
     const hopZ = isBoss ? Math.max(0, e.z || 0) : ((e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
-    const drawH = isBoss ? 252 : (156 * (st.scale / 0.96));
-    const footOff = isBoss ? 44 : Math.round(drawH * 0.22);
+    const drawH = isBoss ? 204 : (122 * (st.scale / 0.96));
+    const footOff = isBoss ? Math.round(drawH * 0.19) : Math.round(drawH * 0.22);
     const groundY = isBoss ? 24 : (e.radius * 0.78);
 
     // Distinct per-type colored aura ring on ground (differentiates enemy types with ZERO extra WebGL cost!)
@@ -720,7 +720,7 @@ window.Hero3DBridge = {
       g.save();
       g.translate(0, groundY); g.scale(1, 0.42); g.globalCompositeOperation = 'lighter';
       g.strokeStyle = colStr; g.globalAlpha = 0.82; g.lineWidth = 4.6;
-      g.beginPath(); g.arc(0, 0, 56 + Math.sin(t * 6) * 3, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(0, 0, 48 + Math.sin(t * 6) * 2.5, 0, Math.PI * 2); g.stroke();
       g.restore();
     } else if (e.aiState === 'windup') {
       g.save();
@@ -935,15 +935,16 @@ window.Hero3DBridge = {
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.42)';
     g.beginPath();
-    g.ellipse(0, groundY, (crouching ? 31 : 27) * airScale, 10 * airScale, 0, 0, Math.PI * 2);
+    g.ellipse(0, groundY, (crouching ? 26 : 23) * airScale, 8.5 * airScale, 0, 0, Math.PI * 2);
     g.fill();
-    drawCompass360(g, groundY, heading, glowCol, '#fff7d6', moving || p.dashTimer > 0 || !!slashData, 37);
+    drawCompass360(g, groundY, heading, glowCol, '#fff7d6', moving || p.dashTimer > 0 || !!slashData, 31);
     g.restore();
 
-    const targetH = (opts.height || 152) * 1.36;
+    const targetH = (opts.height || 144) * 1.15;
     const padHeroH = targetH * CAM_PAD_K;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
-    const oldCenterY = (groundY + 38 - jumpZ - liftY) - 0.5 * targetH;
+    const footOffHero = Math.round(targetH * 0.185);
+    const oldCenterY = (groundY + footOffHero - jumpZ - liftY) - 0.5 * targetH;
     g.drawImage((isMobileBridge && heroBlitCanvas) ? heroBlitCanvas : renderer.domElement, -padHeroH / 2, oldCenterY - 0.5 * padHeroH, padHeroH, padHeroH);
     if (p.hitFlash > 0) {
       g.save();

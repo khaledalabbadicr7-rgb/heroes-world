@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.13.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.14.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -258,7 +258,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.13.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.14.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -363,7 +363,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.13.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.14.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
@@ -1414,7 +1414,7 @@
     function spawnEnemy(isBoss, x, z, stageDef) {
       const gltf = isBoss ? warriorGLTF : minionGLTF; if (!gltf) return;
       const auraCol = isBoss ? parseInt(stageDef.bossColor) : 0xa855f7;
-      const rig = createRig(gltf, isBoss ? 1.78 : 1.04, auraCol);
+      const rig = createRig(gltf, isBoss ? 1.56 : 0.90, auraCol);
       rig.root.position.set(x, 0, z); scene.add(rig.root);
       const hp = isBoss ? stageDef.bossHp : (58 + stageDef.id * 18);
       enemies.push({ isBoss, rig, x, z, vx: 0, vz: 0, yaw: 0, hp, maxHp: hp, spd: isBoss ? 4.0 : 3.3, dmg: isBoss ? stageDef.bossDmg : (8 + stageDef.id * 3), atkCd: 0.7, atkT: 0, hitT: 0, deadT: 0, name: isBoss ? stageDef.bossName : 'وحش' });
@@ -1434,7 +1434,7 @@
       const h = getHero(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
       const g = await loadGLB(h.model);
       if (playerRig) scene.remove(playerRig.root);
-      playerRig = createRig(g, 1.08, stObj.color || h.color);
+      playerRig = createRig(g, 0.94, stObj.color || h.color);
       playerRig.root.scale.setScalar(getHeroScale3D(h.id));
       playerRig.root.position.set(player.x, player.y, player.z);
       playerRig.root.rotation.y = player.yaw;
