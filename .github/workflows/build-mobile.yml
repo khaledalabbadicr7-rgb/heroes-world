@@ -76,13 +76,15 @@ jobs:
       - name: Clean up temporary keystore file
         if: always()
         run: rm -f "${{ github.workspace }}/android/app/release.keystore"
-      - name: Publish APK & AAB to GitHub Release v12.5.3
+      - name: Publish APK & AAB to GitHub Release v12.6.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.5.3
-          name: "أرض الأبطال v12.5.3 — إزالة تقطيع الموسيقى نهائياً + تخفيف لاغ الجوال!"
+          tag_name: v12.6.0
+          name: "أرض الأبطال v12.6.0 — موسيقى ملحمية أكشن جديدة كلياً (صفر لاغ)!"
           body: |
-            إصدار **v12.5.3** من لعبة **أرض الأبطال (Land of Heroes)**!
+            إصدار **v12.6.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - **موسيقى ملحمية أكشن جديدة كلياً (2D و3D):** لحن حرب بطولي جديد بإيقاع `4/4` في مقام `E Minor / Phrygian` (طابع Elden Ring / Two Steps From Hell) من `64` نبضة (`Em → C → D → Em → G → C → B7`) مع **جوقة/أوتار ملحمية**، **صدى قاعة أوركسترا** (`OfflineAudioContext`)، **طبول تايكو**، و**نحاسيات + Power Chords مشوّحة**!
+            - **صفر تأثير على السلاسة:** كل الموسيقى مُصنّعة مسبقاً وتعمل بعقدة صوت واحدة (`loop = true`) على خيط الصوت الحقيقي للجوال بدون `setTimeout`، مع إبقاء كل تحسينات السلاسة و`DRS` من `v12.5.3` كاملة!
             - **إصلاح جذري لتقطيع الموسيقى (0% حمل أثناء اللعب!):**
               - تحويل الموسيقى الأكشنية في `2D/Hybrid` و`3D` من مؤقت `setTimeout` إلى **مقطع صوتي مُصنّع مسبقاً عبر `OfflineAudioContext`** يُشغَّل بعقدة صوت واحدة (`loop = true`) على خيط الصوت الحقيقي للجوال مع `latencyHint: 'playback'` — **مستحيل تتقطع الموسيقى حتى وقت الزحام!**
             - **تخفيف لاغ الجوال الإضافي:**
@@ -103,8 +105,8 @@ jobs:
               - إلغاء `closures` المتكررة في `drawList` كل إطار، وتخفيف كثافة العناصر المحيطية في العالم المفتوح (`16` شجرة / `11` عمود / `15` وحش).
               - تخطي إعادة خبز صور الوحوش 3D مؤقتاً عند هبوط الإطارات (`hero_3d_bridge.js`).
             - **يشمل جميع ميزات v12.5.0:** الموسيقى الأكشنية، الكاميرا الواسعة، دعم اللعب بالعرض والطول، وملف `app-release.aab` الموقّع رسمياً (`API 36`).
-            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1253
-            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1253
+            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1260
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1260
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab

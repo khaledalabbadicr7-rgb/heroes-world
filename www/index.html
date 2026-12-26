@@ -998,7 +998,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.3</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.6.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1180,7 +1180,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.3</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.6.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1599,47 +1599,47 @@
       src.start(now); src.stop(now + 0.46);
     },
 
-    // 48-step relentless high-energy action themes (8 bars × 6 galloping beats — ZERO sleepy gaps!)
+    // 64-step 4/4 EPIC WAR SOUNDTRACK (E Minor / Phrygian — Two Steps From Hell × Elden Ring feel!)
+    // Progression: Em | Em | C | D | Em | G | C | B7 (completely new heroic theme, 0% runtime CPU!)
     getTrackData(mode) {
-      // Bar roots in D minor: Dm | Dm | Bb | C | F | Gm | A | Dm
-      const bassDm = [
-        38,38,38, 38,41,40,  38,38,38, 41,43,45,
-        34,34,34, 34,38,41,  36,36,36, 40,43,40,
-        41,41,41, 45,48,45,  43,43,43, 46,43,41,
-        45,45,45, 43,41,40,  38,38,45, 38,45,50
+      const bassEm = [
+        40,40,40,40, 40,40,43,42,   40,40,40,40, 43,42,40,39,
+        36,36,36,36, 36,36,40,38,   38,38,38,38, 42,40,38,36,
+        40,40,40,40, 40,43,47,45,   43,43,43,43, 47,45,43,42,
+        36,36,36,36, 40,40,43,40,   35,35,35,35, 39,42,47,39
       ];
-      // Fierce swashbuckling pirate-battle lead (nonstop heroic drive!)
+      const chordsEm = [
+        [52,55,59], [52,55,59], [48,52,55], [50,54,57],
+        [52,55,59], [55,59,62], [48,52,55], [47,51,54]
+      ];
       const melMenu = [
-        62,62,65, 69,67,69,  74,69,65, 69,72,74,
-        70,70,69, 65,62,65,  67,69,72, 70,67,64,
-        69,72,74, 74,72,69,  70,69,67, 65,67,69,
-        69,73,76, 73,69,67,  62,62,69, 74,69,62
+        64,0,67,71, 76,0,74,71,   72,0,71,67, 69,0,66,64,
+        67,0,72,76, 79,0,76,72,   74,0,78,74, 71,0,69,66,
+        64,0,71,76, 79,78,76,74,  79,0,83,79, 78,76,74,71,
+        76,0,72,67, 72,0,76,72,   75,0,71,75, 78,75,71,66
       ];
-      // Energetic Open World heroic chase theme
       const melOpen = [
-        65,69,72, 74,72,69,  74,74,72, 69,65,69,
-        70,70,67, 65,62,65,  67,72,74, 72,70,67,
-        69,74,77, 74,72,69,  67,70,74, 72,69,65,
-        64,67,69, 73,76,73,  74,69,65, 62,65,69
+        71,71,76,74, 71,67,71,74,  76,76,79,76, 74,71,67,64,
+        72,72,76,79, 76,72,67,72,  74,74,78,81, 78,74,71,69,
+        76,79,83,79, 76,74,71,74,  79,79,83,86, 83,79,76,74,
+        76,72,67,72, 76,79,76,72,  75,78,83,78, 75,71,69,66
       ];
-      // Aggressive battle assault theme for Stages
       const melStage = [
-        62,62,65, 69,69,74,  72,72,69, 65,69,74,
-        70,70,74, 72,69,65,  67,72,76, 74,72,69,
-        77,77,74, 72,69,72,  70,74,77, 74,72,70,
-        69,73,76, 76,73,69,  74,74,77, 74,69,62
+        64,64,71,64, 76,74,71,67,  64,64,71,76, 79,76,74,71,
+        72,72,76,72, 79,76,72,67,  74,74,78,74, 81,78,74,71,
+        76,76,79,76, 83,79,76,74,  79,79,83,79, 86,83,79,76,
+        72,72,76,79, 84,79,76,72,  75,75,78,83, 87,83,78,75
       ];
-      // Maximum-intensity Boss showdown!
       const melBoss = [
-        62,62,65, 69,74,69,  72,72,69, 65,69,77,
-        70,70,74, 72,69,74,  67,72,76, 79,76,74,
-        77,77,74, 72,77,72,  70,74,79, 77,74,70,
-        69,73,76, 81,76,73,  74,74,69, 74,69,62
+        64,64,65,64, 71,72,71,64,  76,76,77,76, 79,76,72,71,
+        72,72,76,79, 84,79,76,72,  74,74,78,81, 86,81,78,74,
+        76,79,83,84, 83,79,77,76,  79,83,86,88, 86,83,79,76,
+        84,83,79,76, 72,76,79,84,  83,82,78,75, 78,83,87,75
       ];
-      if (mode === 'openworld') return { stepMs: 112, bass: bassDm, mel: melOpen,  pluck: true,  heavy: 1.08, bright: 4200, drumBase: 0.40, padVol: 0.058, melVol: 0.19, bassVol: 0.20, chordVol: 0.11 };
-      if (mode === 'boss')      return { stepMs: 98,  bass: bassDm.map(n => n - 12), mel: melBoss,  pluck: true,  heavy: 1.25, bright: 4900, drumBase: 0.48, padVol: 0.065, melVol: 0.21, bassVol: 0.24, chordVol: 0.14 };
-      if (mode === 'stage')     return { stepMs: 108, bass: bassDm, mel: melStage, pluck: true,  heavy: 1.12, bright: 4400, drumBase: 0.42, padVol: 0.058, melVol: 0.19, bassVol: 0.21, chordVol: 0.12 };
-      return                           { stepMs: 116, bass: bassDm, mel: melMenu,  pluck: true,  heavy: 1.00, bright: 3900, drumBase: 0.38, padVol: 0.055, melVol: 0.18, bassVol: 0.19, chordVol: 0.10 };
+      if (mode === 'openworld') return { stepMs: 118, bass: bassEm, chords: chordsEm, mel: melOpen,  pluck: true,  heavy: 1.10, bright: 4300, drumBase: 0.42, padVol: 0.068, melVol: 0.19, bassVol: 0.21, chordVol: 0.11 };
+      if (mode === 'boss')      return { stepMs: 98,  bass: bassEm.map(n => n - 12), chords: chordsEm, mel: melBoss,  pluck: true,  heavy: 1.28, bright: 5000, drumBase: 0.48, padVol: 0.075, melVol: 0.21, bassVol: 0.24, chordVol: 0.14 };
+      if (mode === 'stage')     return { stepMs: 108, bass: bassEm, chords: chordsEm, mel: melStage, pluck: true,  heavy: 1.16, bright: 4600, drumBase: 0.44, padVol: 0.066, melVol: 0.20, bassVol: 0.22, chordVol: 0.12 };
+      return                           { stepMs: 126, bass: bassEm, chords: chordsEm, mel: melMenu,  pluck: true,  heavy: 1.04, bright: 4000, drumBase: 0.40, padVol: 0.072, melVol: 0.19, bassVol: 0.20, chordVol: 0.10 };
     },
     stopLoopNode() {
       if (this.loopSource) {
@@ -1670,22 +1670,30 @@
         mGain.gain.linearRampToValueAtTime(0.0001, loopDur);
         mFlt.connect(mGain); mGain.connect(octx.destination);
 
+        // Subtle orchestral hall echo (2-tap feedback delay baked OFFLINE — 0% gameplay CPU!)
+        const echoDelay = octx.createDelay(0.5); echoDelay.delayTime.value = 0.165;
+        const echoFlt = octx.createBiquadFilter(); echoFlt.type = 'lowpass'; echoFlt.frequency.value = 2100;
+        const echoFb = octx.createGain(); echoFb.gain.value = 0.28;
+        const echoWet = octx.createGain(); echoWet.gain.value = 0.17;
+        mFlt.connect(echoDelay); echoDelay.connect(echoFlt); echoFlt.connect(echoFb); echoFb.connect(echoDelay); echoFlt.connect(echoWet); echoWet.connect(mGain);
+
         const mkF = (type, freq, q = 0.9) => {
           const f = octx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; f.connect(mFlt); return f;
         };
-        const brassBus = mkF('lowpass', Math.min(5800, tr.bright + 400), 1.1);
-        const bassBus = mkF('lowpass', 1150, 0.85);
-        const pluckBus = mkF('lowpass', 3100, 0.7);
-        const snareBus = mkF('bandpass', 2600, 0.85);
-        const hatBus = mkF('highpass', 6800, 0.7);
-        const crashBus = mkF('highpass', 4300, 0.7);
-        const chordF = mkF('lowpass', 2000, 0.9);
+        const brassBus = mkF('lowpass', Math.min(5800, tr.bright + 400), 1.15);
+        const choirBus = mkF('lowpass', 1550, 0.7);
+        const bassBus = mkF('lowpass', 1100, 0.85);
+        const pluckBus = mkF('lowpass', 3200, 0.7);
+        const snareBus = mkF('bandpass', 2500, 0.9);
+        const hatBus = mkF('highpass', 6900, 0.7);
+        const crashBus = mkF('highpass', 4200, 0.7);
+        const chordF = mkF('lowpass', 1950, 0.95);
         const chordBus = octx.createWaveShaper();
         const curve = new Float32Array(256);
-        for (let i = 0; i < 256; i++) { const x = (i / 128) - 1; curve[i] = Math.tanh(x * 3.1); }
+        for (let i = 0; i < 256; i++) { const x = (i / 128) - 1; curve[i] = Math.tanh(x * 3.2); }
         chordBus.curve = curve; chordBus.connect(chordF);
 
-        const nBuf = octx.createBuffer(1, Math.floor(sr * 0.50), sr);
+        const nBuf = octx.createBuffer(1, Math.floor(sr * 0.55), sr);
         const nd = nBuf.getChannelData(0);
         for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
 
@@ -1696,10 +1704,26 @@
           o.type = type; o.frequency.setValueAtTime(this.midiHz(midi), t0);
           if (det) o.detune.setValueAtTime(det, t0);
           g.gain.setValueAtTime(0.0001, t0);
-          g.gain.linearRampToValueAtTime(vol, t0 + 0.009);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.010);
           g.gain.exponentialRampToValueAtTime(0.0001, endT);
           o.connect(g); g.connect(bus);
           o.start(t0); o.stop(endT + 0.004);
+        };
+        const padSwell = (notes, t0, dur, vol) => {
+          const endT = Math.min(loopDur - 0.005, t0 + dur);
+          if (endT <= t0 + 0.05) return;
+          const g = octx.createGain();
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.14, dur * 0.25));
+          g.gain.exponentialRampToValueAtTime(0.0001, endT);
+          g.connect(choirBus);
+          for (const m of notes) {
+            for (const det of [-8, 8]) {
+              const o = octx.createOscillator();
+              o.type = 'sawtooth'; o.frequency.setValueAtTime(this.midiHz(m), t0); o.detune.setValueAtTime(det, t0);
+              o.connect(g); o.start(t0); o.stop(endT + 0.004);
+            }
+          }
         };
         const noiseHit = (t0, dur, vol, bus) => {
           const endT = Math.min(loopDur - 0.005, t0 + dur);
@@ -1711,13 +1735,12 @@
           src.connect(g); g.connect(bus);
           src.start(t0); src.stop(endT + 0.004);
         };
-        const kick = (midi, t0, vol) => {
-          const endT = Math.min(loopDur - 0.005, t0 + 0.19);
+        const drum = (fStart, fEnd, t0, dur, vol) => {
+          const endT = Math.min(loopDur - 0.005, t0 + dur);
           if (endT <= t0 + 0.02) return;
           const o = octx.createOscillator(), g = octx.createGain();
-          const bf = Math.max(42, this.midiHz(midi));
-          o.type = 'sine'; o.frequency.setValueAtTime(bf * 2.55, t0);
-          o.frequency.exponentialRampToValueAtTime(bf * 0.62, Math.min(endT, t0 + 0.11));
+          o.type = 'sine'; o.frequency.setValueAtTime(fStart, t0);
+          o.frequency.exponentialRampToValueAtTime(Math.max(32, fEnd), Math.min(endT, t0 + dur * 0.65));
           g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
           g.gain.exponentialRampToValueAtTime(0.0001, endT);
           o.connect(g); g.connect(mFlt);
@@ -1726,34 +1749,43 @@
 
         for (let s = 0; s < nSteps; s++) {
           const t0 = s * stepDur;
-          const b = s % 6;
+          const b = s % 8;
+          const bar = Math.floor(s / 8);
           const bNote = tr.bass[s];
-          if (bNote) oscNote(bNote, t0, stepDur * (b % 3 === 0 ? 1.0 : 0.74), tr.bassVol * (b % 3 === 0 ? 1.2 : 0.85), 'sawtooth', bassBus);
-          if (b === 0 || b === 3 || (mode === 'boss' && b === 4)) {
-            const rt = Math.max(36, bNote || 38);
-            oscNote(rt, t0, stepDur * 1.38, tr.chordVol * 0.72, 'sawtooth', chordBus, -4);
-            oscNote(rt + 7, t0, stepDur * 1.38, tr.chordVol * 0.65, 'sawtooth', chordBus, 4);
+
+          if (b === 0 && tr.chords && tr.chords[bar]) {
+            padSwell(tr.chords[bar], t0, stepDur * 7.8, tr.padVol);
+          }
+          if (bNote) oscNote(bNote, t0, stepDur * (b % 2 === 0 ? 0.96 : 0.72), tr.bassVol * (b % 4 === 0 ? 1.22 : 0.86), 'sawtooth', bassBus);
+          if (b === 0 || b === 3 || b === 6 || (mode === 'boss' && b === 4)) {
+            const rt = Math.max(36, bNote || 40);
+            oscNote(rt, t0, stepDur * (b === 6 ? 1.75 : 1.35), tr.chordVol * 0.72, 'sawtooth', chordBus, -5);
+            oscNote(rt + 7, t0, stepDur * (b === 6 ? 1.75 : 1.35), tr.chordVol * 0.66, 'sawtooth', chordBus, 5);
           }
           const mNote = tr.mel[s];
           if (mNote > 0) {
-            const acc = (b === 0 || b === 3);
-            oscNote(mNote, t0, stepDur * (acc ? 1.0 : 0.82), tr.melVol * (acc ? 0.92 : 0.74), 'sawtooth', brassBus, -7);
-            oscNote(mNote, t0, stepDur * (acc ? 0.96 : 0.78), tr.melVol * (acc ? 0.54 : 0.42), 'square', brassBus, 7);
-            if (acc || mode === 'boss') oscNote(mNote + 12, t0, stepDur * 0.74, tr.melVol * 0.40, 'sawtooth', brassBus);
+            const acc = (b === 0 || b === 4);
+            const sustain = (s + 1 < nSteps && tr.mel[s + 1] === 0) ? 1.75 : (acc ? 1.02 : 0.84);
+            oscNote(mNote, t0, stepDur * sustain, tr.melVol * (acc ? 0.94 : 0.74), 'sawtooth', brassBus, -8);
+            oscNote(mNote, t0, stepDur * sustain * 0.96, tr.melVol * (acc ? 0.50 : 0.38), 'triangle', brassBus, 8);
+            if (acc || mode === 'boss') oscNote(mNote + 12, t0, stepDur * (sustain * 0.82), tr.melVol * 0.38, 'sawtooth', brassBus);
           }
-          if (tr.pluck && (b === 1 || b === 2 || b === 4 || b === 5)) {
-            oscNote((bNote || 38) + (b % 3 === 1 ? 24 : 31), t0, stepDur * 0.68, 0.068, 'sawtooth', pluckBus);
+          if (tr.pluck && (b === 2 || b === 5 || b === 7)) {
+            oscNote((bNote || 40) + (b === 5 ? 31 : 24), t0, stepDur * 0.64, 0.062, 'sawtooth', pluckBus);
           }
-          if (s === 0 || s === 24) noiseHit(t0, 0.42, 0.18 * Math.min(1.2, tr.heavy), crashBus);
-          if (b === 0) { kick(38, t0, tr.drumBase); noiseHit(t0, 0.11, 0.085, hatBus); }
-          else if (b === 1) { if (mode !== 'menu') kick(38, t0, tr.drumBase * 0.56); noiseHit(t0, 0.04, 0.05, hatBus); }
-          else if (b === 2) { noiseHit(t0, 0.11, 0.12 * tr.heavy, snareBus); kick(40, t0, tr.drumBase * 0.68); }
-          else if (b === 3) {
-            kick(mode === 'boss' ? 33 : 43, t0, tr.drumBase * 0.94);
-            noiseHit(t0, 0.13, 0.19 * tr.heavy, snareBus);
-            oscNote(57, t0, 0.08, 0.12 * tr.heavy, 'triangle', mFlt);
-          } else if (b === 4) { noiseHit(t0, 0.04, 0.06, hatBus); if (mode !== 'menu') kick(38, t0, tr.drumBase * 0.66); }
-          else if (b === 5) { noiseHit(t0, 0.12, 0.15 * tr.heavy, snareBus); kick(38, t0, tr.drumBase * 0.65); noiseHit(t0, 0.10, 0.065, hatBus); }
+          if (s === 0 || s === 32) noiseHit(t0, 0.50, 0.21 * Math.min(1.2, tr.heavy), crashBus);
+          else if (s === 16 || s === 48) noiseHit(t0, 0.36, 0.14 * Math.min(1.2, tr.heavy), crashBus);
+          if (b === 0) { drum(155, 42, t0, 0.21, tr.drumBase); noiseHit(t0, 0.11, 0.075, hatBus); }
+          else if (b === 1) { if (mode === 'boss' || mode === 'stage') drum(138, 46, t0, 0.14, tr.drumBase * 0.58); noiseHit(t0, 0.04, 0.05, hatBus); }
+          else if (b === 2) { noiseHit(t0, 0.12, 0.17 * tr.heavy, snareBus); drum(220, 108, t0, 0.09, 0.16 * tr.heavy); }
+          else if (b === 3) { drum(146, 44, t0, 0.17, tr.drumBase * 0.78); noiseHit(t0, 0.04, 0.05, hatBus); }
+          else if (b === 4) { drum(162, 42, t0, 0.21, tr.drumBase * 0.96); noiseHit(t0, 0.10, 0.07, hatBus); }
+          else if (b === 5) { if (mode !== 'menu') drum(142, 48, t0, 0.14, tr.drumBase * 0.62); noiseHit(t0, 0.04, 0.05, hatBus); }
+          else if (b === 6) { noiseHit(t0, 0.13, 0.20 * tr.heavy, snareBus); drum(210, 98, t0, 0.10, 0.18 * tr.heavy); }
+          else if (b === 7) {
+            if (bar % 2 === 1) { drum(185, 86, t0, 0.11, 0.24 * tr.heavy); noiseHit(t0, 0.09, 0.13 * tr.heavy, snareBus); }
+            else { drum(132, 46, t0, 0.14, tr.drumBase * 0.68); noiseHit(t0, 0.05, 0.06, hatBus); }
+          }
         }
         const buf = await octx.startRendering();
         this.loopCache[mode] = buf;
@@ -6133,13 +6165,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1253')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1260')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1253', '1');
+        sessionStorage.setItem('hw_reloaded_v1260', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=49').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=50').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
