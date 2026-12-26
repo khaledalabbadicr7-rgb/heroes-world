@@ -14,7 +14,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
-import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.17.0';
+import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.18.0';
 
 const HERO_MODELS = {
   lucy:     { url: './assets/models/Knight.glb',       scale: 1.00, tint: 0x34d399, atk3: '2H_Melee_Attack_Spin' },
@@ -149,13 +149,15 @@ function buildRig(heroId, gltf) {
   let spineBone = null, hipsBone = null, headBone = null, handSlotR = null, handSlotL = null, legL = null, legR = null, shinL = null, shinR = null;
   let enemyEyeMats = [], enemyCloakMats = [];
   model.traverse(o => {
+    const _nm = (o.name || '').toLowerCase();
+    const _nc = _nm.replace(/[._\-\s]/g, '');
+    if (!handSlotR && _nc === 'handslotr') handSlotR = o;
+    if (!handSlotL && _nc === 'handslotl') handSlotL = o;
     if (o.isBone) {
-      const n = o.name.toLowerCase();
+      const n = _nm;
       if (!hipsBone && (n === 'hips' || n.includes('hip'))) hipsBone = o;
       if (!spineBone && (n === 'spine' || n === 'torso' || n === 'chest')) spineBone = o;
       if (!headBone && n === 'head') headBone = o;
-      if (!handSlotR && n === 'handslot.r') handSlotR = o;
-      if (!handSlotL && n === 'handslot.l') handSlotL = o;
       if (!legL && n.includes('upperleg') && n.includes('.l')) legL = o;
       if (!legR && n.includes('upperleg') && n.includes('.r')) legR = o;
       if (!shinL && n.includes('lowerleg') && n.includes('.l')) shinL = o;

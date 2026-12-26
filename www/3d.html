@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.17.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.18.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -240,7 +240,7 @@
       .h-card { padding: 4px 8px; }
     }
   
-  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.17.0) ===== */
+  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.18.0) ===== */
   #skipAiSplash {
     position: fixed; inset: 0; z-index: 9999;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -398,7 +398,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.17.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.18.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -406,7 +406,7 @@
         <div class="pill">⚡ م<b id="menuLv">1</b></div>
         <button class="pill" id="menuSettingsBtn3D" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="pill" id="menuMuteBtn">🔊</button>
-        <a class="pill" href="./index.html?v=12170">← 2D</a>
+        <a class="pill" href="./index.html?v=12180">← 2D</a>
       </div>
     </div>
 
@@ -503,7 +503,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.17.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.18.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <div style="font-size:11px;font-weight:800;color:#fde68a;opacity:0.9;margin:2px 2px -4px;">🎮 التحكم والرسوم والصوت</div>
@@ -516,7 +516,7 @@
         <button class="btn btn-sec" id="btnPauseStages">🏆 قائمة المراحل</button>
         <button class="btn btn-sec" id="btnPauseOpenWorld">🗺️ العالم المفتوح</button>
         <button class="btn btn-sec" id="btnPauseMenu">👤 تغيير البطل / المظهر</button>
-        <a class="btn btn-sec" href="./index.html?v=12170" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
+        <a class="btn btn-sec" href="./index.html?v=12180" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
         <a class="btn btn-sec" href="./privacy.html" target="_blank" rel="noopener" style="text-decoration:none;font-size:12.5px;opacity:0.92;">📄 سياسة الخصوصية</a>
       </div>
     </div>
@@ -556,7 +556,7 @@
     import { GLTFLoader } from './js/vendor/GLTFLoader.js';
     import { clone as cloneSkinned } from './js/vendor/SkeletonUtils.js';
     import { MeshoptDecoder } from './js/vendor/meshopt_decoder.module.js';
-    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.17.0';
+    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.18.0';
 
     const $ = id => document.getElementById(id);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1399,11 +1399,12 @@
       model.scale.setScalar(scale);
       let headBone = null, handSlotR = null, handSlotL = null;
       model.traverse(o => {
+        const _nm = (o.name || '').toLowerCase();
+        const _nc = _nm.replace(/[._\-\s]/g, '');
+        if (!handSlotR && _nc === 'handslotr') handSlotR = o;
+        if (!handSlotL && _nc === 'handslotl') handSlotL = o;
         if (o.isBone) {
-          const n = o.name.toLowerCase();
-          if (!headBone && n === 'head') headBone = o;
-          if (!handSlotR && n === 'handslot.r') handSlotR = o;
-          if (!handSlotL && n === 'handslot.l') handSlotL = o;
+          if (!headBone && _nm === 'head') headBone = o;
         }
         if (!o.isMesh) return;
         o.castShadow = true; o.receiveShadow = true;

@@ -36,7 +36,23 @@ export const ALL_HERO_GEAR = new Set([
 ]);
 
 export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
-  const { headBone, handSlotR, handSlotL } = bones;
+  let { headBone, handSlotR, handSlotL } = bones;
+  // Three.js GLTFLoader strips dots via PropertyBinding.sanitizeNodeName ('handslot.r' -> 'handslotr')!
+  // Match normalized names AND fallback directly to 1H_Sword.parent / Round_Shield.parent!
+  let swordParent = null, shieldParent = null, handR = null, handL = null;
+  model.traverse(o => {
+    const raw = (o.name || '').toLowerCase();
+    const nm = raw.replace(/[._\-\s]/g, '');
+    if (!headBone && nm === 'head') headBone = o;
+    if (!handSlotR && nm === 'handslotr') handSlotR = o;
+    if (!handSlotL && nm === 'handslotl') handSlotL = o;
+    if (!handR && nm === 'handr') handR = o;
+    if (!handL && nm === 'handl') handL = o;
+    if (!swordParent && (raw === '1h_sword' || raw === '2h_sword') && o.parent) swordParent = o.parent;
+    if (!shieldParent && (raw === 'round_shield' || raw === '1h_sword_offhand') && o.parent) shieldParent = o.parent;
+  });
+  if (!handSlotR) handSlotR = swordParent || handR;
+  if (!handSlotL) handSlotL = shieldParent || handL;
   const keepSet = HERO_KEEP_GEAR[heroId] || HERO_KEEP_GEAR.lucy;
   const isKnightBody = nm => nm === 'Knight_Body' || nm === 'Knight_ArmLeft' || nm === 'Knight_ArmRight' || nm === 'Knight_LegLeft' || nm === 'Knight_LegRight';
 
@@ -182,18 +198,18 @@ export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
       const spGrp = new THREE.Group();
       const shaftMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.25 });
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.22 });
-      const bladeMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0ea5e9, emissiveIntensity: 1.1, metalness: 0.5, roughness: 0.14 });
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.040, 2.25, 10), shaftMat);
-      shaft.rotation.x = Math.PI / 2; shaft.position.set(0, 0.06, 0.65); spGrp.add(shaft);
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.060, 0.16, 10), goldMat);
-      collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.06, 1.66); spGrp.add(collar);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.66, 8), bladeMat);
-      tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.06, 2.04); spGrp.add(tip);
-      const prongL = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.28, 6), goldMat);
-      prongL.position.set(-0.12, 0.06, 1.78); prongL.rotation.set(Math.PI / 2, 0, 0.48); spGrp.add(prongL);
-      const prongR = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.28, 6), goldMat);
-      prongR.position.set(0.12, 0.06, 1.78); prongR.rotation.set(Math.PI / 2, 0, -0.48); spGrp.add(prongR);
-      spGrp.rotation.x = -0.32;
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x0ea5e9, emissiveIntensity: 1.45, metalness: 0.45, roughness: 0.12 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 2.65, 10), shaftMat);
+      shaft.rotation.x = Math.PI / 2; shaft.position.set(0, 0.06, 0.85); spGrp.add(shaft);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.064, 0.18, 10), goldMat);
+      collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.06, 2.02); spGrp.add(collar);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.72, 8), bladeMat);
+      tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.06, 2.42); spGrp.add(tip);
+      const prongL = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.30, 6), goldMat);
+      prongL.position.set(-0.13, 0.06, 2.14); prongL.rotation.set(Math.PI / 2, 0, 0.48); spGrp.add(prongL);
+      const prongR = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.30, 6), goldMat);
+      prongR.position.set(0.13, 0.06, 2.14); prongR.rotation.set(Math.PI / 2, 0, -0.48); spGrp.add(prongR);
+      spGrp.rotation.set(0.18, Math.PI, 0);
       handSlotR.add(spGrp);
     }
   }
@@ -263,7 +279,9 @@ export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
       arr.rotation.x = Math.PI / 2; arr.position.set(0, 0, 0.42); bowGrp.add(arr);
       const head = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
       head.rotation.x = Math.PI / 2; head.position.set(0, 0, 1.05); bowGrp.add(head);
-      bowGrp.position.set(0, 0.05, 0.14);
+      bowGrp.position.set(0, 0.10, -0.22);
+      bowGrp.rotation.set(0, Math.PI, 0);
+      bowGrp.scale.setScalar(1.24);
       bowSlot.add(bowGrp);
     }
   }
