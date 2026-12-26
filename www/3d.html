@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.6.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.7.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -142,6 +142,24 @@
       padding: 7px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 800; pointer-events: none;
     }
 
+    /* Custom Controls Layout (composable CSS — 0 JS per frame!) */
+    #joyZone, .act-pad, .act-btn { translate: var(--cx, 0px) var(--cy, 0px); scale: var(--cs, 1); }
+    body.editing-controls #joyZone, body.editing-controls .act-pad, body.editing-controls .act-btn {
+      pointer-events: auto !important; outline: 2px dashed rgba(253,224,71,0.72); outline-offset: 3px; cursor: grab;
+    }
+    body.editing-controls .act-pad { background: rgba(15,23,42,0.34); border-radius: 22px; }
+    body.editing-controls .ctrl-selected { outline: 3px solid #fde047 !important; box-shadow: 0 0 22px rgba(250,204,21,0.65) !important; z-index: 40; }
+    #ctrlEditor3D {
+      position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+      z-index: 65; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+      width: min(94vw, 520px); padding: 9px 12px; border-radius: 16px;
+      background: rgba(15,23,42,0.94); border: 1.5px solid rgba(250,204,21,0.68);
+      color: #fef9c3; font-size: 12px; font-weight: 800; box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+    }
+    #ctrlEditor3D input[type="range"] { width: 112px; accent-color: #facc15; }
+    #ctrlEditor3D button { border: 1px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 5px 9px; font-size: 12px; font-weight: 800; color: #fff; background: #334155; cursor: pointer; }
+    #ctrlEditor3D .ce-save { background: #059669; border-color: #6ee7b7; }
+    #ctrlEditor3D .ce-reset { background: #b45309; border-color: #fde68a; }
     /* Touch Controls */
     #joyZone {
       position: fixed; left: calc(14px + var(--safe-left)); bottom: calc(16px + var(--safe-bottom));
@@ -229,7 +247,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.6.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.7.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -296,6 +314,15 @@
     <button class="act-btn" id="btnAtk">⚔️<span>هجوم</span></button>
   </div>
 
+  <div id="ctrlEditor3D" class="hidden">
+    <div style="width:100%;text-align:center;color:#fde68a;">🎮 اسحب عصا التحكم أو أي زر قتال • <b id="ce3Label">عصا التحكم</b></div>
+    <button id="ce3Minus">−</button>
+    <input type="range" id="ce3Slider" min="60" max="155" step="5" value="100" />
+    <button id="ce3Plus">+</button>
+    <span id="ce3Pct" dir="ltr">100%</span>
+    <button class="ce-reset" id="ce3Reset">🔄 افتراضي</button>
+    <button class="ce-save" id="ce3Save">✅ حفظ</button>
+  </div>
   <!-- STAGES MODAL -->
   <div id="stageModal" class="modal-bg hidden">
     <div class="modal-box">
@@ -323,10 +350,11 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.6.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.7.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
+        <button class="btn btn-sec" id="btnPauseCtrl3D">🎮 تخصيص أماكن وحجم الأزرار</button>
         <button class="btn btn-sec" id="btnPauseStages">🏆 قائمة المراحل</button>
         <button class="btn btn-sec" id="btnPauseOpenWorld">🗺️ العالم المفتوح</button>
         <button class="btn btn-sec" id="btnPauseMenu">👤 تغيير البطل / المظهر</button>
@@ -382,7 +410,8 @@
       coins: 140, xp: 0, level: 1, selectedHeroId: 'lucy', selectedStyleId: 'rural',
       ownedWeapons: ['wood_blade', 'steel_sword'], equippedWeapon: 'steel_sword',
       potions: 2, armor: 0, boots: 0, charm: 0, unlockedStage: 1, muted: false,
-      noAds: false, dailyAdDate: '', dailyAdCount: 0, stagesSinceAd: 0, purchases: []
+      noAds: false, dailyAdDate: '', dailyAdCount: 0, stagesSinceAd: 0, purchases: [],
+      heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout3D: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
     };
     let save = { ...DEFAULT_SAVE };
     try { const raw = localStorage.getItem(SAVE_KEY); if (raw) save = { ...DEFAULT_SAVE, ...JSON.parse(raw) }; } catch (_) {}
@@ -435,15 +464,20 @@
 
     const getHero = id => HEROES.find(h => h.id === id) || HEROES[0];
     const getWeapon = id => WEAPONS.find(w => w.id === id) || WEAPONS[0];
+    const getHeroWins3D = (id = save.selectedHeroId) => (save.heroBossWins && save.heroBossWins[id]) ? save.heroBossWins[id] : 0;
+    const getHeroScale3D = (id = save.selectedHeroId) => Math.min(1.64, 1 + getHeroWins3D(id) * 0.08);
     const getStats = () => {
       const h = getHero(save.selectedHeroId), w = getWeapon(save.equippedWeapon);
+      const wins = Math.min(20, getHeroWins3D(h.id));
+      const cB = Math.min(120, (save.heroBossCoinBonus && save.heroBossCoinBonus[h.id]) ? save.heroBossCoinBonus[h.id] : 0);
       return {
-        maxHp: h.hp + (save.level - 1) * 14 + save.armor * 22,
-        atk: h.atk + w.dmg + (save.level - 1) * 4 + save.charm * 8,
+        maxHp: Math.round((h.hp + (save.level - 1) * 14 + save.armor * 22) * (1 + wins * 0.12)),
+        atk: Math.round((h.atk + w.dmg + (save.level - 1) * 4 + save.charm * 8) * (1 + wins * 0.14 + cB * 0.006)),
         spd: 7.4 + save.boots * 0.45,
         crit: h.crit,
         dodgeCd: Math.max(0.65, 1.3 - save.boots * 0.08),
-        skillCd: Math.max(2.6, 4.5 - save.boots * 0.18)
+        skillCd: Math.max(2.6, 4.5 - save.boots * 0.18),
+        sizeScale: getHeroScale3D(h.id)
       };
     };
 
@@ -1323,10 +1357,11 @@
       s2.scale.set(0.9, 1.0, 0.35); s2.position.z = -0.048; grp.add(s2);
       return grp;
     }
-    function spawnPickup(x, z, kind, val, vx = 0, vz = 0, vy = 0, y0 = 0.72) {
+    function spawnPickup(x, z, kind, val, vx = 0, vz = 0, vy = 0, y0 = 0.72, isBossCoin = false) {
       const m = kind === 'coin' ? makeRealCoin3D() : new THREE.Mesh(pkPowGeo, pkPowMat);
+      if (isBossCoin) m.scale.setScalar(1.32);
       m.position.set(x, y0, z); scene.add(m);
-      pickups.push({ m, kind, val, ph: Math.random() * 6, vx, vz, vy, bouncing: vy > 0 });
+      pickups.push({ m, kind, val, ph: Math.random() * 6, vx, vz, vy, bouncing: vy > 0, isBossCoin });
     }
     function clearEntities() {
       enemies.forEach(e => scene.remove(e.rig.root)); enemies.length = 0;
@@ -1361,6 +1396,7 @@
       const g = await loadGLB(h.model);
       if (playerRig) scene.remove(playerRig.root);
       playerRig = createRig(g, 1.08, stObj.color || h.color);
+      playerRig.root.scale.setScalar(getHeroScale3D(h.id));
       playerRig.root.position.set(player.x, player.y, player.z);
       playerRig.root.rotation.y = player.yaw;
       scene.add(playerRig.root);
@@ -1390,11 +1426,21 @@
         for (let ci = 0; ci < cDrops; ci++) {
           const ca = (ci / cDrops) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
           const csp = e.isBoss ? (2.8 + Math.random() * 2.8) : (1.7 + Math.random() * 1.9);
-          spawnPickup(e.x, e.z, 'coin', cEach, Math.cos(ca) * csp, Math.sin(ca) * csp, 4.8 + Math.random() * 2.8, 1.0);
+          spawnPickup(e.x, e.z, 'coin', cEach, Math.cos(ca) * csp, Math.sin(ca) * csp, 4.8 + Math.random() * 2.8, 1.0, !!(e.isBoss && game.mode === 'openworld'));
         }
         spawnPickup(e.x + 0.7, e.z, 'power', e.isBoss ? 60 : 16, 0.8, 0.4, 3.8, 1.0);
         gainXp(e.isBoss ? 60 : 18);
         if (e.isBoss && game.mode === 'stage') setTimeout(handleVictory, 900);
+        else if (e.isBoss && game.mode === 'openworld') {
+          const hObj = getHero(save.selectedHeroId);
+          if (!save.heroBossWins) save.heroBossWins = {};
+          save.heroBossWins[hObj.id] = (save.heroBossWins[hObj.id] || 0) + 1;
+          save.coins += 120;
+          const nSt = getStats(); player.maxHp = nSt.maxHp; player.hp = Math.min(player.maxHp, player.hp + Math.round(nSt.maxHp * 0.3));
+          if (playerRig) playerRig.root.scale.setScalar(nSt.sizeScale);
+          persistSave(); Audio.play('victory'); updateUI();
+          showBanner(`👑 كبر حجم ${hObj.name} (${Math.round(nSt.sizeScale * 100)}%) وزادت قوته!`, 3.0);
+        }
       } else if (e.atkT <= 0) e.rig.play('hit', 0.08, 1.2, true);
     }
 
@@ -1437,6 +1483,7 @@
       Object.assign(player, { x:0, y:0, z:6.2, vx:0, vy:0, vz:0, grounded:true, jumps:0, maxHp:stats.maxHp, hp:stats.maxHp, invuln:1 });
       const st = STAGES[0];
       for (let i = 0; i < 6; i++) { const a = (i/6)*Math.PI*2; const [ex, ez] = findClearSpot(Math.cos(a)*15.5, Math.sin(a)*15.5, 1.3); spawnEnemy(false, ex, ez, st); }
+      const [bx, bz] = findClearSpot(-14, -14, 1.8); spawnEnemy(true, bx, bz, STAGES[0]);
       for (let i = 0; i < 12; i++) { const a = Math.random()*6.28, r = 6.5 + Math.random()*16; const [px, pz] = findClearSpot(Math.cos(a)*r, Math.sin(a)*r, 1.0); spawnPickup(px, pz, i%2?'coin':'power', i%2?20:24); }
       // 3 solid textured golden treasure chests
       for (let i = 0; i < 3; i++) {
@@ -1567,7 +1614,7 @@
     function updateUI() {
       const h = getHero(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
       $('menuCoins').textContent = save.coins; $('menuLv').textContent = save.level;
-      $('menuHeroInfo').textContent = `${h.name} • ${h.role} (${stObj.label})`;
+      const bw3 = getHeroWins3D(h.id); $('menuHeroInfo').textContent = `${h.name} • ${h.role} (${stObj.label})` + (bw3 > 0 ? ` • 👑 ${bw3} (${Math.round(getHeroScale3D(h.id)*100)}%)` : '');
       $('hudHeroName').textContent = h.name; $('hudCoins').textContent = save.coins; $('hudLv').textContent = save.level;
       $('hudHpTxt').textContent = `${Math.max(0, Math.round(player.hp))}/${player.maxHp}`;
       $('hpFill').style.width = clamp((player.hp / Math.max(1, player.maxHp)) * 100, 0, 100) + '%';
@@ -1673,21 +1720,57 @@
 
     // Multi-touch Controls + 360° Camera Orbit
     const inp = { jx: 0, jy: 0, jId: null, cId: null, cX: 0, cY: 0, keys: {} };
+    let ed3 = false, sel3 = 'joy';
+    const LBL3 = { joy: 'عصا التحكم', act: 'مجموعة القتال', btnAtk: 'الهجوم', btnJmp: 'القفز', btnDod: 'المراوغة', btnSkill: 'المهارة', btnHeal: 'الجرعة', btnCam: 'الكاميرا', btnCheer: 'التحية' };
+    const ensL3 = () => {
+      if (!save.controlsLayout3D || typeof save.controlsLayout3D !== 'object') save.controlsLayout3D = { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} };
+      if (!save.controlsLayout3D.joy) save.controlsLayout3D.joy = { dx: 0, dy: 0, scale: 1 };
+      if (!save.controlsLayout3D.act) save.controlsLayout3D.act = { dx: 0, dy: 0, scale: 1 };
+      if (!save.controlsLayout3D.btns) save.controlsLayout3D.btns = {};
+      return save.controlsLayout3D;
+    };
+    const cfg3 = k => { const L = ensL3(); if (k === 'joy') return L.joy; if (k === 'act') return L.act; if (!L.btns[k]) L.btns[k] = { dx: 0, dy: 0, scale: 1 }; return L.btns[k]; };
+    const applyL3 = () => {
+      const L = ensL3();
+      const ap = (dom, c) => { if (!dom || !c) return; dom.style.setProperty('--cx', Math.round(c.dx||0)+'px'); dom.style.setProperty('--cy', Math.round(c.dy||0)+'px'); dom.style.setProperty('--cs', String(clamp(c.scale||1,0.6,1.55))); };
+      ap($('joyZone'), L.joy); ap($('actPad'), L.act);
+      Object.keys(LBL3).forEach(k => { if (k !== 'joy' && k !== 'act') ap($(k), L.btns[k] || { dx: 0, dy: 0, scale: 1 }); });
+    };
+    const selT3 = k => {
+      sel3 = k; document.querySelectorAll('.ctrl-selected').forEach(n => n.classList.remove('ctrl-selected'));
+      const d = k === 'joy' ? $('joyZone') : (k === 'act' ? $('actPad') : $(k)); if (d) d.classList.add('ctrl-selected');
+      const p = Math.round(clamp(cfg3(k).scale || 1, 0.6, 1.55) * 100);
+      $('ce3Label').textContent = LBL3[k] || k; $('ce3Slider').value = p; $('ce3Pct').textContent = p + '%';
+    };
+    const wire3 = (dom, k) => {
+      if (!dom) return; let dg = false, sx = 0, sy = 0, bx = 0, by = 0, pid = null;
+      dom.addEventListener('pointerdown', e => { if (!ed3) return; e.preventDefault(); e.stopPropagation(); dg = true; pid = e.pointerId; selT3(k); const c = cfg3(k); sx = e.clientX; sy = e.clientY; bx = c.dx || 0; by = c.dy || 0; try { dom.setPointerCapture(pid); } catch (_) {} }, true);
+      dom.addEventListener('pointermove', e => { if (!ed3 || !dg || e.pointerId !== pid) return; e.preventDefault(); e.stopPropagation(); const c = cfg3(k); c.dx = Math.round(clamp(bx + e.clientX - sx, -innerWidth*0.72, innerWidth*0.72)); c.dy = Math.round(clamp(by + e.clientY - sy, -innerHeight*0.72, innerHeight*0.25)); applyL3(); }, true);
+      const st = e => { if (e.pointerId === pid) { dg = false; pid = null; } }; dom.addEventListener('pointerup', st, true); dom.addEventListener('pointercancel', st, true);
+    };
+    $('btnPauseCtrl3D').onclick = () => { Audio.play('click'); ed3 = true; game.paused = true; $('pauseModal').classList.add('hidden'); $('joyZone').classList.remove('hidden'); $('actPad').classList.remove('hidden'); document.body.classList.add('editing-controls'); $('ctrlEditor3D').classList.remove('hidden'); applyL3(); selT3('joy'); };
+    $('ce3Slider').oninput = e => { const c = cfg3(sel3); c.scale = clamp(Number(e.target.value)/100, 0.6, 1.55); $('ce3Pct').textContent = Math.round(c.scale*100)+'%'; applyL3(); };
+    $('ce3Minus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)-0.08, 0.6, 1.55); selT3(sel3); applyL3(); };
+    $('ce3Plus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)+0.08, 0.6, 1.55); selT3(sel3); applyL3(); };
+    $('ce3Reset').onclick = () => { save.controlsLayout3D = { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }; applyL3(); selT3(sel3); showToast('🔄 تمت استعادة الافتراضي'); };
+    $('ce3Save').onclick = () => { ed3 = false; document.querySelectorAll('.ctrl-selected').forEach(n => n.classList.remove('ctrl-selected')); document.body.classList.remove('editing-controls'); $('ctrlEditor3D').classList.add('hidden'); persistSave(); showToast('✅ تم حفظ أماكن وحجم الأزرار!'); if (game.mode === 'menu') { $('joyZone').classList.add('hidden'); $('actPad').classList.add('hidden'); } else game.paused = false; };
+    wire3($('joyZone'), 'joy'); wire3($('actPad'), 'act'); Object.keys(LBL3).forEach(k => { if (k !== 'joy' && k !== 'act') wire3($(k), k); }); applyL3();
+
     const jz = $('joyZone'), jk = $('joyKnob'), JM = 42;
-    const setJ = (cx, cy) => { const r = jz.getBoundingClientRect(); let dx = cx-(r.left+r.width/2), dy = cy-(r.top+r.height/2); const d = Math.hypot(dx,dy); if (d>JM){dx=dx/d*JM;dy=dy/d*JM;} jk.style.transform=`translate(${dx}px,${dy}px)`; inp.jx=dx/JM; inp.jy=dy/JM; };
-    jz.addEventListener('pointerdown', e => { Audio.unlock(); e.preventDefault(); e.stopPropagation(); try{jz.setPointerCapture(e.pointerId);}catch(_){} inp.jId=e.pointerId; setJ(e.clientX,e.clientY); });
-    jz.addEventListener('pointermove', e => { if (e.pointerId===inp.jId){e.preventDefault();e.stopPropagation();setJ(e.clientX,e.clientY);} });
+    const setJ = (cx, cy) => { const r = jz.getBoundingClientRect(); const sc = clamp(ensL3().joy.scale || 1, 0.6, 1.55); const mr = JM * sc; let dx = cx-(r.left+r.width/2), dy = cy-(r.top+r.height/2); const d = Math.hypot(dx,dy); if (d>mr){dx=dx/d*mr;dy=dy/d*mr;} jk.style.transform=`translate(${dx/sc}px,${dy/sc}px)`; inp.jx=dx/mr; inp.jy=dy/mr; };
+    jz.addEventListener('pointerdown', e => { if (ed3) return; Audio.unlock(); e.preventDefault(); e.stopPropagation(); try{jz.setPointerCapture(e.pointerId);}catch(_){} inp.jId=e.pointerId; setJ(e.clientX,e.clientY); });
+    jz.addEventListener('pointermove', e => { if (ed3) return; if (e.pointerId===inp.jId){e.preventDefault();e.stopPropagation();setJ(e.clientX,e.clientY);} });
     const endJ = e => { if (e.pointerId===inp.jId){e.stopPropagation();inp.jId=null;inp.jx=0;inp.jy=0;jk.style.transform='translate(0,0)';} };
     jz.addEventListener('pointerup', endJ); jz.addEventListener('pointercancel', endJ); jz.addEventListener('lostpointercapture', endJ);
 
-    canvas.addEventListener('pointerdown', e => { Audio.unlock(); inp.cId = e.pointerId; inp.cX = e.clientX; inp.cY = e.clientY; });
-    canvas.addEventListener('pointermove', e => { if (e.pointerId !== inp.cId) return; camYaw -= (e.clientX - inp.cX) * 0.008; camPitch = clamp(camPitch + (e.clientY - inp.cY) * 0.006, 0.16, 1.05); inp.cX = e.clientX; inp.cY = e.clientY; });
+    canvas.addEventListener('pointerdown', e => { if (ed3) return; Audio.unlock(); inp.cId = e.pointerId; inp.cX = e.clientX; inp.cY = e.clientY; });
+    canvas.addEventListener('pointermove', e => { if (ed3 || e.pointerId !== inp.cId) return; camYaw -= (e.clientX - inp.cX) * 0.008; camPitch = clamp(camPitch + (e.clientY - inp.cY) * 0.006, 0.16, 1.05); inp.cX = e.clientX; inp.cY = e.clientY; });
     canvas.addEventListener('pointerup', e => { if (e.pointerId === inp.cId) inp.cId = null; });
     canvas.addEventListener('pointercancel', e => { if (e.pointerId === inp.cId) inp.cId = null; });
 
     const bind = (id, fn) => {
       const b = $(id);
-      b.addEventListener('pointerdown', e => { Audio.unlock(); e.preventDefault(); e.stopPropagation(); b.classList.add('pressed'); fn(); });
+      b.addEventListener('pointerdown', e => { if (ed3) return; Audio.unlock(); e.preventDefault(); e.stopPropagation(); b.classList.add('pressed'); fn(); });
       const off = e => { e.stopPropagation(); b.classList.remove('pressed'); };
       b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
     };
@@ -1881,7 +1964,7 @@
             p.m.position.z += ((player.z - p.m.position.z) / Math.max(0.1, pd)) * 8.5 * dt;
           }
           if (!p.bouncing && pd < 1.9) {
-            if (p.kind === 'coin') { save.coins += p.val; Audio.play('coin'); spawnSparks(p.m.position.x, 0.3, p.m.position.z, 0xfde047, 5); addFloat(p.m.position.x, 1.5, p.m.position.z, `+${p.val} 🪙`, '#fde047'); }
+            if (p.kind === 'coin') { save.coins += p.val; Audio.play('coin'); if (p.isBossCoin) { if (!save.heroBossCoinBonus) save.heroBossCoinBonus = {}; save.heroBossCoinBonus[save.selectedHeroId] = (save.heroBossCoinBonus[save.selectedHeroId] || 0) + 1; player.maxHp = getStats().maxHp; persistSave(); spawnSparks(p.m.position.x, 0.3, p.m.position.z, 0xfde047, 9); addFloat(p.m.position.x, 1.6, p.m.position.z, `👑+${p.val}🪙 قوة↑`, '#fef08a'); } else { spawnSparks(p.m.position.x, 0.3, p.m.position.z, 0xfde047, 5); addFloat(p.m.position.x, 1.5, p.m.position.z, `+${p.val} 🪙`, '#fde047'); } }
             else { gainXp(p.val); Audio.play('coin'); addFloat(p.m.position.x, 1.5, p.m.position.z, `+${p.val} ⚡`, '#7dd3fc'); }
             persistSave(); scene.remove(p.m); pickups.splice(i, 1); updateUI();
           }
