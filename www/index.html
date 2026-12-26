@@ -703,6 +703,21 @@
     box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.32), 0 0 22px rgba(250, 204, 21, 0.65) !important;
     z-index: 40;
   }
+  /* Optional PUBG-style Third-Person Perspective (TPP) reticle & subtle horizon glow inside main gameplay! */
+  #tppReticle2D {
+    position: fixed; left: 50%; top: 38%; width: 28px; height: 28px;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 16; opacity: 0.84;
+  }
+  #tppReticle2D i { position: absolute; background: rgba(255,255,255,0.92); box-shadow: 0 0 4px rgba(0,0,0,0.85); border-radius: 2px; }
+  #tppReticle2D .rt-dot { left: 50%; top: 50%; width: 4px; height: 4px; transform: translate(-50%,-50%); border-radius: 50%; background: #fde047; }
+  #tppReticle2D .rt-t { left: 50%; top: 1px; width: 2px; height: 6px; transform: translateX(-50%); }
+  #tppReticle2D .rt-b { left: 50%; bottom: 1px; width: 2px; height: 6px; transform: translateX(-50%); }
+  #tppReticle2D .rt-l { top: 50%; left: 1px; height: 2px; width: 6px; transform: translateY(-50%); }
+  #tppReticle2D .rt-r { top: 50%; right: 1px; height: 2px; width: 6px; transform: translateY(-50%); }
+  #tppHorizonBand {
+    position: fixed; top: 0; left: 0; right: 0; height: 24vh; pointer-events: none; z-index: 1;
+    background: linear-gradient(180deg, rgba(125,211,252,0.52) 0%, rgba(186,230,253,0.22) 48%, rgba(186,230,253,0) 100%);
+  }
   #ctrlEditorBar {
     position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%);
     z-index: 65; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
@@ -1051,7 +1066,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.8.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.8.1</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1121,7 +1136,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1280" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1281" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
         </div>
 
         <div class="mini-hint">
@@ -1167,9 +1182,10 @@
     </div>
 
     <div class="hud-actions">
-      <div class="hud-btn-row">
-        <button class="hud-btn gold" id="hudShopBtn">🛒 المتجر</button>
-        <button class="hud-btn gold" id="hudMenuBtn" title="الإعدادات" aria-label="الإعدادات">⚙️</button>
+      <div class="hud-btn-row" style="position:relative;z-index:22;flex-wrap:nowrap;gap:5px;">
+        <button class="hud-btn" id="hudCamBtn" title="تبديل منظور الكاميرا" style="background:rgba(15,23,42,0.92);border-color:#7dd3fc;color:#e0f2fe;padding:5px 8px;font-size:11px;white-space:nowrap;">🎥 واسعة</button>
+        <button class="hud-btn gold" id="hudShopBtn" style="background:rgba(15,23,42,0.92);border-color:#facc15;padding:5px 9px;font-size:11px;white-space:nowrap;">🛒 المتجر</button>
+        <button class="hud-btn gold" id="hudMenuBtn" title="الإعدادات" aria-label="الإعدادات" style="background:rgba(15,23,42,0.92);border-color:#facc15;padding:5px 8px;font-size:13px;">⚙️</button>
       </div>
       <canvas id="minimapCanvas" width="96" height="96"></canvas>
     </div>
@@ -1179,6 +1195,8 @@
 <button id="interactPrompt" class="hidden">اضغط هنا</button>
 <div id="bannerAlert" class="hidden"></div>
 <div id="toast" class="hidden"></div>
+<div id="tppHorizonBand" class="hidden"></div>
+<div id="tppReticle2D" class="hidden"><i class="rt-dot"></i><i class="rt-t"></i><i class="rt-b"></i><i class="rt-l"></i><i class="rt-r"></i></div>
 <div id="comboBadge" class="hidden"></div>
 
 <!-- ===== TOUCH CONTROLS ===== -->
@@ -1248,7 +1266,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.8.0</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.8.1</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1257,6 +1275,7 @@
       <button class="btn-secondary" id="btnSwitchMode">🗺️ الانتقال للعالم المفتوح</button>
       <button class="btn-secondary" id="btnPauseStages">🏆 قائمة المراحل</button>
       <button class="btn-emerald" id="btnPauseControls">🎮 تخصيص أماكن وحجم الأزرار</button>
+      <button class="btn-secondary" id="btnPauseCam">🎥 المنظور: كاميرا واسعة</button>
       <button class="btn-secondary" id="btnPauseQuality">💎 جودة الرسوم: عالية HD</button>
       <button class="btn-secondary" id="btnPauseMute">🔊 كتم / تشغيل الصوت</button>
       <button class="btn-secondary" id="btnBackHome">👤 تغيير البطل أو المظهر</button>
@@ -2119,7 +2138,7 @@
     ownedWeapons: ['wood_blade', 'steel_sword'], equippedWeapon: 'steel_sword',
     potions: 2, armor: 0, boots: 0, charm: 0, unlockedStage: 1, muted: false,
     noAds: false, dailyAdDate: '', dailyAdCount: 0, lastAdTime: 0, totalAdsWatched: 0, stagesSinceAd: 0, purchases: [], gfxQuality: 'hd',
-    heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
+    camMode: 'wide', heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
   };
   function loadSave() {
     try {
@@ -2337,6 +2356,19 @@ ${prod.title}
   }
   function getDprCap() {
     return Math.max(0.75, getBaseDprCap() * _dynScale);
+  }
+  function isTpp2D() { return save.camMode === 'tpp'; }
+  function syncCamMode2D() {
+    const tpp = isTpp2D();
+    const hb = el('hudCamBtn'); if (hb) hb.textContent = tpp ? '🎥 TPP' : '🎥 واسعة';
+    const pb = el('btnPauseCam'); if (pb) pb.textContent = tpp ? '🎥 المنظور: منظور ثالث TPP (ببجي)' : '🎥 المنظور: كاميرا واسعة';
+    const rt = el('tppReticle2D'); if (rt) rt.classList.toggle('hidden', !tpp || state.mode === 'menu');
+    const hz = el('tppHorizonBand'); if (hz) hz.classList.toggle('hidden', !tpp || state.mode === 'menu');
+  }
+  function toggleCamMode2D() {
+    save.camMode = isTpp2D() ? 'wide' : 'tpp';
+    persistSave(); syncCamMode2D();
+    showToast(isTpp2D() ? '🎥 تم التفعيل: منظور الشخص الثالث (TPP)' : '🎥 تم التفعيل: الكاميرا الواسعة');
   }
   function applyGfxQuality() {
     const q = getGfxQuality();
@@ -2610,6 +2642,7 @@ ${prod.title}
 
     g.save();
     g.translate(e.x, e.y);
+    if (state._yTilt && state._yTilt < 0.99) g.scale(1, 1 / state._yTilt);
 
     // Boss telegraphed attacks (planted on ground!)
     if (e.isBoss && e.telegraph === 'slam') {
@@ -3422,7 +3455,7 @@ ${prod.title}
   function goToMenu() {
     state.mode = 'menu'; state.paused = false;
     input.attackHeld = false; input.joyActive = false; input.joyX = 0; input.joyY = 0;
-    ['hud', 'touchControls', 'interactPrompt', 'bannerAlert', 'shopModal', 'stageModal', 'pauseModal', 'resultModal'].forEach(id => el(id).classList.add('hidden'));
+    ['hud', 'touchControls', 'interactPrompt', 'bannerAlert', 'shopModal', 'stageModal', 'pauseModal', 'resultModal', 'tppReticle2D', 'tppHorizonBand'].forEach(id => el(id)?.classList.add('hidden'));
     el('menuScreen').classList.remove('hidden');
     AudioFX.setMusicMode('menu');
     updateMenuStats(); renderHeroGrid();
@@ -4097,8 +4130,9 @@ ${prod.title}
     // Hitstop freeze-frame for God-of-War / Elden-Ring punchy feel!
     if (state.hitstop > 0) { state.hitstop = Math.max(0, state.hitstop - dt); return; }
     const isPort = viewW < viewH;
-    const zBase = isPort ? CONFIG.camera.portraitZoom : CONFIG.camera.baseZoom;
-    const baseZoom = (state.player.dashTimer > 0) ? (zBase - 0.07) : (state.player.isSprinting ? (zBase - 0.04) : zBase);
+    const tppOn = isTpp2D();
+    const zBase = tppOn ? (isPort ? 0.96 : 1.12) : (isPort ? CONFIG.camera.portraitZoom : CONFIG.camera.baseZoom);
+    const baseZoom = (state.player.dashTimer > 0) ? (zBase - 0.08) : (state.player.isSprinting ? (zBase - 0.05) : zBase);
     state.zoom = expLerp(state.zoom, baseZoom, CONFIG.camera.zoomLerp, dt);
     stepSquash(state.player, dt);
     state.screenFlash = Math.max(0, state.screenFlash - dt * 2.2);
@@ -4338,11 +4372,14 @@ ${prod.title}
     resolveObstacles(p);
     if (input.attackHeld || input.keys['Space']) performAttack();
 
-    const lead = p.moving ? (p.isSprinting ? CONFIG.camera.sprintLookAhead : CONFIG.camera.lookAhead) : 0;
-    const camLeadX = (p.moveDirX || 0) * lead * Math.min(1.1, p.speedRatio);
-    const camLeadY = (p.moveDirY || 0) * lead * 0.72 * Math.min(1.1, p.speedRatio);
+    const tppOn2 = isTpp2D();
+    const lead = tppOn2 ? (p.moving ? 128 : 54) : (p.moving ? (p.isSprinting ? CONFIG.camera.sprintLookAhead : CONFIG.camera.lookAhead) : 0);
+    const lAng = typeof p.heading === 'number' ? p.heading : (p.aim || 0);
+    const camLeadX = tppOn2 ? (Math.cos(lAng) * lead * 0.78) : ((p.moveDirX || 0) * lead * Math.min(1.1, p.speedRatio));
+    const camLeadY = tppOn2 ? (Math.sin(lAng) * lead * 0.56 - 52) : ((p.moveDirY || 0) * lead * 0.72 * Math.min(1.1, p.speedRatio));
     const zSafe = Math.max(0.55, state.zoom || 0.80);
-    const visW = viewW / zSafe, visH = viewH / zSafe;
+    const yTiltNow = tppOn2 ? 0.78 : 1.0;
+    const visW = viewW / zSafe, visH = viewH / (zSafe * yTiltNow);
     const padX = (visW - viewW) / 2, padY = (visH - viewH) / 2;
     const tcx = state.worldW <= visW ? (state.worldW - viewW) / 2 : clamp(p.x + camLeadX - viewW / 2, padX, state.worldW - viewW - padX);
     const tcy = state.worldH <= visH ? (state.worldH - viewH) / 2 : clamp(p.y + camLeadY - viewH / 2, padY, state.worldH - viewH - padY);
@@ -5329,6 +5366,7 @@ ${prod.title}
   function drawObstacle(o, t) {
     if (o.invisible) return;
     ctx.save(); ctx.translate(o.x, o.y);
+    if (state._yTilt && state._yTilt < 0.99) ctx.scale(1, 1 / state._yTilt);
     if (o.kind === 'column' || o.kind === 'stone_wall') {
       const biome = state.mode === 'openworld'
         ? (o.x > 1400 && o.y < 1000 ? 'desert' : (o.x > 1400 && o.y > 1000 ? 'volcano' : 'limestone'))
@@ -5404,13 +5442,17 @@ ${prod.title}
     const sx = state.shake > 0 ? rand(-state.shake, state.shake) : 0;
     const sy = state.shake > 0 ? rand(-state.shake, state.shake) : 0;
 
+    const tppR = isTpp2D();
+    const yTilt = tppR ? 0.78 : 1.0;
+    state._yTilt = yTilt;
+    syncCamMode2D();
     ctx.save();
-    ctx.translate(viewW / 2, viewH / 2);
-    ctx.scale(state.zoom, state.zoom);
+    ctx.translate(viewW / 2, viewH * (tppR ? 0.60 : 0.50));
+    ctx.scale(state.zoom, state.zoom * yTilt);
     ctx.translate(-viewW / 2 - state.cam.x + sx, -viewH / 2 - state.cam.y + sy);
     const zInv = 1 / Math.max(0.55, state.zoom || 0.80);
     const camCx = state.cam.x + viewW / 2, camCy = state.cam.y + viewH / 2;
-    const halfVisW = viewW * 0.5 * zInv + 90, halfVisH = viewH * 0.5 * zInv + 90;
+    const halfVisW = viewW * 0.5 * zInv + 90, halfVisH = (viewH * 0.62 * zInv) / yTilt + 110;
     renderWorldBackground(camCx - halfVisW, camCx + halfVisW, camCy - halfVisH, camCy + halfVisH);
 
     // Treasure Chests
@@ -5540,6 +5582,7 @@ ${prod.title}
       else if (item.k === 1) { drawRichMonster(ctx, item.obj, state.time); }
       else {
         ctx.save(); ctx.translate(p.x + p.lungeX, p.y + p.lungeY);
+        if (state._yTilt && state._yTilt < 0.99) ctx.scale(1, 1 / state._yTilt);
         // Elemental style aura ring (stays on ground & shrinks as hero jumps on z!)
         const zScale = Math.max(0.45, 1 - (p.z || 0) / 190);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -5620,7 +5663,7 @@ ${prod.title}
         let tip = null;
         const drawHeroH = Math.round(152 * getHeroSizeScale(hero.id));
         if (window.Hero3DBridge) {
-          tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: drawHeroH });
+          tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: drawHeroH, tpp: tppR });
         }
         if (!tip && window.AnimePuppet) {
           const heroImg = IMAGES[hero.img];
@@ -6196,6 +6239,9 @@ ${prod.title}
     showToast(next === 'ultra' ? '💎 الجودة: فائقة Ultra' : (next === 'smooth' ? '⚡ الجودة: سلسة 60 FPS' : '💎 الجودة: عالية HD'));
   }
   el('btnPauseQuality')?.addEventListener('click', cycleGfxQuality);
+  el('btnPauseCam')?.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); toggleCamMode2D(); });
+  el('hudCamBtn')?.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); toggleCamMode2D(); });
+  syncCamMode2D();
 
   // ===== CUSTOM TOUCH CONTROLS LAYOUT EDITOR (Position & Size — 0 JS per frame in gameplay!) =====
   let editingControls = false;
@@ -6414,13 +6460,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1280')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1281')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1280', '1');
+        sessionStorage.setItem('hw_reloaded_v1281', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=53').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=54').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

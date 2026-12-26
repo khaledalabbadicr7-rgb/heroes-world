@@ -594,6 +594,8 @@ window.Hero3DBridge = {
       r.model.scale.setScalar(isBoss ? 1.24 : 0.96);
       r.model.position.y = 0;
       r.model.rotation.x = leanFlag ? 0.08 : 0;
+      camera.position.set(0, 3.05, 6.2);
+      camera.lookAt(0, 0.98, 0);
       poseClipAt(r, clipKey, poseT);
       showOnlyRig(r);
       renderer.render(scene, camera);
@@ -820,11 +822,19 @@ window.Hero3DBridge = {
     rimLight.intensity = p.specialAuraTimer > 0 ? 2.45 : (heroId === 'lucy' ? 1.55 : 1.15);
 
     heroAvgFrameMs = heroAvgFrameMs * 0.86 + (dt * 1000) * 0.14;
-    const curTok = `${p.swingToken || 0}_${p.kickToken || 0}_${p.dashToken || 0}_${p.hitFlash > 0 ? 1 : 0}`;
+    const isTppHero = !!opts.tpp;
+    const curTok = `${p.swingToken || 0}_${p.kickToken || 0}_${p.dashToken || 0}_${p.hitFlash > 0 ? 1 : 0}_${isTppHero ? 1 : 0}`;
     const forceHeroRender = !heroBlitCanvas || heroBlitCanvas.width !== heroSize || curTok !== heroLastAtkTok;
     heroRenderTick++;
     const skipHeroGL = isMobileBridge && !forceHeroRender && (heroAvgFrameMs > 20.5 || dt > 0.025) && (heroRenderTick % 2 === 1);
     if (!skipHeroGL) {
+      if (isTppHero) {
+        camera.position.set(0, 1.78, 5.75);
+        camera.lookAt(0, 1.06, 0);
+      } else {
+        camera.position.set(0, 3.05, 6.2);
+        camera.lookAt(0, 0.98, 0);
+      }
       renderer.render(scene, camera);
       heroLastAtkTok = curTok;
       if (isMobileBridge) {
