@@ -14,16 +14,17 @@ import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
+import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.16.0';
 
 const HERO_MODELS = {
   lucy:     { url: './assets/models/Knight.glb',       scale: 1.00, tint: 0x34d399, atk3: '2H_Melee_Attack_Spin' },
-  bousy:    { url: './assets/models/Rogue_Hooded.glb', scale: 0.98, tint: 0xa3e635, atk3: 'Dualwield_Melee_Attack_Slice' },
+  bousy:    { url: HERO_MODEL_MAP.bousy, scale: 0.98, tint: 0xa3e635, atk3: '1H_Melee_Attack_Slice_Horizontal' },
   lolita:   { url: './assets/models/Mage.glb',         scale: 0.99, tint: 0xc084fc, atk3: 'Spellcast_Shoot' },
   misa:     { url: './assets/models/Knight.glb',       scale: 1.03, tint: 0xfde047, atk3: '2H_Melee_Attack_Spin' },
   teoman:   { url: './assets/models/Knight.glb',       scale: 1.05, tint: 0xf97316, atk3: '2H_Melee_Attack_Spin' },
   bedromen: { url: './assets/models/Barbarian.glb',    scale: 1.11, tint: 0xfb923c, atk3: '2H_Melee_Attack_Spin' },
-  noyan:    { url: './assets/models/Rogue_Hooded.glb', scale: 1.02, tint: 0x38bdf8, atk3: '1H_Melee_Attack_Stab' },
-  sezen:    { url: './assets/models/Rogue_Hooded.glb', scale: 0.97, tint: 0xeab308, atk3: 'Dualwield_Melee_Attack_Chop' }
+  noyan:    { url: './assets/models/Knight.glb',       scale: 1.02, tint: 0x38bdf8, atk3: '1H_Melee_Attack_Stab' },
+  sezen:    { url: './assets/models/Knight.glb',       scale: 0.97, tint: 0xeab308, atk3: '2H_Melee_Attack_Spin' }
 };
 const ENEMY_STYLES = {
   slime:    { scale: 0.86, tint: 0x34d399 },
@@ -145,34 +146,16 @@ function buildRig(heroId, gltf) {
   const root = new THREE.Group();
   const model = cloneSkinned(gltf.scene);
   model.scale.setScalar(def.scale || 1.0);
-  const KEEP_GEAR = {
-    lucy:     new Set(['1H_Sword', 'Round_Shield']),
-    misa:     new Set(['1H_Sword', 'Badge_Shield']),
-    teoman:   new Set(['2H_Sword']),
-    bedromen: new Set(['2H_Axe']),
-    lolita:   new Set(['2H_Staff']),
-    bousy:    new Set(['2H_Crossbow']),
-    noyan:    new Set(['1H_Crossbow']),
-    sezen:    new Set(['Knife', 'Knife_Offhand'])
-  };
-  const ALL_GEAR = new Set([
-    '1H_Sword','1H_Sword_Offhand','2H_Sword','Badge_Shield','Knight_Helmet','Rectangle_Shield','Round_Shield','Spike_Shield',
-    '1H_Axe','1H_Axe_Offhand','2H_Axe','Barbarian_Round_Shield','Mug',
-    '1H_Wand','2H_Staff','Spellbook','Spellbook_open',
-    '1H_Crossbow','2H_Crossbow','Knife','Knife_Offhand'
-  ]);
-  const keepSet = KEEP_GEAR[heroId] || KEEP_GEAR.lucy;
-  let spineBone = null, hipsBone = null, headBone = null, legL = null, legR = null, shinL = null, shinR = null;
+  let spineBone = null, hipsBone = null, headBone = null, handSlotR = null, handSlotL = null, legL = null, legR = null, shinL = null, shinR = null;
   let enemyEyeMats = [], enemyCloakMats = [];
   model.traverse(o => {
-    if (ALL_GEAR.has(o.name)) {
-      o.visible = keepSet.has(o.name);
-    }
     if (o.isBone) {
       const n = o.name.toLowerCase();
       if (!hipsBone && (n === 'hips' || n.includes('hip'))) hipsBone = o;
       if (!spineBone && (n === 'spine' || n === 'torso' || n === 'chest')) spineBone = o;
       if (!headBone && n === 'head') headBone = o;
+      if (!handSlotR && n === 'handslot.r') handSlotR = o;
+      if (!handSlotL && n === 'handslot.l') handSlotL = o;
       if (!legL && n.includes('upperleg') && n.includes('.l')) legL = o;
       if (!legR && n.includes('upperleg') && n.includes('.r')) legR = o;
       if (!shinL && n.includes('lowerleg') && n.includes('.l')) shinL = o;
@@ -186,30 +169,17 @@ function buildRig(heroId, gltf) {
       if ((o.name === 'Rogue_Head_Hooded' || o.name === 'Knight_Head' || o.name === 'Barbarian_Head' || o.name === 'Mage_Head') && typeof o.material.roughness === 'number') {
         o.material.roughness = Math.min(0.62, o.material.roughness);
       }
-      // Match Lucy's ranger tunic/cape warmth & Misa's golden dawn guard! (Avoid cloning materials for every mesh!)
-      if (heroId === 'lucy' && o.name === 'Knight_Cape' && o.material.color) {
-        o.material = o.material.clone();
-        o.material.color.setHex(0x15803d);
-        o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
-      } else if (heroId === 'misa' && o.name === 'Knight_Cape' && o.material.color) {
-        o.material = o.material.clone();
-        o.material.color.setHex(0xca8a04);
-        o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
-      } else if (heroId === 'teoman' && o.name === 'Knight_Cape' && o.material.color) {
-        o.material = o.material.clone();
-        o.material.color.setHex(0xb91c1c);
-        o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
-      } else if (o.material.name === 'Glow' || (o.parent && /Eyes/i.test(o.parent.name)) || /Eyes/i.test(o.name)) {
-        // Vivid glowing 3D eyes on every Boss & Small Monster skull!
+      if (o.material.name === 'Glow' || (o.parent && /Eyes/i.test(o.parent.name)) || /Eyes/i.test(o.name)) {
         o.material = new THREE.MeshBasicMaterial({ color: (heroId === '__boss') ? 0xfde047 : 0x38bdf8 });
         enemyEyeMats.push(o.material);
       } else if ((o.parent && /Cloak/i.test(o.parent.name)) || /Cloak/i.test(o.name)) {
-        o.material = o.material.clone();
-        o.material.color.setHex((heroId === '__boss') ? 0x991b1b : 0x6d28d9);
-        o.material.roughness = 0.62;
-        enemyCloakMats.push(o.material);
+        if (heroId === '__boss' || heroId === '__minion') {
+          o.material = o.material.clone();
+          o.material.color.setHex((heroId === '__boss') ? 0x991b1b : 0x6d28d9);
+          o.material.roughness = 0.62;
+          enemyCloakMats.push(o.material);
+        }
       } else if ((heroId === '__boss') && ((o.parent && /Helmet/i.test(o.parent.name)) || /Helmet/i.test(o.name))) {
-        // Rich dark gunmetal boss helmet so bright white skull jaw & blazing eyes POP dramatically!
         o.material = o.material.clone();
         o.material.color.setHex(0x64748b);
         o.material.metalness = 0.55;
@@ -217,109 +187,8 @@ function buildRig(heroId, gltf) {
       }
     }
   });
-
-  // Sculpted 3D anime hair + crimson-gold headband for Teoman (face 100% visible, no bulky gray helmet!)
-  if (headBone && heroId === 'teoman') {
-    const tHair = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.48, metalness: 0.08 });
-    const tHair2 = new THREE.MeshStandardMaterial({ color: 0x12151f, roughness: 0.56, metalness: 0.05 });
-    const bandMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.15 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.25 });
-    const tGrp = new THREE.Group();
-    const tCap = new THREE.Mesh(new THREE.SphereGeometry(0.59, 20, 16), tHair);
-    tCap.scale.set(1.03, 0.78, 1.02);
-    tCap.position.set(0, 0.81, -0.06);
-    tGrp.add(tCap);
-    // Clean spiky bangs well above eyes (100% of eyes, brows, nose & mouth clearly visible!)
-    [[-0.24, 0.92, 0.44, 0.30], [0.0, 0.96, 0.46, 0.0], [0.24, 0.92, 0.44, -0.30]].forEach(([x, y, z, rz]) => {
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.40, 12), tHair);
-      sp.position.set(x, y, z);
-      sp.rotation.x = 0.50;
-      sp.rotation.z = rz;
-      tGrp.add(sp);
-    });
-    // Back layered spikes
-    [[-0.28, 0.58, -0.46], [0.0, 0.62, -0.52], [0.28, 0.58, -0.46]].forEach(([x, y, z]) => {
-      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.50, 12), tHair2);
-      bk.position.set(x, y, z);
-      bk.rotation.x = -2.25;
-      tGrp.add(bk);
-    });
-    // Crimson warrior headband + small gold crest positioned cleanly above brows
-    const hBand = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.044, 12, 30), bandMat);
-    hBand.rotation.x = Math.PI / 2 - 0.10;
-    hBand.position.set(0, 0.91, 0.01);
-    tGrp.add(hBand);
-    const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), goldMat);
-    crest.scale.set(0.95, 1.15, 0.65);
-    crest.position.set(0, 0.94, 0.55);
-    tGrp.add(crest);
-    headBone.add(tGrp);
-  }
-  // Sculpted 3D anime hair + ponytail + tiara for Lucy & Misa (moves 100% locked with head bone in 360°!)
-  if (headBone && (heroId === 'lucy' || heroId === 'misa')) {
-    const isLucy = heroId === 'lucy';
-    const hairCol = isLucy ? 0x9e3f22 : 0xeab84d;
-    const hairDark = isLucy ? 0x6f2814 : 0xb88628;
-    const hairMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.45, metalness: 0.08 });
-    const hairMat2 = new THREE.MeshStandardMaterial({ color: hairDark, roughness: 0.52, metalness: 0.06 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85, emissive: isLucy ? 0x9a3412 : 0x713f12, emissiveIntensity: 0.28 });
-    const gemMat = new THREE.MeshStandardMaterial({ color: isLucy ? 0xf97316 : 0xfef08a, emissive: isLucy ? 0xea580c : 0xfacc15, emissiveIntensity: 0.9, roughness: 0.12 });
-
-    const hGrp = new THREE.Group();
-    // Main hair dome covering male flat-top cleanly
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.61, 18, 14), hairMat);
-    cap.scale.set(1.03, 0.86, 1.02);
-    cap.position.set(0, 0.80, -0.06);
-    hGrp.add(cap);
-    // Back hair sweep covering nape
-    const back = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), hairMat2);
-    back.scale.set(1.0, 1.02, 0.68);
-    back.position.set(0, 0.44, -0.26);
-    hGrp.add(back);
-    // Sculpted side bangs framing cheeks gracefully
-    [-1, 1].forEach(side => {
-      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), hairMat);
-      lock.scale.set(0.75, 2.05, 0.95);
-      lock.position.set(side * 0.48, 0.34, 0.22);
-      lock.rotation.z = side * -0.14;
-      hGrp.add(lock);
-      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), hairMat);
-      fringe.scale.set(1.18, 0.58, 0.72);
-      fringe.position.set(side * 0.22, 0.88, 0.44);
-      fringe.rotation.z = side * 0.22;
-      hGrp.add(fringe);
-    });
-    // High bouncy ponytail for Lucy OR flowing golden back cascade for Misa
-    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.055, 10, 16), goldMat);
-    if (isLucy) {
-      tie.position.set(0, 0.86, -0.58);
-      tie.rotation.x = 0.55;
-      hGrp.add(tie);
-      const pony1 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), hairMat);
-      pony1.scale.set(0.88, 1.65, 0.85);
-      pony1.position.set(0, 0.58, -0.84);
-      pony1.rotation.x = 0.48;
-      hGrp.add(pony1);
-      const ponyTip = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.65, 12), hairMat2);
-      ponyTip.position.set(0, 0.14, -1.04);
-      ponyTip.rotation.x = Math.PI + 0.35;
-      hGrp.add(ponyTip);
-    } else {
-      const mane = new THREE.Mesh(new THREE.SphereGeometry(0.50, 14, 12), hairMat);
-      mane.scale.set(1.06, 1.42, 0.55);
-      mane.position.set(0, 0.18, -0.44);
-      hGrp.add(mane);
-    }
-    // Delicate golden tiara circlet + glowing forehead gem
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.032, 8, 28), goldMat);
-    band.rotation.x = Math.PI / 2 - 0.12;
-    band.position.set(0, 0.91, 0.02);
-    hGrp.add(band);
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), gemMat);
-    gem.scale.set(0.85, 1.25, 0.7);
-    gem.position.set(0, 0.96, 0.55);
-    hGrp.add(gem);
-    headBone.add(hGrp);
+  if (heroId !== '__boss' && heroId !== '__minion') {
+    applyUniqueHeroLook3D(model, heroId, { headBone, handSlotR, handSlotL });
   }
   root.add(model);
 

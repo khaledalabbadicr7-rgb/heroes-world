@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.15.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.16.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -258,7 +258,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.15.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.16.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -266,7 +266,7 @@
         <div class="pill">⚡ م<b id="menuLv">1</b></div>
         <button class="pill" id="menuSettingsBtn3D" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="pill" id="menuMuteBtn">🔊</button>
-        <a class="pill" href="./index.html?v=12150">← 2D</a>
+        <a class="pill" href="./index.html?v=12160">← 2D</a>
       </div>
     </div>
 
@@ -363,7 +363,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.15.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.16.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <div style="font-size:11px;font-weight:800;color:#fde68a;opacity:0.9;margin:2px 2px -4px;">🎮 التحكم والرسوم والصوت</div>
@@ -376,7 +376,7 @@
         <button class="btn btn-sec" id="btnPauseStages">🏆 قائمة المراحل</button>
         <button class="btn btn-sec" id="btnPauseOpenWorld">🗺️ العالم المفتوح</button>
         <button class="btn btn-sec" id="btnPauseMenu">👤 تغيير البطل / المظهر</button>
-        <a class="btn btn-sec" href="./index.html?v=12150" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
+        <a class="btn btn-sec" href="./index.html?v=12160" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
         <a class="btn btn-sec" href="./privacy.html" target="_blank" rel="noopener" style="text-decoration:none;font-size:12.5px;opacity:0.92;">📄 سياسة الخصوصية</a>
       </div>
     </div>
@@ -416,6 +416,7 @@
     import { GLTFLoader } from './js/vendor/GLTFLoader.js';
     import { clone as cloneSkinned } from './js/vendor/SkeletonUtils.js';
     import { MeshoptDecoder } from './js/vendor/meshopt_decoder.module.js';
+    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.16.0';
 
     const $ = id => document.getElementById(id);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -443,13 +444,13 @@
     };
     const HEROES = [
       { id: 'lucy',     name: 'لوسي',         role: 'مبارزة رشيقة',         model: './assets/models/Knight.glb',       color: 0x34d399, hp: 125, atk: 22, crit: 0.15 },
-      { id: 'bousy',    name: 'بوسي',         role: 'صيادة سريعة الضربات',  model: './assets/models/Rogue_Hooded.glb', color: 0xa3e635, hp: 118, atk: 21, crit: 0.25 },
+      { id: 'bousy',    name: 'بوسي',         role: 'صيادة سريعة الضربات',  model: HERO_MODEL_MAP.bousy,               color: 0xa3e635, hp: 118, atk: 21, crit: 0.25 },
       { id: 'lolita',   name: 'لوليتا',       role: 'ساحرة الطاقة النجمية', model: './assets/models/Mage.glb',         color: 0xc084fc, hp: 116, atk: 26, crit: 0.18 },
       { id: 'misa',     name: 'ميسا',         role: 'حارسة الفجر المدرعة',  model: './assets/models/Knight.glb',       color: 0xfde047, hp: 162, atk: 20, crit: 0.12 },
       { id: 'teoman',   name: 'تيومان',       role: 'محارب السيف الذهبي',   model: './assets/models/Knight.glb',       color: 0xf97316, hp: 148, atk: 29, crit: 0.16 },
       { id: 'bedromen', name: 'بيدرومين',     role: 'عملاق الفأس الأسطوري', model: './assets/models/Barbarian.glb',    color: 0xfb923c, hp: 185, atk: 25, crit: 0.12 },
-      { id: 'noyan',    name: 'نويان',        role: 'قناص رمح البرق',       model: './assets/models/Rogue_Hooded.glb', color: 0x38bdf8, hp: 134, atk: 25, crit: 0.21 },
-      { id: 'sezen',    name: 'سيزن أكروبات', role: 'بهلوان الخناجر الذهبية', model: './assets/models/Rogue_Hooded.glb', color: 0xeab308, hp: 122, atk: 23, crit: 0.23 }
+      { id: 'noyan',    name: 'نويان',        role: 'قناص رمح البرق',       model: './assets/models/Knight.glb',       color: 0x38bdf8, hp: 134, atk: 25, crit: 0.21 },
+      { id: 'sezen',    name: 'سيزن أكروبات', role: 'بهلوان الخناجر الذهبية', model: './assets/models/Knight.glb',       color: 0xeab308, hp: 122, atk: 23, crit: 0.23 }
     ];
     const WEAPONS = [
       { id: 'wood_blade',      name: 'خنجر البداية',         icon: '🗡️', price: 0,    type: 'melee',  dmg: 14, range: 3.1, cd: 0.32, color: 0xdbeafe, desc: 'سلاح خفيف لبدء المغامرة.' },
@@ -1252,21 +1253,31 @@
     }
     const pickClip = (clips, names) => { for (const n of names) { const c = clips.find(k => k.name === n); if (c) return c; } return clips[0] || null; };
 
-    function createRig(gltf, scale = 1, auraCol = 0x34d399, hideHelm = false) {
+    function createRig(gltf, scale = 1, auraCol = 0x34d399, hideHelm = false, heroId = '') {
       const root = new THREE.Group();
       const model = cloneSkinned(gltf.scene);
       model.scale.setScalar(scale);
+      let headBone = null, handSlotR = null, handSlotL = null;
       model.traverse(o => {
+        if (o.isBone) {
+          const n = o.name.toLowerCase();
+          if (!headBone && n === 'head') headBone = o;
+          if (!handSlotR && n === 'handslot.r') handSlotR = o;
+          if (!handSlotL && n === 'handslot.l') handSlotL = o;
+        }
         if (!o.isMesh) return;
-        if (hideHelm && (o.name === 'Knight_Helmet' || (o.parent && o.parent.name === 'Knight_Helmet'))) { o.visible = false; return; }
         o.castShadow = true; o.receiveShadow = true;
-        if (o.material && (o.material.name === 'Glow' || (o.parent && /Eyes/i.test(o.parent.name)) || /Eyes/i.test(o.name))) {
-          o.material = new THREE.MeshBasicMaterial({ color: scale > 1.3 ? 0xfde047 : 0x38bdf8 });
-        } else if (o.material && ((o.parent && /Cloak/i.test(o.parent.name)) || /Cloak/i.test(o.name))) {
-          o.material = o.material.clone();
-          o.material.color.setHex(auraCol);
+        if (!heroId) {
+          if (o.material && (o.material.name === 'Glow' || (o.parent && /Eyes/i.test(o.parent.name)) || /Eyes/i.test(o.name))) {
+            o.material = new THREE.MeshBasicMaterial({ color: scale > 1.3 ? 0xfde047 : 0x38bdf8 });
+          } else if (o.material && ((o.parent && /Cloak/i.test(o.parent.name)) || /Cloak/i.test(o.name))) {
+            o.material = o.material.clone(); o.material.color.setHex(auraCol);
+          } else if (scale > 1.3 && o.material && ((o.parent && /Helmet/i.test(o.parent.name)) || /Helmet/i.test(o.name))) {
+            o.material = o.material.clone(); o.material.color.setHex(0x64748b); o.material.metalness = 0.55; o.material.roughness = 0.36;
+          }
         }
       });
+      if (heroId) applyUniqueHeroLook3D(model, heroId, { headBone, handSlotR, handSlotL });
       root.add(model);
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.68 * scale, 0.86 * scale, 32),
@@ -1542,7 +1553,7 @@
       const h = getHero(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
       const g = await loadGLB(h.model);
       if (playerRig) scene.remove(playerRig.root);
-      playerRig = createRig(g, 0.94, stObj.color || h.color, (h.id === 'teoman' || h.id === 'lucy' || h.id === 'misa'));
+      playerRig = createRig(g, 0.94, stObj.color || h.color, (h.id === 'teoman' || h.id === 'lucy' || h.id === 'misa' || h.id === 'noyan' || h.id === 'sezen'), h.id);
       playerRig.root.scale.setScalar(getHeroScale3D(h.id));
       playerRig.root.position.set(player.x, player.y, player.z);
       playerRig.root.rotation.y = player.yaw;
