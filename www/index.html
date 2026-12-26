@@ -998,7 +998,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.2</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.3</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1180,7 +1180,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.2</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.3</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1392,11 +1392,16 @@
     musicStep: 0,
     musicPlaying: false,
     musicDucked: false,
+    loopCache: {},
+    loopRendering: {},
+    loopSource: null,
+    loopModePlaying: null,
+    loopGen: 0,
     unlock() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) {
-          this.ctx = new AC();
+          try { this.ctx = new AC({ latencyHint: 'playback' }); } catch (_) { this.ctx = new AC(); }
           const comp = this.ctx.createDynamicsCompressor();
           comp.threshold.value = -14;
           comp.knee.value = 14;
@@ -1462,6 +1467,7 @@
       if (this.masterGain) this.masterGain.gain.setTargetAtTime(this.enabled ? 1.0 : 0, now, 0.04);
       if (this.musicGain) this.musicGain.gain.setTargetAtTime(this.enabled ? (this.musicDucked ? 0.22 : 0.56) : 0.0001, now, 0.08);
       if (this.enabled && !this.musicPlaying) this.startMusic(this.musicMode);
+      else if (!this.enabled) this.stopMusic();
     },
     tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
       if (!this.enabled || !this.ctx) return;
@@ -1635,69 +1641,183 @@
       if (mode === 'stage')     return { stepMs: 108, bass: bassDm, mel: melStage, pluck: true,  heavy: 1.12, bright: 4400, drumBase: 0.42, padVol: 0.058, melVol: 0.19, bassVol: 0.21, chordVol: 0.12 };
       return                           { stepMs: 116, bass: bassDm, mel: melMenu,  pluck: true,  heavy: 1.00, bright: 3900, drumBase: 0.38, padVol: 0.055, melVol: 0.18, bassVol: 0.19, chordVol: 0.10 };
     },
-    tickMusic() {
-      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-      const tr = this.getTrackData(this.musicMode);
-      const s = this.musicStep % tr.mel.length;
-      const beatInBar = s % 6;
-      const dur = tr.stepMs / 1000;
-      const now = this.ctx.currentTime + 0.015;
-
-      // Relentless double-bass galloping ostinato (shared bassBus)
-      const bNote = tr.bass[s];
-      if (bNote) this.playStringBass(bNote, dur * (beatInBar % 3 === 0 ? 1.0 : 0.72), tr.bassVol * (beatInBar % 3 === 0 ? 1.22 : 0.88), now);
-
-      // Distorted Power-Chord Chugs through shared WaveShaper amp!
-      if (beatInBar === 0 || beatInBar === 3) {
-        this.playPowerChord(bNote || 38, dur * 1.4, tr.chordVol * 1.15, now);
+    stopLoopNode() {
+      if (this.loopSource) {
+        try { this.loopSource.stop(); } catch (_) {}
+        try { this.loopSource.disconnect(); } catch (_) {}
+        this.loopSource = null;
       }
+      this.loopModePlaying = null;
+    },
+    async renderLoopBuffer(mode) {
+      if (this.loopCache[mode]) return this.loopCache[mode];
+      if (this.loopRendering[mode]) return this.loopRendering[mode];
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OAC || !this.ctx) return null;
+      const promise = (async () => {
+        const tr = this.getTrackData(mode);
+        const sr = Math.min(22050, this.ctx.sampleRate || 22050);
+        const stepDur = tr.stepMs / 1000;
+        const nSteps = tr.mel.length;
+        const loopDur = nSteps * stepDur;
+        const octx = new OAC(1, Math.ceil(sr * loopDur), sr);
 
-      // Loud heroic brass lead + octave roar on accents & boss showdown!
-      const mNote = tr.mel[s];
-      if (mNote > 0) {
-        const isAccent = (beatInBar === 0 || beatInBar === 3);
-        this.playBrass(mNote, dur * (isAccent ? 1.02 : 0.82), tr.melVol * (isAccent ? 1.16 : 0.94), tr.bright, now);
-        if (beatInBar === 0 || (this.musicMode === 'boss' && beatInBar === 3)) {
-          this.playBrass(mNote + 12, dur * 0.74, tr.melVol * 0.50, tr.bright, now);
+        const mFlt = octx.createBiquadFilter(); mFlt.type = 'lowpass'; mFlt.frequency.value = 6600; mFlt.Q.value = 0.6;
+        const mGain = octx.createGain();
+        mGain.gain.setValueAtTime(0.0001, 0);
+        mGain.gain.linearRampToValueAtTime(1.0, 0.010);
+        mGain.gain.setValueAtTime(1.0, Math.max(0.02, loopDur - 0.012));
+        mGain.gain.linearRampToValueAtTime(0.0001, loopDur);
+        mFlt.connect(mGain); mGain.connect(octx.destination);
+
+        const mkF = (type, freq, q = 0.9) => {
+          const f = octx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; f.connect(mFlt); return f;
+        };
+        const brassBus = mkF('lowpass', Math.min(5800, tr.bright + 400), 1.1);
+        const bassBus = mkF('lowpass', 1150, 0.85);
+        const pluckBus = mkF('lowpass', 3100, 0.7);
+        const snareBus = mkF('bandpass', 2600, 0.85);
+        const hatBus = mkF('highpass', 6800, 0.7);
+        const crashBus = mkF('highpass', 4300, 0.7);
+        const chordF = mkF('lowpass', 2000, 0.9);
+        const chordBus = octx.createWaveShaper();
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) { const x = (i / 128) - 1; curve[i] = Math.tanh(x * 3.1); }
+        chordBus.curve = curve; chordBus.connect(chordF);
+
+        const nBuf = octx.createBuffer(1, Math.floor(sr * 0.50), sr);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+        const oscNote = (midi, t0, dur, vol, type, bus, det = 0) => {
+          const endT = Math.min(loopDur - 0.005, t0 + dur);
+          if (endT <= t0 + 0.01) return;
+          const o = octx.createOscillator(), g = octx.createGain();
+          o.type = type; o.frequency.setValueAtTime(this.midiHz(midi), t0);
+          if (det) o.detune.setValueAtTime(det, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.009);
+          g.gain.exponentialRampToValueAtTime(0.0001, endT);
+          o.connect(g); g.connect(bus);
+          o.start(t0); o.stop(endT + 0.004);
+        };
+        const noiseHit = (t0, dur, vol, bus) => {
+          const endT = Math.min(loopDur - 0.005, t0 + dur);
+          if (endT <= t0 + 0.01) return;
+          const src = octx.createBufferSource(); src.buffer = nBuf;
+          const g = octx.createGain();
+          g.gain.setValueAtTime(vol, t0);
+          g.gain.exponentialRampToValueAtTime(0.0001, endT);
+          src.connect(g); g.connect(bus);
+          src.start(t0); src.stop(endT + 0.004);
+        };
+        const kick = (midi, t0, vol) => {
+          const endT = Math.min(loopDur - 0.005, t0 + 0.19);
+          if (endT <= t0 + 0.02) return;
+          const o = octx.createOscillator(), g = octx.createGain();
+          const bf = Math.max(42, this.midiHz(midi));
+          o.type = 'sine'; o.frequency.setValueAtTime(bf * 2.55, t0);
+          o.frequency.exponentialRampToValueAtTime(bf * 0.62, Math.min(endT, t0 + 0.11));
+          g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, endT);
+          o.connect(g); g.connect(mFlt);
+          o.start(t0); o.stop(endT + 0.004);
+        };
+
+        for (let s = 0; s < nSteps; s++) {
+          const t0 = s * stepDur;
+          const b = s % 6;
+          const bNote = tr.bass[s];
+          if (bNote) oscNote(bNote, t0, stepDur * (b % 3 === 0 ? 1.0 : 0.74), tr.bassVol * (b % 3 === 0 ? 1.2 : 0.85), 'sawtooth', bassBus);
+          if (b === 0 || b === 3 || (mode === 'boss' && b === 4)) {
+            const rt = Math.max(36, bNote || 38);
+            oscNote(rt, t0, stepDur * 1.38, tr.chordVol * 0.72, 'sawtooth', chordBus, -4);
+            oscNote(rt + 7, t0, stepDur * 1.38, tr.chordVol * 0.65, 'sawtooth', chordBus, 4);
+          }
+          const mNote = tr.mel[s];
+          if (mNote > 0) {
+            const acc = (b === 0 || b === 3);
+            oscNote(mNote, t0, stepDur * (acc ? 1.0 : 0.82), tr.melVol * (acc ? 0.92 : 0.74), 'sawtooth', brassBus, -7);
+            oscNote(mNote, t0, stepDur * (acc ? 0.96 : 0.78), tr.melVol * (acc ? 0.54 : 0.42), 'square', brassBus, 7);
+            if (acc || mode === 'boss') oscNote(mNote + 12, t0, stepDur * 0.74, tr.melVol * 0.40, 'sawtooth', brassBus);
+          }
+          if (tr.pluck && (b === 1 || b === 2 || b === 4 || b === 5)) {
+            oscNote((bNote || 38) + (b % 3 === 1 ? 24 : 31), t0, stepDur * 0.68, 0.068, 'sawtooth', pluckBus);
+          }
+          if (s === 0 || s === 24) noiseHit(t0, 0.42, 0.18 * Math.min(1.2, tr.heavy), crashBus);
+          if (b === 0) { kick(38, t0, tr.drumBase); noiseHit(t0, 0.11, 0.085, hatBus); }
+          else if (b === 1) { if (mode !== 'menu') kick(38, t0, tr.drumBase * 0.56); noiseHit(t0, 0.04, 0.05, hatBus); }
+          else if (b === 2) { noiseHit(t0, 0.11, 0.12 * tr.heavy, snareBus); kick(40, t0, tr.drumBase * 0.68); }
+          else if (b === 3) {
+            kick(mode === 'boss' ? 33 : 43, t0, tr.drumBase * 0.94);
+            noiseHit(t0, 0.13, 0.19 * tr.heavy, snareBus);
+            oscNote(57, t0, 0.08, 0.12 * tr.heavy, 'triangle', mFlt);
+          } else if (b === 4) { noiseHit(t0, 0.04, 0.06, hatBus); if (mode !== 'menu') kick(38, t0, tr.drumBase * 0.66); }
+          else if (b === 5) { noiseHit(t0, 0.12, 0.15 * tr.heavy, snareBus); kick(38, t0, tr.drumBase * 0.65); noiseHit(t0, 0.10, 0.065, hatBus); }
         }
-      }
-
-      // Racing string arp on off-beats
-      if (tr.pluck && (beatInBar === 2 || beatInBar === 5)) {
-        const harp = (tr.bass[s] || 38) + (beatInBar === 2 ? 24 : 31);
-        this.playPluck(harp, dur * 0.68, 0.072, now);
-      }
-
-      // Thundering war drums (shared snare/hat/crash buses!)
-      if (s === 0 || s === 24) this.playCrash(0.19 * Math.min(1.2, tr.heavy), now);
-      if (beatInBar === 0) {
-        this.playTimpani(38, tr.drumBase, now);
-        this.playHat(0.085, true, now);
-      } else if (beatInBar === 1) {
-        if (this.musicMode !== 'menu') this.playTimpani(38, tr.drumBase * 0.56, now);
-      } else if (beatInBar === 2) {
-        this.playSnare(0.12 * tr.heavy, false, now);
-      } else if (beatInBar === 3) {
-        this.playTimpani(this.musicMode === 'boss' ? 33 : 43, tr.drumBase * 0.94, now);
-        this.playSnare(0.19 * tr.heavy, true, now);
-      } else if (beatInBar === 4) {
-        this.playHat(0.06, false, now);
-      } else if (beatInBar === 5) {
-        this.playSnare(0.15 * tr.heavy, false, now);
-        this.playTimpani(38, tr.drumBase * 0.65, now);
-      }
-
-      this.musicStep++;
-      this.musicTimer = setTimeout(() => this.tickMusic(), tr.stepMs);
+        const buf = await octx.startRendering();
+        this.loopCache[mode] = buf;
+        return buf;
+      })().catch(() => null).finally(() => { delete this.loopRendering[mode]; });
+      this.loopRendering[mode] = promise;
+      return promise;
+    },
+    startFallbackScheduler(mode) {
+      if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+      this.nextNoteTime = this.ctx.currentTime + 0.06;
+      const pump = () => {
+        if (!this.musicPlaying || !this.enabled || this.musicMode !== mode) return;
+        const tr = this.getTrackData(mode);
+        const dur = tr.stepMs / 1000;
+        while (this.nextNoteTime < this.ctx.currentTime + 0.28) {
+          const s = this.musicStep % tr.mel.length, b = s % 6, now = this.nextNoteTime;
+          const bNote = tr.bass[s];
+          if (bNote) this.playStringBass(bNote, dur * 0.85, tr.bassVol, now);
+          if (b === 0 || b === 3) this.playPowerChord(bNote || 38, dur * 1.35, tr.chordVol, now);
+          if (tr.mel[s]) this.playBrass(tr.mel[s], dur * 0.88, tr.melVol, tr.bright, now);
+          if (b === 0 || b === 3) this.playTimpani(38, tr.drumBase, now);
+          if (b === 3 || b === 5) this.playSnare(0.16 * tr.heavy, b === 3, now);
+          this.musicStep++;
+          this.nextNoteTime += dur;
+        }
+        this.musicTimer = setTimeout(pump, 100);
+      };
+      pump();
     },
     startMusic(mode = 'menu') {
       this.musicMode = mode;
-      if (this.musicPlaying) return;
       if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+      if (this.musicPlaying && this.loopModePlaying === mode && this.loopSource) return;
       this.musicPlaying = true;
       this.musicDucked = false;
-      if (this.musicGain) this.musicGain.gain.setTargetAtTime(0.56, this.ctx.currentTime, 0.10);
-      this.tickMusic();
+      if (this.musicGain) this.musicGain.gain.setTargetAtTime(0.56, this.ctx.currentTime, 0.08);
+      const gen = ++this.loopGen;
+      if (this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = null; }
+      const cached = this.loopCache[mode];
+      if (cached) {
+        this.stopLoopNode();
+        const src = this.ctx.createBufferSource();
+        src.buffer = cached; src.loop = true;
+        src.connect(this.musicGain);
+        src.start(0);
+        this.loopSource = src;
+        this.loopModePlaying = mode;
+        return;
+      }
+      this.renderLoopBuffer(mode).then(buf => {
+        if (gen !== this.loopGen || !this.musicPlaying || !this.enabled || this.musicMode !== mode) return;
+        if (buf && this.ctx && this.ctx.state === 'running') {
+          this.stopLoopNode();
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf; src.loop = true;
+          src.connect(this.musicGain);
+          src.start(0);
+          this.loopSource = src;
+          this.loopModePlaying = mode;
+        } else {
+          this.startFallbackScheduler(mode);
+        }
+      });
     },
     setMusicMode(mode) {
       if (this.musicMode === mode && this.musicPlaying) return;
@@ -1707,13 +1827,7 @@
       if (this.musicGain && this.ctx && this.enabled) {
         this.musicGain.gain.setTargetAtTime(0.56, this.ctx.currentTime, 0.08);
       }
-      if (!this.musicPlaying) {
-        this.startMusic(mode);
-      } else if (this.musicTimer) {
-        clearTimeout(this.musicTimer);
-        this.musicTimer = null;
-        this.tickMusic();
-      }
+      this.startMusic(mode);
     },
     duckMusic(on) {
       this.musicDucked = !!on;
@@ -1723,6 +1837,8 @@
     },
     stopMusic() {
       this.musicPlaying = false;
+      this.loopGen++;
+      this.stopLoopNode();
       if (this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = null; }
     },
 
@@ -4607,41 +4723,40 @@ ${prod.title}
         const _vp = (viewW / Math.max(0.55, state.zoom) - viewW) * 0.5 + 80, _hp = (viewH / Math.max(0.55, state.zoom) - viewH) * 0.5 + 80;
         if (sx + rx * 1.2 < state.cam.x - _vp || sx - rx * 1.2 > state.cam.x + viewW + _vp || sy + ry * 1.2 < state.cam.y - _hp || sy - ry * 1.2 > state.cam.y + viewH + _hp) return;
         ctx.save();
-        // Outer sandy wet shore
-        const sg = ctx.createRadialGradient(sx, sy, rx * 0.4, sx, sy, rx * 1.15);
-        sg.addColorStop(0, deepCol);
-        sg.addColorStop(0.68, shallowCol);
-        sg.addColorStop(0.9, 'rgba(225, 248, 255, 0.58)');
-        sg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.ellipse(sx, sy, rx * 1.15, ry * 1.15, -0.08, 0, Math.PI * 2); ctx.fill();
-
-        // Deep shimmering water body
-        ctx.save();
-        ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, -0.08, 0, Math.PI * 2); ctx.clip();
-        const wg = ctx.createLinearGradient(sx - rx, sy - ry, sx + rx, sy + ry);
-        wg.addColorStop(0, deepCol); wg.addColorStop(0.55, shallowCol); wg.addColorStop(1, deepCol);
-        ctx.fillStyle = wg; ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2);
-
-        // Animated wave crests & golden sunlight glints
-        ctx.strokeStyle = 'rgba(235, 250, 255, 0.42)'; ctx.lineWidth = 2.5;
-        for (let i = 0; i < 11; i++) {
-          const wy = sy - ry + (i + 0.5) * (ry * 2 / 11);
-          const wx = sx + Math.sin(state.time * 1.3 + i * 1.7) * (rx * 0.28);
-          const wlen = rx * (0.38 + 0.22 * Math.sin(i * 2.1 + state.time));
+        // Pre-baked oval sea sprite (zero per-frame gradient/clip stalls!)
+        if (!window.__hwSeaCache) window.__hwSeaCache = {};
+        const sk = `${rx}_${ry}_${deepCol}`;
+        let seaImg = window.__hwSeaCache[sk];
+        if (!seaImg) {
+          seaImg = document.createElement('canvas');
+          const pad = Math.ceil(rx * 1.2 + 8), hpad = Math.ceil(ry * 1.2 + 8);
+          seaImg.width = pad * 2; seaImg.height = hpad * 2;
+          const sc = seaImg.getContext('2d');
+          const sg = sc.createRadialGradient(pad, hpad, rx * 0.4, pad, hpad, rx * 1.15);
+          sg.addColorStop(0, deepCol); sg.addColorStop(0.68, shallowCol); sg.addColorStop(0.9, 'rgba(225,248,255,0.58)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+          sc.fillStyle = sg; sc.beginPath(); sc.ellipse(pad, hpad, rx * 1.15, ry * 1.15, -0.08, 0, Math.PI * 2); sc.fill();
+          const wg = sc.createLinearGradient(pad - rx, hpad - ry, pad + rx, hpad + ry);
+          wg.addColorStop(0, deepCol); wg.addColorStop(0.55, shallowCol); wg.addColorStop(1, deepCol);
+          sc.fillStyle = wg; sc.beginPath(); sc.ellipse(pad, hpad, rx, ry, -0.08, 0, Math.PI * 2); sc.fill();
+          window.__hwSeaCache[sk] = seaImg;
+        }
+        ctx.drawImage(seaImg, sx - seaImg.width / 2, sy - seaImg.height / 2);
+        ctx.strokeStyle = 'rgba(235, 250, 255, 0.40)'; ctx.lineWidth = 2.4;
+        for (let i = 0; i < 6; i++) {
+          const wy = sy - ry * 0.65 + i * (ry * 1.3 / 5);
+          const wx = sx + Math.sin(state.time * 1.3 + i * 1.7) * (rx * 0.22);
+          const wlen = rx * (0.32 + 0.16 * Math.sin(i * 2.1 + state.time));
           ctx.beginPath();
           ctx.moveTo(wx - wlen / 2, wy);
-          ctx.quadraticCurveTo(wx, wy - 7 + Math.sin(state.time * 2 + i) * 4, wx + wlen / 2, wy);
+          ctx.quadraticCurveTo(wx, wy - 6 + Math.sin(state.time * 2 + i) * 3, wx + wlen / 2, wy);
           ctx.stroke();
         }
-        // Bright sun reflection shimmer
-        ctx.fillStyle = 'rgba(255, 236, 179, 0.35)';
-        for (let i = 0; i < 8; i++) {
-          const gx = sx + Math.sin(state.time * 0.9 + i * 2.5) * rx * 0.5;
-          const gy = sy + Math.cos(state.time * 1.1 + i * 1.9) * ry * 0.5;
-          ctx.beginPath(); ctx.ellipse(gx, gy, 18 + Math.sin(state.time * 3 + i) * 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 236, 179, 0.34)';
+        for (let i = 0; i < 4; i++) {
+          const gx = sx + Math.sin(state.time * 0.9 + i * 2.5) * rx * 0.42;
+          const gy = sy + Math.cos(state.time * 1.1 + i * 1.9) * ry * 0.42;
+          ctx.beginPath(); ctx.ellipse(gx, gy, 18 + Math.sin(state.time * 3 + i) * 6, 3.4, 0, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.restore();
 
         // Breathing shoreline foam ring
         ctx.strokeStyle = `rgba(240, 252, 255, ${0.42 + 0.25 * Math.sin(state.time * 2.2)})`;
@@ -6018,13 +6133,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1252')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1253')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1252', '1');
+        sessionStorage.setItem('hw_reloaded_v1253', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=48').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=49').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

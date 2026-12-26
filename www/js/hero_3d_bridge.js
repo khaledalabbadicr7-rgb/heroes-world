@@ -51,6 +51,7 @@ let heroSize = 208;
 let bossCacheSize = 176;
 let minionCacheSize = 128;
 let bridgeDynScale = 1.0;
+let heroBlitCanvas = null, heroBlitCtx = null, heroRenderTick = 0, heroLastAtkTok = '', heroAvgFrameMs = 16.6;
 let renderer = null, scene = null, camera = null, rimLight = null;
 let ready = false, failed = false;
 const loader = new GLTFLoader();
@@ -818,7 +819,21 @@ window.Hero3DBridge = {
     else rimLight.color.setHex(def.tint || 0x34d399);
     rimLight.intensity = p.specialAuraTimer > 0 ? 2.45 : (heroId === 'lucy' ? 1.55 : 1.15);
 
-    renderer.render(scene, camera);
+    heroAvgFrameMs = heroAvgFrameMs * 0.86 + (dt * 1000) * 0.14;
+    const curTok = `${p.swingToken || 0}_${p.kickToken || 0}_${p.dashToken || 0}_${p.hitFlash > 0 ? 1 : 0}`;
+    const forceHeroRender = !heroBlitCanvas || heroBlitCanvas.width !== heroSize || curTok !== heroLastAtkTok;
+    heroRenderTick++;
+    const skipHeroGL = isMobileBridge && !forceHeroRender && (heroAvgFrameMs > 20.5 || dt > 0.025) && (heroRenderTick % 2 === 1);
+    if (!skipHeroGL) {
+      renderer.render(scene, camera);
+      heroLastAtkTok = curTok;
+      if (isMobileBridge) {
+        if (!heroBlitCanvas) { heroBlitCanvas = document.createElement('canvas'); heroBlitCtx = heroBlitCanvas.getContext('2d'); }
+        if (heroBlitCanvas.width !== heroSize || heroBlitCanvas.height !== heroSize) { heroBlitCanvas.width = heroSize; heroBlitCanvas.height = heroSize; }
+        heroBlitCtx.clearRect(0, 0, heroSize, heroSize);
+        heroBlitCtx.drawImage(renderer.domElement, 0, 0, heroSize, heroSize);
+      }
+    }
 
     const airScale = Math.max(0.36, 1 - jumpZ / 165);
     g.save();
@@ -832,7 +847,7 @@ window.Hero3DBridge = {
     const targetH = (opts.height || 152) * 1.24;
     const drawW = targetH;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
-    g.drawImage(renderer.domElement, -drawW / 2, groundY + 38 - jumpZ - liftY - targetH, drawW, targetH);
+    g.drawImage((isMobileBridge && heroBlitCanvas) ? heroBlitCanvas : renderer.domElement, -drawW / 2, groundY + 38 - jumpZ - liftY - targetH, drawW, targetH);
     if (p.hitFlash > 0) {
       g.save();
       g.globalCompositeOperation = 'lighter';
