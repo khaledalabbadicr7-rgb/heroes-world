@@ -1051,13 +1051,14 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.7.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.7.1</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
       <div class="top-stats">
         <div class="stat-pill"><span>🪙</span><span id="menuCoins">140</span></div>
         <div class="stat-pill"><span>⚡</span><span>المستوى <b id="menuLevel">1</b></span></div>
+        <button class="icon-btn" id="menuSettingsBtn" title="الإعدادات" aria-label="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="icon-btn" id="menuMuteBtn" title="الصوت">🔊</button>
       </div>
     </header>
@@ -1168,7 +1169,7 @@
     <div class="hud-actions">
       <div class="hud-btn-row">
         <button class="hud-btn gold" id="hudShopBtn">🛒 المتجر</button>
-        <button class="hud-btn" id="hudMenuBtn">☰</button>
+        <button class="hud-btn gold" id="hudMenuBtn" title="الإعدادات" aria-label="الإعدادات">⚙️</button>
       </div>
       <canvas id="minimapCanvas" width="96" height="96"></canvas>
     </div>
@@ -1247,7 +1248,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.7.0</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.7.1</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -6162,14 +6163,21 @@ ${prod.title}
   el('closeShopBtn').addEventListener('click', closeShopModal);
   el('closeStageBtn').addEventListener('click', () => { el('stageModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
   el('hudShopBtn').addEventListener('click', openShopModal);
-  el('hudMenuBtn').addEventListener('click', () => {
-    AudioFX.play('click'); state.paused = true;
+  function openSettingsModal() {
+    AudioFX.unlock(); AudioFX.play('click');
+    const isMenu = state.mode === 'menu';
+    if (!isMenu) state.paused = true;
+    el('btnResume').textContent = isMenu ? '✓ إغلاق الإعدادات' : '▶️ متابعة اللعب';
+    el('btnSwitchMode').classList.toggle('hidden', isMenu);
+    el('btnPauseStages').classList.toggle('hidden', isMenu || state.mode === 'openworld');
+    el('btnBackHome').classList.toggle('hidden', isMenu);
     el('btnSwitchMode').textContent = state.mode === 'openworld' ? '🏆 اختيار مرحلة' : '🗺️ الانتقال للعالم المفتوح';
-    el('btnPauseStages').classList.toggle('hidden', state.mode === 'openworld');
     el('pauseModal').classList.remove('hidden');
-  });
-  el('closePauseBtn').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); state.paused = false; });
-  el('btnResume').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); state.paused = false; });
+  }
+  el('hudMenuBtn').addEventListener('click', openSettingsModal);
+  el('menuSettingsBtn')?.addEventListener('click', openSettingsModal);
+  el('closePauseBtn').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
+  el('btnResume').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
   el('btnPauseShop').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); openShopModal(); });
   el('btnPauseStages').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); openStageModal(); });
   el('btnSwitchMode').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode === 'openworld') openStageModal(); else enterOpenWorld(); });
@@ -6295,8 +6303,8 @@ ${prod.title}
     selectCtrlTarget(ceSelected);
     applyControlsLayout();
   };
-  el('ceMinus')?.addEventListener('click', () => bumpScale(-0.08));
-  el('cePlus')?.addEventListener('click', () => bumpScale(0.08));
+  el('ceMinus')?.addEventListener('click', () => bumpScale(-0.05));
+  el('cePlus')?.addEventListener('click', () => bumpScale(0.05));
   el('ceResetBtn')?.addEventListener('click', () => {
     save.controlsLayout = { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} };
     applyControlsLayout(); selectCtrlTarget(ceSelected); showToast('🔄 تمت استعادة الأماكن الافتراضية');
@@ -6406,13 +6414,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1270')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1271')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1270', '1');
+        sessionStorage.setItem('hw_reloaded_v1271', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=51').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=52').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

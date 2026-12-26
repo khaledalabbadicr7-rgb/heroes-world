@@ -76,13 +76,13 @@ jobs:
       - name: Clean up temporary keystore file
         if: always()
         run: rm -f "${{ github.workspace }}/android/app/release.keystore"
-      - name: Publish APK & AAB to GitHub Release v12.7.0
+      - name: Publish APK & AAB to GitHub Release v12.7.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.7.0
-          name: "أرض الأبطال v12.7.0 — تخصيص أماكن وحجم الأزرار + نمو وتقوية الأبطال الثمانية!"
+          tag_name: v12.7.1
+          name: "أرض الأبطال v12.7.1 — أيقونة الإعدادات ⚙️ واضحة في القائمة الرئيسية وداخل اللعب!"
           body: |
-            إصدار **v12.7.0** من لعبة **أرض الأبطال (Land of Heroes)**!
+            إصدار **v12.7.1** من لعبة **أرض الأبطال (Land of Heroes)**!
             - **تخصيص أماكن وحجم أزرار التحكم والقتال (2D و3D):** من `القائمة السريعة ← 🎮 تخصيص أماكن وحجم الأزرار` يمكنك سحب عصا التحكم أو مجموعة القتال أو أي زر قتال منفرد لأي مكان وتكبيره أو تصغيره (`60%–155%`) مع الحفظ التلقائي واستعادة الافتراضي!
             - **نمو وتقوية جميع الأبطال الثمانية (البنات والأولاد) في العالم المفتوح:** كلما هزم أي بطل زعيماً في العالم المفتوح وأخذ عملات الزعيم، يكبر حجمه (**`+8%` لكل زعيم حتى `164%`**) وتزداد قوته (**`+14%` هجوم و`+12%` صحة لكل زعيم + قوة إضافية من كل عملة زعيم!**) مع شارة `👑` على بطاقة البطل وداخل اللعب!
             - **مع حفظ كل الميزات السابقة كاملة:** الموسيقى الملحمية الجديدة (`E Minor 4/4` عبر `OfflineAudioContext`)، وسلاسة `DRS` و`HD` و`Ultra` و`60 FPS`، والكاميرا الواسعة، واللعب بالعرض والطول، ومطر النجوم، والأحجار الصلبة، و`app-release.aab` الموقّع رسمياً!
@@ -108,8 +108,8 @@ jobs:
               - إلغاء `closures` المتكررة في `drawList` كل إطار، وتخفيف كثافة العناصر المحيطية في العالم المفتوح (`16` شجرة / `11` عمود / `15` وحش).
               - تخطي إعادة خبز صور الوحوش 3D مؤقتاً عند هبوط الإطارات (`hero_3d_bridge.js`).
             - **يشمل جميع ميزات v12.5.0:** الموسيقى الأكشنية، الكاميرا الواسعة، دعم اللعب بالعرض والطول، وملف `app-release.aab` الموقّع رسمياً (`API 36`).
-            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1270
-            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1270
+            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1271
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1271
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab

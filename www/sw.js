@@ -1,10 +1,10 @@
-const CACHE_NAME = 'heroes-world-v51';
+const CACHE_NAME = 'heroes-world-v52';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './js/anime_puppet.js?v=12.7.0',
-  './js/hero_3d_bridge.js?v=12.7.0',
+  './js/anime_puppet.js?v=12.7.1',
+  './js/hero_3d_bridge.js?v=12.7.1',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

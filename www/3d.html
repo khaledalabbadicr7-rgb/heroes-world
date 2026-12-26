@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.7.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.7.1)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -247,12 +247,13 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.7.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.7.1 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
         <div class="pill">🪙 <b id="menuCoins">140</b></div>
         <div class="pill">⚡ م<b id="menuLv">1</b></div>
+        <button class="pill" id="menuSettingsBtn3D" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="pill" id="menuMuteBtn">🔊</button>
         <a class="pill" href="./index.html?v=1000">← 2D</a>
       </div>
@@ -289,7 +290,7 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
         <button class="pill" id="hudShopBtn">🛒 المتجر</button>
         <button class="pill" id="hudMuteBtn">🔊</button>
-        <button class="pill" id="hudPauseBtn">☰</button>
+        <button class="pill" id="hudPauseBtn" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
       </div>
     </div>
     <div id="bossBar" class="hidden">
@@ -350,7 +351,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⏸️ القائمة السريعة <span class="v-badge">v12.7.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.7.1</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
@@ -1708,8 +1709,10 @@
     $('btnMenuShop').onclick = openShop; $('hudShopBtn').onclick = openShop;
     $('closeShopBtn').onclick = () => { $('shopModal').classList.add('hidden'); if (game.mode !== 'menu') game.paused = false; updateUI(); };
     $('closeStageBtn').onclick = () => { $('stageModal').classList.add('hidden'); if (game.mode !== 'menu') game.paused = false; };
-    $('hudPauseBtn').onclick = () => { game.paused = true; $('pauseModal').classList.remove('hidden'); };
-    $('closePauseBtn').onclick = $('btnResume').onclick = () => { $('pauseModal').classList.add('hidden'); game.paused = false; };
+    const openSettings3D = () => { Audio.unlock(); Audio.play('click'); const m = game.mode === 'menu'; if (!m) game.paused = true; $('btnResume').textContent = m ? '✓ إغلاق الإعدادات' : '▶️ متابعة اللعب'; $('btnPauseStages').classList.toggle('hidden', m); $('btnPauseOpenWorld').classList.toggle('hidden', m); $('btnPauseMenu').classList.toggle('hidden', m); $('pauseModal').classList.remove('hidden'); };
+    $('hudPauseBtn').onclick = openSettings3D;
+    $('menuSettingsBtn3D').onclick = openSettings3D;
+    $('closePauseBtn').onclick = $('btnResume').onclick = () => { $('pauseModal').classList.add('hidden'); if (game.mode !== 'menu') game.paused = false; };
     $('btnPauseShop').onclick = () => { $('pauseModal').classList.add('hidden'); openShop(); };
     $('btnPauseStages').onclick = () => { $('pauseModal').classList.add('hidden'); openStages(); };
     $('btnPauseOpenWorld').onclick = enterOpenWorld;
@@ -1750,8 +1753,8 @@
     };
     $('btnPauseCtrl3D').onclick = () => { Audio.play('click'); ed3 = true; game.paused = true; $('pauseModal').classList.add('hidden'); $('joyZone').classList.remove('hidden'); $('actPad').classList.remove('hidden'); document.body.classList.add('editing-controls'); $('ctrlEditor3D').classList.remove('hidden'); applyL3(); selT3('joy'); };
     $('ce3Slider').oninput = e => { const c = cfg3(sel3); c.scale = clamp(Number(e.target.value)/100, 0.6, 1.55); $('ce3Pct').textContent = Math.round(c.scale*100)+'%'; applyL3(); };
-    $('ce3Minus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)-0.08, 0.6, 1.55); selT3(sel3); applyL3(); };
-    $('ce3Plus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)+0.08, 0.6, 1.55); selT3(sel3); applyL3(); };
+    $('ce3Minus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)-0.05, 0.6, 1.55); selT3(sel3); applyL3(); };
+    $('ce3Plus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)+0.05, 0.6, 1.55); selT3(sel3); applyL3(); };
     $('ce3Reset').onclick = () => { save.controlsLayout3D = { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }; applyL3(); selT3(sel3); showToast('🔄 تمت استعادة الافتراضي'); };
     $('ce3Save').onclick = () => { ed3 = false; document.querySelectorAll('.ctrl-selected').forEach(n => n.classList.remove('ctrl-selected')); document.body.classList.remove('editing-controls'); $('ctrlEditor3D').classList.add('hidden'); persistSave(); showToast('✅ تم حفظ أماكن وحجم الأزرار!'); if (game.mode === 'menu') { $('joyZone').classList.add('hidden'); $('actPad').classList.add('hidden'); } else game.paused = false; };
     wire3($('joyZone'), 'joy'); wire3($('actPad'), 'act'); Object.keys(LBL3).forEach(k => { if (k !== 'joy' && k !== 'act') wire3($(k), k); }); applyL3();
