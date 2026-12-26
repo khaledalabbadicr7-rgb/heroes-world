@@ -880,6 +880,22 @@
     #joystickZone { left: calc(4px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); transform: scale(0.86); transform-origin: bottom left; }
     #comboBadge { bottom: calc(242px + var(--safe-bottom)); font-size: 11.5px; }
   }
+  /* Crisp wide-screen mobile LANDSCAPE layout (when rotating phone sideways!) */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .hud-top { padding: calc(5px + var(--safe-top)) calc(10px + var(--safe-right)) 0 calc(10px + var(--safe-left)); gap: 6px; }
+    .hud-player { min-width: 158px; max-width: 215px; padding: 4px 7px; gap: 6px; }
+    .hud-avatar { width: 34px; height: 34px; }
+    .hud-name-row { font-size: 11px; margin-bottom: 2px; }
+    .hud-meta-row { font-size: 10px; margin-top: 2px; gap: 6px; }
+    .stage-pill { padding: 3px 10px; font-size: 11px; }
+    .boss-bar-wrap { padding: 3px 8px; }
+    .hud-btn { padding: 5px 8px; font-size: 11px; }
+    #minimapCanvas { width: 64px; height: 64px; border-radius: 10px; }
+    .action-pad { right: calc(10px + var(--safe-right)); bottom: calc(6px + var(--safe-bottom)); transform: scale(0.72); transform-origin: bottom right; }
+    #joystickZone { left: calc(10px + var(--safe-left)); bottom: calc(6px + var(--safe-bottom)); transform: scale(0.78); transform-origin: bottom left; }
+    #comboBadge { bottom: calc(18px + var(--safe-bottom)); right: calc(195px + var(--safe-right)); font-size: 13px; }
+    .showcase-stage { height: 185px; }
+  }
 
   /* ===== MONETIZATION & AD MODAL ===== */
   .shop-card.vip-card {
@@ -982,7 +998,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.4.4</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1051,7 +1067,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1244" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1250" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 اللعبة الكاملة 3D</a>
         </div>
 
         <div class="mini-hint">
@@ -1164,7 +1180,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.4.4</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1288,11 +1304,12 @@
 
     camera: {
       lerp: 5.8,                  // نعومة تتبع الكاميرا (أقل = تأخير أنعم)
-      lookAhead: 42,              // تقدم الكاميرا أمام اتجاه المشي
-      sprintLookAhead: 74,        // تقدم الكاميرا أثناء الركض السريع
-      baseZoom: 1.0,
-      sprintZoom: 0.95,
-      dashZoom: 0.925,
+      lookAhead: 48,              // تقدم الكاميرا أمام اتجاه المشي
+      sprintLookAhead: 84,        // تقدم الكاميرا أثناء الركض السريع
+      baseZoom: 0.80,             // كاميرا أبعد لرؤية مساحة أكبر بكثير (أفقي)
+      portraitZoom: 0.66,         // كاميرا أبعد للجوال العمودي لرؤية أكبر قدر ممكن!
+      sprintZoom: 0.76,
+      dashZoom: 0.73,
       zoomLerp: 6.5
     },
 
@@ -1381,28 +1398,37 @@
         if (AC) {
           this.ctx = new AC();
           const comp = this.ctx.createDynamicsCompressor();
-          comp.threshold.value = -16;
-          comp.knee.value = 18;
-          comp.ratio.value = 4;
-          comp.attack.value = 0.008;
-          comp.release.value = 0.14;
+          comp.threshold.value = -14;
+          comp.knee.value = 14;
+          comp.ratio.value = 5.5;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.11;
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = this.enabled ? 1 : 0;
+          this.masterGain.gain.value = this.enabled ? 1.0 : 0;
           comp.connect(this.masterGain);
           this.masterGain.connect(this.ctx.destination);
           this.compressor = comp;
 
+          // Bright, wide-open action mix (no muffled lowpass choke!)
           this.musicFilter = this.ctx.createBiquadFilter();
           this.musicFilter.type = 'lowpass';
-          this.musicFilter.frequency.value = 3200;
+          this.musicFilter.frequency.value = 6800;
+          this.musicFilter.Q.value = 0.65;
           this.musicGain = this.ctx.createGain();
-          this.musicGain.gain.value = this.enabled ? 0.30 : 0.0001;
+          this.musicGain.gain.value = this.enabled ? 0.56 : 0.0001;
           this.musicFilter.connect(this.musicGain);
           this.musicGain.connect(comp);
 
-          // Pre-generated white noise buffer for snare / percussion
+          // Soft-clip overdrive curve for fierce epic power-chords & battle brass crunch!
+          this.driveCurve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const x = (i / 128) - 1;
+            this.driveCurve[i] = Math.tanh(x * 3.4);
+          }
+
+          // Pre-generated white noise buffer for snare / hi-hat / crash cymbals
           const sr = this.ctx.sampleRate;
-          this.noiseBuf = this.ctx.createBuffer(1, Math.floor(sr * 0.25), sr);
+          this.noiseBuf = this.ctx.createBuffer(1, Math.floor(sr * 0.55), sr);
           const data = this.noiseBuf.getChannelData(0);
           for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
         }
@@ -1417,8 +1443,8 @@
     syncMute() {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      if (this.masterGain) this.masterGain.gain.setTargetAtTime(this.enabled ? 1 : 0, now, 0.04);
-      if (this.musicGain) this.musicGain.gain.setTargetAtTime(this.enabled ? (this.musicDucked ? 0.11 : 0.30) : 0.0001, now, 0.08);
+      if (this.masterGain) this.masterGain.gain.setTargetAtTime(this.enabled ? 1.0 : 0, now, 0.04);
+      if (this.musicGain) this.musicGain.gain.setTargetAtTime(this.enabled ? (this.musicDucked ? 0.22 : 0.56) : 0.0001, now, 0.08);
       if (this.enabled && !this.musicPlaying) this.startMusic(this.musicMode);
     },
     tone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
@@ -1436,25 +1462,28 @@
       osc.start(now); osc.stop(now + dur + 0.02);
     },
 
-    // ===== Original Swashbuckling Orchestral Music Engine (D minor / 6/8 Galloping Rhythm) =====
+    // ===== LOUD EPIC ACTION BATTLE SOUNDTRACK (Pirates × Elden Ring × High-Energy Orchestral Rock) =====
     midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); },
-    playBrass(midi, dur, vol, bright = 1750, t0 = null) {
+    playBrass(midi, dur, vol, bright = 3600, t0 = null) {
       if (!this.ctx || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const f = this.midiHz(midi);
       const flt = this.ctx.createBiquadFilter();
       flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(Math.min(4200, bright * 0.55), now);
-      flt.frequency.exponentialRampToValueAtTime(bright, now + Math.min(0.09, dur * 0.35));
-      flt.frequency.exponentialRampToValueAtTime(Math.max(420, bright * 0.45), now + dur);
+      flt.Q.value = 1.4;
+      flt.frequency.setValueAtTime(Math.min(6200, bright * 0.72), now);
+      flt.frequency.exponentialRampToValueAtTime(Math.min(6800, bright * 1.15), now + Math.min(0.04, dur * 0.25));
+      flt.frequency.exponentialRampToValueAtTime(Math.max(700, bright * 0.55), now + dur);
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.028);
-      g.gain.exponentialRampToValueAtTime(vol * 0.72, now + Math.min(0.12, dur * 0.5));
+      g.gain.linearRampToValueAtTime(vol, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(vol * 0.78, now + Math.min(0.08, dur * 0.45));
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      for (const det of [-6, 6]) {
+      // 3-oscillator blazing horn/lead stack for maximum epic presence!
+      const specs = [[-10, 'sawtooth'], [0, 'square'], [10, 'sawtooth']];
+      for (const [det, tp] of specs) {
         const o = this.ctx.createOscillator();
-        o.type = det < 0 ? 'sawtooth' : 'triangle';
+        o.type = tp;
         o.frequency.setValueAtTime(f, now);
         o.detune.setValueAtTime(det, now);
         o.connect(flt);
@@ -1462,115 +1491,181 @@
       }
       flt.connect(g); g.connect(this.musicFilter);
     },
+    playPowerChord(rootMidi, dur, vol, t0 = null) {
+      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const sh = this.ctx.createWaveShaper();
+      sh.curve = this.driveCurve || null;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(2400, now);
+      flt.frequency.exponentialRampToValueAtTime(920, now + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.007);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      // Heavy Root + Fifth + Octave power-chord chug!
+      for (const semi of [0, 7, 12]) {
+        const o = this.ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(this.midiHz(rootMidi + semi), now);
+        o.detune.setValueAtTime(semi === 7 ? 5 : -4, now);
+        o.connect(sh);
+        o.start(now); o.stop(now + dur + 0.02);
+      }
+      sh.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+    },
     playStringBass(midi, dur, vol, t0 = null) {
       if (!this.ctx || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const f = this.midiHz(midi);
       const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass'; flt.frequency.setValueAtTime(920, now);
-      flt.frequency.exponentialRampToValueAtTime(280, now + dur);
+      flt.type = 'lowpass'; flt.frequency.setValueAtTime(1650, now);
+      flt.frequency.exponentialRampToValueAtTime(420, now + dur);
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.012);
+      g.gain.linearRampToValueAtTime(vol, now + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       const o = this.ctx.createOscillator();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now);
-      o.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      const oSub = this.ctx.createOscillator();
+      oSub.type = 'square'; oSub.frequency.setValueAtTime(f * 0.5, now);
+      const subG = this.ctx.createGain(); subG.gain.value = 0.45;
+      o.connect(flt); oSub.connect(subG); subG.connect(flt);
+      flt.connect(g); g.connect(this.musicFilter);
       o.start(now); o.stop(now + dur + 0.02);
+      oSub.start(now); oSub.stop(now + dur + 0.02);
     },
     playPluck(midi, dur, vol, t0 = null) {
       if (!this.ctx || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
-      o.type = 'triangle'; o.frequency.setValueAtTime(this.midiHz(midi), now);
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(this.midiHz(midi), now);
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.setValueAtTime(3200, now);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.008);
+      g.gain.linearRampToValueAtTime(vol, now + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      o.connect(g); g.connect(this.musicFilter);
+      o.connect(flt); flt.connect(g); g.connect(this.musicFilter);
       o.start(now); o.stop(now + dur + 0.02);
     },
     playTimpani(midi, vol, t0 = null) {
+      // Punchy chest-thumping double-bass war kick!
       if (!this.ctx || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       o.type = 'sine';
-      const f = this.midiHz(midi);
-      o.frequency.setValueAtTime(f * 1.45, now);
-      o.frequency.exponentialRampToValueAtTime(f * 0.68, now + 0.16);
+      const baseF = Math.max(42, this.midiHz(midi));
+      o.frequency.setValueAtTime(baseF * 2.55, now);
+      o.frequency.exponentialRampToValueAtTime(baseF * 0.62, now + 0.11);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      g.gain.linearRampToValueAtTime(vol, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.20);
       o.connect(g); g.connect(this.musicFilter);
-      o.start(now); o.stop(now + 0.26);
+      o.start(now); o.stop(now + 0.22);
     },
     playSnare(vol, t0 = null) {
+      // Hard-cracking epic battle snare (body punch + snappy bright crack!)
       if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1850; flt.Q.value = 1.2;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 2650; flt.Q.value = 0.85;
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(vol, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
       src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
-      src.start(now); src.stop(now + 0.095);
+      src.start(now); src.stop(now + 0.14);
+
+      const body = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(220, now);
+      body.frequency.exponentialRampToValueAtTime(110, now + 0.08);
+      bg.gain.setValueAtTime(vol * 0.72, now);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      body.connect(bg); bg.connect(this.musicFilter);
+      body.start(now); body.stop(now + 0.10);
+    },
+    playHat(vol, open = false, t0 = null) {
+      if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const dur = open ? 0.14 : 0.045;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 6800;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      src.start(now); src.stop(now + dur + 0.01);
+    },
+    playCrash(vol, t0 = null) {
+      if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 4400;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+      src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      src.start(now); src.stop(now + 0.50);
     },
     playPadChord(notes, dur, vol, t0 = null) {
       if (!this.ctx || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + Math.min(0.18, dur * 0.25));
+      g.gain.linearRampToValueAtTime(vol, now + Math.min(0.05, dur * 0.2));
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       g.connect(this.musicFilter);
       notes.forEach(m => {
         const o = this.ctx.createOscillator();
-        o.type = 'triangle'; o.frequency.setValueAtTime(this.midiHz(m), now);
-        o.connect(g); o.start(now); o.stop(now + dur + 0.04);
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(this.midiHz(m), now);
+        o.connect(g); o.start(now); o.stop(now + dur + 0.03);
       });
     },
 
-    // 48-step original swashbuckling 6/8 action themes (8 bars × 6 eighth-notes)
+    // 48-step relentless high-energy action themes (8 bars × 6 galloping beats — ZERO sleepy gaps!)
     getTrackData(mode) {
       // Bar roots in D minor: Dm | Dm | Bb | C | F | Gm | A | Dm
       const bassDm = [
         38,38,38, 38,41,40,  38,38,38, 41,43,45,
         34,34,34, 34,38,41,  36,36,36, 40,43,40,
         41,41,41, 45,48,45,  43,43,43, 46,43,41,
-        45,45,45, 43,41,40,  38,38,45, 38,38,38
+        45,45,45, 43,41,40,  38,38,45, 38,45,50
       ];
-      // Original heroic adventure horn melody (spirited 6/8 galloping feel!)
+      // Fierce swashbuckling pirate-battle lead (nonstop heroic drive!)
       const melMenu = [
-        62,0,65, 69,0,67,   65,0,62, 69,0,74,
-        70,0,69, 65,0,62,   64,0,67, 72,0,70,
-        69,0,72, 74,0,72,   70,0,69, 67,0,65,
-        69,0,67, 65,0,64,   62,0,0,  0,62,64
+        62,62,65, 69,67,69,  74,69,65, 69,72,74,
+        70,70,69, 65,62,65,  67,69,72, 70,67,64,
+        69,72,74, 74,72,69,  70,69,67, 65,67,69,
+        69,73,76, 73,69,67,  62,62,69, 74,69,62
       ];
-      // Slight brighter variation for Open World roaming
+      // Energetic Open World heroic chase theme
       const melOpen = [
-        65,0,69, 72,0,69,   74,0,72, 69,0,65,
-        70,0,67, 65,0,62,   67,0,72, 70,0,67,
-        69,0,74, 72,0,69,   67,0,70, 69,0,65,
-        64,0,67, 69,0,67,   62,0,0,  0,65,67
+        65,69,72, 74,72,69,  74,74,72, 69,65,69,
+        70,70,67, 65,62,65,  67,72,74, 72,70,67,
+        69,74,77, 74,72,69,  67,70,74, 72,69,65,
+        64,67,69, 73,76,73,  74,69,65, 62,65,69
       ];
-      // Fiercer driving battle action variation for Stages & Boss!
+      // Aggressive battle assault theme for Stages
       const melStage = [
-        62,62,65, 69,0,74,  72,0,69, 65,0,69,
-        70,70,74, 72,0,69,  67,0,72, 76,0,74,
-        77,0,74,  72,0,69,  70,0,74, 72,0,70,
-        69,0,73,  76,0,73,  74,0,0,  69,65,64
+        62,62,65, 69,69,74,  72,72,69, 65,69,74,
+        70,70,74, 72,69,65,  67,72,76, 74,72,69,
+        77,77,74, 72,69,72,  70,74,77, 74,72,70,
+        69,73,76, 76,73,69,  74,74,77, 74,69,62
       ];
+      // Maximum-intensity Boss showdown!
       const melBoss = [
-        50,50,53, 57,0,62,  60,0,57, 53,0,57,
-        58,58,62, 60,0,57,  55,0,60, 64,0,62,
-        65,0,62,  60,0,57,  58,0,62, 60,0,58,
-        57,0,61,  64,0,61,  62,0,50, 57,53,52
+        62,62,65, 69,74,69,  72,72,69, 65,69,77,
+        70,70,74, 72,69,74,  67,72,76, 79,76,74,
+        77,77,74, 72,77,72,  70,74,79, 77,74,70,
+        69,73,76, 81,76,73,  74,74,69, 74,69,62
       ];
-      if (mode === 'openworld') return { stepMs: 158, bass: bassDm, mel: melOpen, pluck: true, heavy: 0.45, bright: 1550, drumBase: 0.16, padVol: 0.045, melVol: 0.15, bassVol: 0.13 };
-      if (mode === 'boss')      return { stepMs: 128, bass: bassDm.map(n => n - 12), mel: melBoss, pluck: false, heavy: 1.0, bright: 2450, drumBase: 0.30, padVol: 0.055, melVol: 0.19, bassVol: 0.20 };
-      if (mode === 'stage')     return { stepMs: 138, bass: bassDm, mel: melStage, pluck: true, heavy: 0.85, bright: 2150, drumBase: 0.25, padVol: 0.042, melVol: 0.18, bassVol: 0.17 };
-      return                           { stepMs: 148, bass: bassDm, mel: melMenu, pluck: true, heavy: 0.65, bright: 1850, drumBase: 0.21, padVol: 0.050, melVol: 0.17, bassVol: 0.15 };
+      if (mode === 'openworld') return { stepMs: 112, bass: bassDm, mel: melOpen,  pluck: true,  heavy: 1.08, bright: 4200, drumBase: 0.40, padVol: 0.058, melVol: 0.19, bassVol: 0.20, chordVol: 0.11 };
+      if (mode === 'boss')      return { stepMs: 98,  bass: bassDm.map(n => n - 12), mel: melBoss,  pluck: true,  heavy: 1.25, bright: 4900, drumBase: 0.48, padVol: 0.065, melVol: 0.21, bassVol: 0.24, chordVol: 0.14 };
+      if (mode === 'stage')     return { stepMs: 108, bass: bassDm, mel: melStage, pluck: true,  heavy: 1.12, bright: 4400, drumBase: 0.42, padVol: 0.058, melVol: 0.19, bassVol: 0.21, chordVol: 0.12 };
+      return                           { stepMs: 116, bass: bassDm, mel: melMenu,  pluck: true,  heavy: 1.00, bright: 3900, drumBase: 0.38, padVol: 0.055, melVol: 0.18, bassVol: 0.19, chordVol: 0.10 };
     },
     tickMusic() {
       if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
@@ -1578,47 +1673,62 @@
       const s = this.musicStep % tr.mel.length;
       const beatInBar = s % 6;
       const dur = tr.stepMs / 1000;
-      const now = this.ctx.currentTime + 0.02;
+      const now = this.ctx.currentTime + 0.015;
 
-      // Galloping cello ostinato
+      // Relentless double-bass galloping ostinato
       const bNote = tr.bass[s];
-      if (bNote) this.playStringBass(bNote, dur * (beatInBar === 0 || beatInBar === 3 ? 1.08 : 0.82), tr.bassVol * (beatInBar % 3 === 0 ? 1.15 : 0.78), now);
+      if (bNote) this.playStringBass(bNote, dur * (beatInBar % 3 === 0 ? 1.02 : 0.72), tr.bassVol * (beatInBar % 3 === 0 ? 1.18 : 0.85), now);
 
-      // Warm bar-long string pad
-      if (beatInBar === 0) {
-        const root = tr.bass[s] + 12;
-        const third = (s === 12 || s === 18 || s === 24 || s === 36) ? root + 4 : root + 3;
-        this.playPadChord([root, third, root + 7], dur * 5.8, tr.padVol, now);
+      // Distorted Power-Chord Chugs! (gives fierce modern action-game punch!)
+      if (beatInBar === 0 || beatInBar === 3 || (this.musicMode === 'boss' && beatInBar === 4)) {
+        this.playPowerChord(bNote || 38, dur * 1.45, tr.chordVol, now);
       }
 
-      // Heroic brass lead melody
+      // Driving bar-long epic string/brass bed
+      if (beatInBar === 0) {
+        const root = (tr.bass[s] || 38) + 12;
+        const third = (s === 12 || s === 18 || s === 24 || s === 36) ? root + 4 : root + 3;
+        this.playPadChord([root, third, root + 7], dur * 5.6, tr.padVol, now);
+      }
+
+      // Screaming multi-oscillator heroic brass lead + octave roar!
       const mNote = tr.mel[s];
       if (mNote > 0) {
-        const isLong = s + 1 < tr.mel.length && tr.mel[s + 1] === 0;
-        this.playBrass(mNote, dur * (isLong ? 1.85 : 0.96), tr.melVol, tr.bright, now);
-        // Subtle octave shimmer on dramatic stage/boss hits
-        if ((this.musicMode === 'stage' || this.musicMode === 'boss') && beatInBar % 3 === 0) {
-          this.playBrass(mNote + 12, dur * 1.15, tr.melVol * 0.42, tr.bright + 400, now);
+        const isAccent = (beatInBar === 0 || beatInBar === 3);
+        this.playBrass(mNote, dur * (isAccent ? 1.05 : 0.84), tr.melVol * (isAccent ? 1.12 : 0.92), tr.bright, now);
+        if (isAccent || this.musicMode === 'boss') {
+          this.playBrass(mNote + 12, dur * 0.78, tr.melVol * 0.48, Math.min(6200, tr.bright + 600), now);
         }
       }
 
-      // Crisp plucked lute / harp counter-arpeggio
+      // Fast racing string ostinato arp between main accents
       if (tr.pluck && (beatInBar === 1 || beatInBar === 2 || beatInBar === 4 || beatInBar === 5)) {
         const harp = (tr.bass[s] || 38) + (beatInBar % 3 === 1 ? 24 : 31);
-        this.playPluck(harp, dur * 0.95, 0.048, now);
+        this.playPluck(harp, dur * 0.72, 0.068, now);
       }
 
-      // Swashbuckling timpani & marching war snare
+      // Thundering war drums: double-kick + cracking snare + relentless hi-hat + crash cymbals!
+      if (s === 0 || s === 24) this.playCrash(0.20 * Math.min(1.2, tr.heavy), now);
       if (beatInBar === 0) {
         this.playTimpani(38, tr.drumBase, now);
+        this.playHat(0.085, true, now);
+      } else if (beatInBar === 1) {
+        this.playHat(0.055, false, now);
+        if (this.musicMode === 'boss' || this.musicMode === 'stage' || this.musicMode === 'openworld') this.playTimpani(38, tr.drumBase * 0.58, now);
+      } else if (beatInBar === 2) {
+        this.playTimpani(40, tr.drumBase * 0.74, now);
+        this.playSnare(0.11 * tr.heavy, now);
       } else if (beatInBar === 3) {
-        this.playTimpani(this.musicMode === 'boss' ? 33 : 45, tr.drumBase * 0.82, now);
-        this.playSnare(0.055 * tr.heavy, now);
-      } else if (this.musicMode === 'boss' && (beatInBar === 2 || beatInBar === 5)) {
-        this.playTimpani(38, tr.drumBase * 0.52, now);
-        this.playSnare(0.065, now);
-      } else if ((this.musicMode === 'stage' || this.musicMode === 'menu') && beatInBar === 5) {
-        this.playSnare(0.042 * tr.heavy, now);
+        this.playTimpani(this.musicMode === 'boss' ? 33 : 43, tr.drumBase * 0.94, now);
+        this.playSnare(0.18 * tr.heavy, now);
+        this.playHat(0.075, false, now);
+      } else if (beatInBar === 4) {
+        this.playHat(0.06, false, now);
+        if (this.musicMode === 'boss' || this.musicMode === 'stage' || this.musicMode === 'openworld') this.playTimpani(38, tr.drumBase * 0.72, now);
+      } else if (beatInBar === 5) {
+        this.playSnare(0.15 * tr.heavy, now);
+        this.playTimpani(38, tr.drumBase * 0.65, now);
+        this.playHat(0.07, true, now);
       }
 
       this.musicStep++;
@@ -1630,7 +1740,7 @@
       if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
       this.musicPlaying = true;
       this.musicDucked = false;
-      if (this.musicGain) this.musicGain.gain.setTargetAtTime(0.30, this.ctx.currentTime, 0.14);
+      if (this.musicGain) this.musicGain.gain.setTargetAtTime(0.56, this.ctx.currentTime, 0.10);
       this.tickMusic();
     },
     setMusicMode(mode) {
@@ -1639,7 +1749,7 @@
       this.musicDucked = false;
       this.musicStep = 0;
       if (this.musicGain && this.ctx && this.enabled) {
-        this.musicGain.gain.setTargetAtTime(0.30, this.ctx.currentTime, 0.12);
+        this.musicGain.gain.setTargetAtTime(0.56, this.ctx.currentTime, 0.08);
       }
       if (!this.musicPlaying) {
         this.startMusic(mode);
@@ -1652,7 +1762,7 @@
     duckMusic(on) {
       this.musicDucked = !!on;
       if (this.musicGain && this.ctx && this.enabled) {
-        this.musicGain.gain.setTargetAtTime(on ? 0.10 : 0.30, this.ctx.currentTime, 0.16);
+        this.musicGain.gain.setTargetAtTime(on ? 0.22 : 0.56, this.ctx.currentTime, 0.12);
       }
     },
     stopMusic() {
@@ -2042,6 +2152,7 @@ ${prod.title}
     _cachedMistG = null; _cachedVg = null; _cachedGradW = 0; _cachedGradH = 0;
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => { setTimeout(resize, 160); setTimeout(resize, 380); });
   resize();
 
   const state = {
@@ -2056,7 +2167,7 @@ ${prod.title}
     },
     cam: { x: 0, y: 0 },
     enemies: [], projectiles: [], pickups: [], chests: [],
-    obstacles: [], particles: [], ambient: [], floatTexts: [], slashArcs: [], afterimages: [], lightningBolts: [], shockRings: [], beams: [], meteors: [], hitstop: 0, zoom: 1, screenFlash: 0, starStormTimer: 0, comboCount: 0, comboTimer: 0,
+    obstacles: [], particles: [], ambient: [], floatTexts: [], slashArcs: [], afterimages: [], lightningBolts: [], shockRings: [], beams: [], meteors: [], hitstop: 0, zoom: 0.80, screenFlash: 0, starStormTimer: 0, comboCount: 0, comboTimer: 0,
     interactTarget: null, respawnTimer: 0, bannerTimer: 0
   };
 
@@ -3763,7 +3874,9 @@ ${prod.title}
 
     // Hitstop freeze-frame for God-of-War / Elden-Ring punchy feel!
     if (state.hitstop > 0) { state.hitstop = Math.max(0, state.hitstop - dt); return; }
-    const baseZoom = (state.player.dashTimer > 0) ? CONFIG.camera.dashZoom : (state.player.isSprinting ? CONFIG.camera.sprintZoom : CONFIG.camera.baseZoom);
+    const isPort = viewW < viewH;
+    const zBase = isPort ? CONFIG.camera.portraitZoom : CONFIG.camera.baseZoom;
+    const baseZoom = (state.player.dashTimer > 0) ? (zBase - 0.07) : (state.player.isSprinting ? (zBase - 0.04) : zBase);
     state.zoom = expLerp(state.zoom, baseZoom, CONFIG.camera.zoomLerp, dt);
     stepSquash(state.player, dt);
     state.screenFlash = Math.max(0, state.screenFlash - dt * 2.2);
@@ -4006,8 +4119,11 @@ ${prod.title}
     const lead = p.moving ? (p.isSprinting ? CONFIG.camera.sprintLookAhead : CONFIG.camera.lookAhead) : 0;
     const camLeadX = (p.moveDirX || 0) * lead * Math.min(1.1, p.speedRatio);
     const camLeadY = (p.moveDirY || 0) * lead * 0.72 * Math.min(1.1, p.speedRatio);
-    const tcx = state.worldW <= viewW ? (state.worldW - viewW) / 2 : clamp(p.x + camLeadX - viewW / 2, 0, state.worldW - viewW);
-    const tcy = state.worldH <= viewH ? (state.worldH - viewH) / 2 : clamp(p.y + camLeadY - viewH / 2, 0, state.worldH - viewH);
+    const zSafe = Math.max(0.55, state.zoom || 0.80);
+    const visW = viewW / zSafe, visH = viewH / zSafe;
+    const padX = (visW - viewW) / 2, padY = (visH - viewH) / 2;
+    const tcx = state.worldW <= visW ? (state.worldW - viewW) / 2 : clamp(p.x + camLeadX - viewW / 2, padX, state.worldW - viewW - padX);
+    const tcy = state.worldH <= visH ? (state.worldH - viewH) / 2 : clamp(p.y + camLeadY - viewH / 2, padY, state.worldH - viewH - padY);
     state.cam.x = expLerp(state.cam.x, tcx, CONFIG.camera.lerp, dt);
     state.cam.y = expLerp(state.cam.y, tcy, CONFIG.camera.lerp, dt);
 
@@ -4523,7 +4639,8 @@ ${prod.title}
 
       // ===== SHIMMERING COASTAL SEA (Ghost of Tsushima / God of War inspired) =====
       const drawSea = (sx, sy, rx, ry, deepCol, shallowCol, label) => {
-        if (sx + rx * 1.2 < state.cam.x || sx - rx * 1.2 > state.cam.x + viewW || sy + ry * 1.2 < state.cam.y || sy - ry * 1.2 > state.cam.y + viewH) return;
+        const _vp = (viewW / Math.max(0.55, state.zoom) - viewW) * 0.5 + 80, _hp = (viewH / Math.max(0.55, state.zoom) - viewH) * 0.5 + 80;
+        if (sx + rx * 1.2 < state.cam.x - _vp || sx - rx * 1.2 > state.cam.x + viewW + _vp || sy + ry * 1.2 < state.cam.y - _hp || sy - ry * 1.2 > state.cam.y + viewH + _hp) return;
         ctx.save();
         // Outer sandy wet shore
         const sg = ctx.createRadialGradient(sx, sy, rx * 0.4, sx, sy, rx * 1.15);
@@ -4601,7 +4718,8 @@ ${prod.title}
     const wallTint = isDes ? 'rgba(217,170,98,0.42)' : (isVol ? 'rgba(42,24,22,0.52)' : 'rgba(15,23,42,0.16)');
     const drawStoneEdge = (x1, y1, x2, y2) => {
       const horiz = y1 === y2, len = horiz ? Math.abs(x2 - x1) : Math.abs(y2 - y1), step = 54;
-      const minX = state.cam.x - 64, maxX = state.cam.x + viewW + 64, minY = state.cam.y - 64, maxY = state.cam.y + viewH + 64;
+      const _wpX = (viewW / Math.max(0.55, state.zoom) - viewW) * 0.5 + 90, _wpY = (viewH / Math.max(0.55, state.zoom) - viewH) * 0.5 + 90;
+      const minX = state.cam.x - _wpX, maxX = state.cam.x + viewW + _wpX, minY = state.cam.y - _wpY, maxY = state.cam.y + viewH + _wpY;
       ctx.save();
       for (let d = 0; d < len; d += step) {
         const bx = horiz ? x1 + d : x1, by = horiz ? y1 : y1 + d;
@@ -4633,7 +4751,8 @@ ${prod.title}
       window.__hwBrazierGlow = bc;
     }
     [[18,18],[state.worldW-18,18],[18,state.worldH-18],[state.worldW-18,state.worldH-18]].forEach(([tx,ty]) => {
-      if (tx + 30 < state.cam.x || tx - 30 > state.cam.x + viewW || ty + 30 < state.cam.y || ty - 30 > state.cam.y + viewH) return;
+      const _bx = (viewW / Math.max(0.55, state.zoom) - viewW) * 0.5 + 60, _by = (viewH / Math.max(0.55, state.zoom) - viewH) * 0.5 + 60;
+      if (tx + 30 < state.cam.x - _bx || tx - 30 > state.cam.x + viewW + _bx || ty + 30 < state.cam.y - _by || ty - 30 > state.cam.y + viewH + _by) return;
       ctx.fillStyle = stonePat || '#475569';
       ctx.fillRect(tx - 18, ty - 18, 36, 36);
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(tx - 18, ty - 18, 36, 36);
@@ -5097,7 +5216,8 @@ ${prod.title}
       gg.fillStyle = rdg; gg.beginPath(); gg.arc(48, 48, 44, 0, Math.PI * 2); gg.fill();
       window.__hwCoinGlow = cgC;
     }
-    const cullX = viewW * 0.8 + 180, cullY = viewH * 0.8 + 200;
+    const zInv = 1 / Math.max(0.55, state.zoom || 0.80);
+    const cullX = viewW * 0.56 * zInv + 220, cullY = viewH * 0.56 * zInv + 240;
     const camCx = state.cam.x + viewW / 2, camCy = state.cam.y + viewH / 2;
 
     // Real Round 3D-Spinning Metallic Gold Coins + Pickups (ultra-fast pre-baked sprites!)
@@ -5911,13 +6031,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1244')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1250')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1244', '1');
+        sessionStorage.setItem('hw_reloaded_v1250', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=45').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=46').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
