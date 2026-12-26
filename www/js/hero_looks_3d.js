@@ -1,5 +1,5 @@
 /* =========================================================
-   Shared 3D Hero Looks Module — v12.16.0
+   Shared 3D Hero Looks Module — v12.20.0
    Gives ALL 8 heroes their OWN unique, faithful, gorgeous
    3D hair, accessories, cape/armor colors & signature weapons
    in BOTH the main game (hero_3d_bridge.js) and full 3D (3d.html)!
@@ -199,17 +199,23 @@ export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
       const shaftMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.25 });
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.22 });
       const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x0ea5e9, emissiveIntensity: 1.45, metalness: 0.45, roughness: 0.12 });
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 2.65, 10), shaftMat);
-      shaft.rotation.x = Math.PI / 2; shaft.position.set(0, 0.06, 0.85); spGrp.add(shaft);
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.064, 0.18, 10), goldMat);
-      collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.06, 2.02); spGrp.add(collar);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.72, 8), bladeMat);
-      tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.06, 2.42); spGrp.add(tip);
-      const prongL = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.30, 6), goldMat);
-      prongL.position.set(-0.13, 0.06, 2.14); prongL.rotation.set(Math.PI / 2, 0, 0.48); spGrp.add(prongL);
-      const prongR = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.30, 6), goldMat);
-      prongR.position.set(0.13, 0.06, 2.14); prongR.rotation.set(Math.PI / 2, 0, -0.48); spGrp.add(prongR);
-      spGrp.rotation.set(0.18, Math.PI, 0);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.040, 2.35, 10), shaftMat);
+      shaft.rotation.x = Math.PI / 2; shaft.position.set(0, 0, 0.68); spGrp.add(shaft);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.062, 0.18, 10), goldMat);
+      collar.rotation.x = Math.PI / 2; collar.position.set(0, 0, 1.72); spGrp.add(collar);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.70, 8), bladeMat);
+      tip.rotation.x = Math.PI / 2; tip.position.set(0, 0, 2.12); spGrp.add(tip);
+      const prongL = new THREE.Mesh(new THREE.ConeGeometry(0.054, 0.28, 6), goldMat);
+      prongL.position.set(-0.13, 0, 1.84); prongL.rotation.set(Math.PI / 2, 0, 0.48); spGrp.add(prongL);
+      const prongR = new THREE.Mesh(new THREE.ConeGeometry(0.054, 0.28, 6), goldMat);
+      prongR.position.set(0.13, 0, 1.84); prongR.rotation.set(Math.PI / 2, 0, -0.48); spGrp.add(prongR);
+      // handSlotR measured world axes: X=(0,-1,0) DOWN, Y=(-0.15,0,0.99) FORWARD, Z=(-0.99,0,-0.15) RIGHT
+      const zAxis = new THREE.Vector3(-0.22, 0.975, 0).normalize();
+      const yAxis = new THREE.Vector3(-0.975, -0.22, 0).normalize();
+      const xAxis = new THREE.Vector3().crossVectors(yAxis, zAxis).normalize();
+      const mat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+      spGrp.quaternion.setFromRotationMatrix(mat);
+      spGrp.position.set(-0.04, 0.08, 0.06);
       handSlotR.add(spGrp);
     }
   }
@@ -231,8 +237,8 @@ export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.058, 10, 28), sBand);
     band.rotation.x = Math.PI / 2 - 0.10; band.position.set(0, 0.90, 0.02); sGrp.add(band);
     [-0.14, 0.14].forEach((ox, i) => {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.04, 0.85), sBand);
-      rib.position.set(ox, 0.82 - i * 0.08, -0.82); rib.rotation.x = -0.32 - i * 0.12; rib.rotation.y = ox * 1.4; sGrp.add(rib);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, 0.62), sBand);
+      rib.position.set(ox, 0.64 - i * 0.06, -0.68); rib.rotation.x = -0.95 - i * 0.08; rib.rotation.y = ox * 1.1; sGrp.add(rib);
     });
     headBone.add(sGrp);
   }
@@ -266,33 +272,43 @@ export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
     const bowSlot = handSlotL || handSlotR;
     if (bowSlot) {
       const bowGrp = new THREE.Group();
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a1d, roughness: 0.62 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.28 });
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.055, 10, 24, Math.PI * 0.92), woodMat);
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x854d1e, roughness: 0.56 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.82, roughness: 0.26 });
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.052, 10, 24, Math.PI * 0.92), woodMat);
       arc.rotation.z = -Math.PI * 0.46; arc.rotation.y = Math.PI / 2; bowGrp.add(arc);
-      const tip1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldMat); tip1.position.set(0, 0.71, -0.05); bowGrp.add(tip1);
-      const tip2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldMat); tip2.position.set(0, -0.71, -0.05); bowGrp.add(tip2);
-      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.40, 6), new THREE.MeshBasicMaterial({ color: 0xdcfce7 }));
-      str.position.set(0, 0, -0.10); bowGrp.add(str);
+      const tip1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldMat); tip1.position.set(0, 0.67, -0.05); bowGrp.add(tip1);
+      const tip2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldMat); tip2.position.set(0, -0.67, -0.05); bowGrp.add(tip2);
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.32, 6), new THREE.MeshBasicMaterial({ color: 0xdcfce7 }));
+      str.position.set(0, 0, -0.09); bowGrp.add(str);
       // Glowing emerald wind arrow nocked forward!
-      const arr = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.15, 6), new THREE.MeshBasicMaterial({ color: 0x86efac }));
-      arr.rotation.x = Math.PI / 2; arr.position.set(0, 0, 0.42); bowGrp.add(arr);
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
-      head.rotation.x = Math.PI / 2; head.position.set(0, 0, 1.05); bowGrp.add(head);
-      bowGrp.position.set(0, 0.10, -0.22);
-      bowGrp.rotation.set(0, Math.PI, 0);
-      bowGrp.scale.setScalar(1.24);
+      const arr = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 1.08, 6), new THREE.MeshBasicMaterial({ color: 0x86efac }));
+      arr.rotation.x = Math.PI / 2; arr.position.set(0, 0, 0.40); bowGrp.add(arr);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.080, 0.24, 6), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+      head.rotation.x = Math.PI / 2; head.position.set(0, 0, 1.00); bowGrp.add(head);
+      // handSlotL measured world axes: X=(0,+1,0) UP, Y=(0.26,0,0.96) FORWARD, Z=(0.96,0,-0.26) LEFT
+      // Map bowGrp: +Y (upright bow) -> local +X (world UP), +Z (arrow) -> local +Y (world FORWARD), +X -> local +Z
+      const bowMat = new THREE.Matrix4().makeBasis(
+        new THREE.Vector3(0, 0, 1),
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 1, 0)
+      );
+      bowGrp.quaternion.setFromRotationMatrix(bowMat);
+      bowGrp.position.set(0.14, 0.22, 0.06);
+      bowGrp.scale.setScalar(1.04);
       bowSlot.add(bowGrp);
     }
   }
 
   // 7) BEDROMEN — Warm chestnut warrior hair + forged bronze brow band
   if (heroId === 'bedromen') {
-    const bdHair = new THREE.MeshStandardMaterial({ color: 0x5c381f, roughness: 0.62 });
+    const bdHair = new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.58 });
+    const bdHair2 = new THREE.MeshStandardMaterial({ color: 0x4e2d16, roughness: 0.64 });
     const bronze = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.34 });
     const bdGrp = new THREE.Group();
     const bdCap = new THREE.Mesh(new THREE.SphereGeometry(0.60, 16, 14), bdHair);
-    bdCap.scale.set(1.04, 0.76, 1.02); bdCap.position.set(0, 0.80, -0.05); bdGrp.add(bdCap);
+    bdCap.scale.set(1.04, 0.78, 1.02); bdCap.position.set(0, 0.80, -0.05); bdGrp.add(bdCap);
+    const bdBack = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 12), bdHair2);
+    bdBack.scale.set(0.96, 1.04, 0.64); bdBack.position.set(0, 0.46, -0.26); bdGrp.add(bdBack);
     [[-0.25, 0.90, -0.45], [0, 0.95, -0.48], [0.25, 0.90, -0.45]].forEach(([x, y, z]) => {
       const sp = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.38, 8), bdHair);
       sp.position.set(x, y, z); sp.rotation.x = -1.9; bdGrp.add(sp);
@@ -304,12 +320,15 @@ export function applyUniqueHeroLook3D(model, heroId, bones = {}) {
 
   // 8) LOLITA — Royal violet hair + twin flowing lavender pigtails + glowing golden star clip!
   if (heroId === 'lolita') {
-    const lHair = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.44, metalness: 0.12 });
-    const lHair2 = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.50, metalness: 0.10 });
+    const lHair = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.44, metalness: 0.12 });
+    const lHair2 = new THREE.MeshStandardMaterial({ color: 0x5b21b6, roughness: 0.50, metalness: 0.10 });
     const starMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
     const lGrp = new THREE.Group();
     const lCap = new THREE.Mesh(new THREE.SphereGeometry(0.60, 18, 14), lHair);
     lCap.scale.set(1.04, 0.82, 1.02); lCap.position.set(0, 0.80, -0.05); lGrp.add(lCap);
+    // Soft violet back hair panel covering dark Mage nape in TPP back view!
+    const lBack = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), lHair2);
+    lBack.scale.set(1.02, 1.08, 0.68); lBack.position.set(0, 0.44, -0.26); lGrp.add(lBack);
     [-1, 1].forEach(side => {
       const tail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), lHair);
       tail.scale.set(0.82, 1.95, 0.82); tail.position.set(side * 0.58, 0.42, -0.22); tail.rotation.z = side * 0.28; lGrp.add(tail);

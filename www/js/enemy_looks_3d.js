@@ -1,5 +1,5 @@
 /* =========================================================
-   enemy_looks_3d.js — v12.19.0
+   enemy_looks_3d.js — v12.20.0
    Zero-download procedural 3D fantasy creatures shared by:
    - Hero3DBridge (www/js/hero_3d_bridge.js — default 2D+3D mode)
    - Full 3D Arena / Open World (www/3d.html)
@@ -273,11 +273,12 @@ function buildDragon() {
   addMesh(head, new THREE.SphereGeometry(0.035, 6, 5), fireM,  0.09, 0.36, 0.80);
   // Articulated lower jaw with glowing fire throat & fangs
   const jaw = addPivot(head, 0, 0.22, 0.42);
-  addMesh(jaw, new THREE.BoxGeometry(0.26, 0.10, 0.38), belly, 0, -0.02, 0.18);
-  addMesh(jaw, new THREE.SphereGeometry(0.09, 6, 5), fireM, 0, 0.04, 0.08, 0, 0, 0, 1.0, 0.7, 1.3);
-  [-0.09, 0.09].forEach(fx => {
-    addMesh(head, new THREE.ConeGeometry(0.026, 0.11, 5), ivory, fx, 0.21, 0.74, Math.PI, 0, 0);
-    addMesh(jaw,  new THREE.ConeGeometry(0.022, 0.09, 5), ivory, fx, 0.04, 0.30);
+  addMesh(jaw, new THREE.BoxGeometry(0.22, 0.085, 0.36), darkRed, 0, -0.02, 0.17);
+  addMesh(jaw, new THREE.BoxGeometry(0.18, 0.035, 0.28), belly, 0, -0.055, 0.16);
+  addMesh(jaw, new THREE.SphereGeometry(0.085, 6, 5), fireM, 0, 0.04, 0.10, 0, 0, 0, 0.9, 0.65, 1.3);
+  [-0.085, 0.085].forEach(fx => {
+    addMesh(head, new THREE.ConeGeometry(0.024, 0.10, 5), ivory, fx, 0.21, 0.72, Math.PI, 0, 0);
+    addMesh(jaw,  new THREE.ConeGeometry(0.020, 0.085, 5), ivory, fx, 0.04, 0.29);
   });
   // Fierce eyes & brow ridges
   addEyes(head, eyeM, 0.16, 0.42, 0.50, 0.062, 1.0, 0.85, 0.75);
@@ -361,15 +362,17 @@ function buildScorpion(isBoss = true) {
   const pincerL = makePincer(-1);
   const pincerR = makePincer(1);
 
-  // Scuttling Armored Legs (3 or 4 pairs!)
+  // Scuttling Armored Legs (3 or 4 pairs — seamless knee joints!)
   const scuttles = [];
   const pairs = isBoss ? 4 : 3;
   for (let i = 0; i < pairs; i++) {
     const lz = 0.28 - i * (isBoss ? 0.24 : 0.30);
     [-1, 1].forEach(sd => {
-      const lp = addPivot(body, sd * 0.44, -0.02, lz);
-      addMesh(lp, new THREE.CylinderGeometry(0.045, 0.06, 0.42, 6), shell, sd * 0.20, 0.04, 0, 0, 0, -sd * 1.15);
-      addMesh(lp, new THREE.CylinderGeometry(0.028, 0.045, 0.52, 5), dark, sd * 0.46, -0.22, 0, 0, 0, -sd * 0.38);
+      const lp = addPivot(body, sd * 0.42, -0.02, lz);
+      addMesh(lp, new THREE.CylinderGeometry(0.044, 0.060, 0.40, 6), shell, sd * 0.17, 0.08, 0, 0, 0, -sd * 1.12);
+      // Knee joint directly at femur tip (sd*0.34, +0.16)
+      addMesh(lp, new THREE.SphereGeometry(0.056, 6, 5), gold, sd * 0.34, 0.16, 0);
+      addMesh(lp, new THREE.CylinderGeometry(0.030, 0.046, 0.62, 5), dark, sd * 0.44, -0.14, 0, 0, 0, sd * 0.30);
       scuttles.push(lp);
     });
   }
@@ -443,14 +446,14 @@ function buildOgre() {
   const armR = addPivot(body, 0.68, 0.62, 0.02);
   addMesh(armR, new THREE.CylinderGeometry(0.16, 0.14, 0.68, 8), skin, 0, -0.32, 0);
   addMesh(armR, new THREE.SphereGeometry(0.19, 8, 6), skinDk, 0, -0.68, 0.05);
-  // War club
-  const club = addPivot(armR, 0, -0.68, 0.16);
-  club.rotation.x = 1.15;
-  addMesh(club, new THREE.CylinderGeometry(0.05, 0.06, 0.68, 7), leather, 0, 0.20, 0);
-  addMesh(club, new THREE.CylinderGeometry(0.20, 0.12, 0.68, 8), leather, 0, 0.68, 0);
+  // War club held forward-up clearly
+  const club = addPivot(armR, 0.08, -0.60, 0.22);
+  club.rotation.set(0.52, 0, -0.22);
+  addMesh(club, new THREE.CylinderGeometry(0.055, 0.065, 0.72, 7), leather, 0, 0.22, 0);
+  addMesh(club, new THREE.CylinderGeometry(0.22, 0.13, 0.72, 8), leather, 0, 0.74, 0);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    addMesh(club, new THREE.ConeGeometry(0.045, 0.20, 4), iron, Math.cos(a) * 0.21, 0.72 + (i % 2) * 0.16, Math.sin(a) * 0.21, Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4);
+    addMesh(club, new THREE.ConeGeometry(0.048, 0.22, 4), iron, Math.cos(a) * 0.22, 0.78 + (i % 2) * 0.16, Math.sin(a) * 0.22, Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4);
   }
 
   // Sturdy stomping legs
@@ -743,32 +746,43 @@ function buildGoblin() {
 
 function buildBandit() {
   const m = new THREE.Group();
-  const coat  = std(0x92400e, 0.72, 0.10);
-  const scarf = std(0xdc2626, 0.68, 0.05);
-  const steel = std(0xe2e8f0, 0.26, 0.80);
-  const dark  = std(0x1f2937, 0.72, 0.14);
-  const eyeM  = glow(0xfbbf24);
+  const coat  = std(0xb45309, 0.70, 0.08);
+  const tunic = std(0x78350f, 0.74, 0.08);
+  const scarf = std(0xdc2626, 0.64, 0.06);
+  const steel = std(0xe2e8f0, 0.24, 0.82);
+  const dark  = std(0x334155, 0.68, 0.18);
+  const gold  = std(0xfacc15, 0.30, 0.65);
+  const eyeM  = glow(0xfde047);
 
   const body = addPivot(m, 0, 0.76, 0);
-  addMesh(body, new THREE.CylinderGeometry(0.26, 0.34, 0.72, 8), coat, 0, 0.14, 0);
-  addMesh(body, new THREE.TorusGeometry(0.24, 0.07, 6, 10), scarf, 0, 0.50, 0, Math.PI * 0.5, 0, 0);
+  addMesh(body, new THREE.CylinderGeometry(0.28, 0.32, 0.66, 8), tunic, 0, 0.16, 0);
+  addMesh(body, new THREE.CylinderGeometry(0.30, 0.31, 0.12, 8), gold, 0, -0.02, 0);
+  // Broad desert cloak shoulders + crimson neck scarf & trailing tails
+  [-1, 1].forEach(sd => addMesh(body, new THREE.SphereGeometry(0.18, 8, 6), coat, sd * 0.32, 0.42, 0, 0, 0, 0, 1.05, 0.75, 1.05));
+  addMesh(body, new THREE.TorusGeometry(0.26, 0.08, 6, 12), scarf, 0, 0.50, 0, Math.PI * 0.5, 0, 0);
+  addMesh(body, new THREE.BoxGeometry(0.14, 0.48, 0.045), scarf, -0.10, 0.28, -0.32, -0.32, 0, 0.12);
+  addMesh(body, new THREE.BoxGeometry(0.12, 0.36, 0.045), scarf,  0.12, 0.34, -0.30, -0.26, 0, -0.15);
 
   const head = addPivot(body, 0, 0.60, 0.02);
-  addMesh(head, new THREE.SphereGeometry(0.24, 9, 8), dark, 0, 0.14, 0);
-  addMesh(head, new THREE.ConeGeometry(0.30, 0.36, 8), coat, 0, 0.32, -0.02);
-  addEyes(head, eyeM, 0.09, 0.16, 0.21, 0.044);
+  addMesh(head, new THREE.SphereGeometry(0.24, 10, 8), dark, 0, 0.16, 0);
+  // Flowing desert head-wrap turban
+  addMesh(head, new THREE.TorusGeometry(0.23, 0.085, 6, 12), coat, 0, 0.26, -0.02, Math.PI * 0.46, 0, 0);
+  addMesh(head, new THREE.SphereGeometry(0.22, 8, 6), coat, 0, 0.32, -0.04, 0, 0, 0, 1.0, 0.62, 1.05);
+  addMesh(head, new THREE.BoxGeometry(0.32, 0.12, 0.18), scarf, 0, 0.07, 0.14);
+  addEyes(head, eyeM, 0.09, 0.18, 0.22, 0.048);
 
-  const armL = addPivot(body, -0.34, 0.34, 0);
-  addMesh(armL, new THREE.CylinderGeometry(0.07, 0.06, 0.50, 6), coat, 0, -0.22, 0);
-  const armR = addPivot(body, 0.34, 0.34, 0);
-  addMesh(armR, new THREE.CylinderGeometry(0.07, 0.06, 0.50, 6), coat, 0, -0.22, 0);
-  // Curved scimitar
-  addMesh(armR, new THREE.BoxGeometry(0.045, 0.09, 0.78), steel, 0, -0.44, 0.40, -0.18, 0, 0);
+  const armL = addPivot(body, -0.36, 0.36, 0);
+  addMesh(armL, new THREE.CylinderGeometry(0.075, 0.06, 0.48, 6), tunic, 0, -0.22, 0);
+  const armR = addPivot(body, 0.36, 0.36, 0);
+  addMesh(armR, new THREE.CylinderGeometry(0.075, 0.06, 0.48, 6), tunic, 0, -0.22, 0);
+  // Curved scimitar with brass handguard
+  addMesh(armR, new THREE.BoxGeometry(0.20, 0.06, 0.07), gold, 0, -0.44, 0.12);
+  addMesh(armR, new THREE.BoxGeometry(0.048, 0.11, 0.80), steel, 0, -0.44, 0.44, -0.22, 0, 0);
 
-  const legFL = addPivot(body, -0.16, -0.20, 0);
-  addMesh(legFL, new THREE.CylinderGeometry(0.09, 0.08, 0.48, 6), dark, 0, -0.24, 0);
-  const legFR = addPivot(body, 0.16, -0.20, 0);
-  addMesh(legFR, new THREE.CylinderGeometry(0.09, 0.08, 0.48, 6), dark, 0, -0.24, 0);
+  const legFL = addPivot(body, -0.15, -0.18, 0);
+  addMesh(legFL, new THREE.CylinderGeometry(0.095, 0.08, 0.50, 6), dark, 0, -0.24, 0);
+  const legFR = addPivot(body, 0.15, -0.18, 0);
+  addMesh(legFR, new THREE.CylinderGeometry(0.095, 0.08, 0.50, 6), dark, 0, -0.24, 0);
 
   return { model: m, parts: { body, head, armL, armR, legFL, legFR, baseY: 0.76, hover: false }, baseScale: 0.98 };
 }

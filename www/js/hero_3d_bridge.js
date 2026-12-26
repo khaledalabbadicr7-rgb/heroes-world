@@ -14,8 +14,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
-import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.19.0';
-import { hasCustomEnemy3D, createEnemyCreature3D } from './enemy_looks_3d.js?v=12.19.0';
+import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.20.0';
+import { hasCustomEnemy3D, createEnemyCreature3D } from './enemy_looks_3d.js?v=12.20.0';
 
 const HERO_MODELS = {
   lucy:     { url: './assets/models/Knight.glb',       scale: 1.00, tint: 0x34d399, atk3: '2H_Melee_Attack_Spin' },

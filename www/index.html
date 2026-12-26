@@ -1206,7 +1206,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.19.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.20.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1276,7 +1276,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12190" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 وضع 3D (منظور ثالث)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12200" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 وضع 3D (منظور ثالث)</a>
         </div>
 
         <div class="mini-hint">
@@ -1406,7 +1406,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.19.0</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.20.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1462,8 +1462,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.19.0"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.19.0"></script>
+<script src="./js/anime_puppet.js?v=12.20.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.20.0"></script>
 <script>
 (() => {
   'use strict';
@@ -2871,11 +2871,8 @@ ${prod.title}
     g.beginPath(); g.arc(0, 0, shRx, 0, Math.PI * 2); g.fill();
     g.restore();
 
-    // True 360° rigged 3D skeletal Bosses & Small Monsters (Skeleton_Warrior / Skeleton_Minion)!
-    if (isChibi3D() && window.Hero3DBridge && window.Hero3DBridge.drawEnemy(g, e, t, { playerX: state.player.x, playerY: state.player.y, dt: state._lastDt || 0.016 })) {
-      g.restore();
-      return;
-    }
+    // User preference (v12.20.0): Heroes render as crisp 3D models (Hero3DBridge.draw),
+    // while ALL bosses & small monsters render using the ultra-sharp hand-painted 2D 4-frame sprites!
 
     if (e.isBoss) {
       // ===== BOSSES: EXACT SAME SMOOTH LUCY-STYLE GAIT, WIND RIBBONS, Z-LEAP & COMPASS RING =====
@@ -5602,17 +5599,33 @@ ${prod.title}
       ctx.restore();
       ctx.restore();
     } else if (o.kind === 'fountain') {
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.beginPath(); ctx.ellipse(0, 14, o.r * 1.15, o.r * 0.44, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(86, 204, 242, 0.65)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 18 + (t * 28) % 30, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(0, 0, o.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#f0ca75'; ctx.lineWidth = 2.5; ctx.stroke();
-      const wg = ctx.createRadialGradient(0, 0, 4, 0, 0, o.r * 0.78);
-      wg.addColorStop(0, '#bae6fd'); wg.addColorStop(1, '#0284c7');
-      ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, o.r * 0.78, 0, Math.PI * 2); ctx.fill();
+      // Sculpted isometric stone healing fountain with ripples & crystal spout
+      ctx.fillStyle = 'rgba(0,0,0,0.40)';
+      ctx.beginPath(); ctx.ellipse(0, 16, o.r * 1.24, o.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+      // Outer stone basin wall
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.ellipse(0, 8, o.r * 1.06, o.r * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.stroke();
+      // Carved stone rim
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath(); ctx.ellipse(0, 0, o.r * 1.06, o.r * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2; ctx.stroke();
+      // Shimmering turquoise healing water surface
+      const wg = ctx.createRadialGradient(0, -2, 3, 0, 0, o.r * 0.86);
+      wg.addColorStop(0, '#e0f2fe'); wg.addColorStop(0.55, '#38bdf8'); wg.addColorStop(1, '#0369a1');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.ellipse(0, 0, o.r * 0.84, o.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+      // Animated water ripple ellipse
+      const rp = (t * 0.9) % 1;
+      ctx.strokeStyle = `rgba(224,242,254,${(1 - rp) * 0.85})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, o.r * (0.20 + rp * 0.58), o.r * (0.10 + rp * 0.28), 0, 0, Math.PI * 2); ctx.stroke();
+      // Central stone pedestal & floating healing crystal
+      ctx.fillStyle = '#64748b'; ctx.fillRect(-7, -20, 14, 22);
+      ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.ellipse(0, -20, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      const bob = Math.sin(t * 3.8) * 3.5;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath(); ctx.moveTo(0, -40 + bob); ctx.lineTo(8, -28 + bob); ctx.lineTo(0, -18 + bob); ctx.lineTo(-8, -28 + bob); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
     } else if (o.kind === 'merchant' || o.kind === 'portal') {
       const isM = o.kind === 'merchant';
       const glow = isM ? 'rgba(240,202,117,0.45)' : 'rgba(86,204,242,0.5)';
@@ -5626,7 +5639,10 @@ ${prod.title}
       ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(isM ? '🛒' : '🏆', 0, 4);
       ctx.font = 'bold 12px sans-serif'; ctx.strokeStyle = 'rgba(0,0,0,0.88)'; ctx.lineWidth = 3.5;
       const lbl = isM ? 'متجر الأسلحة' : 'بوابة المراحل';
-      ctx.strokeText(lbl, 0, 34); ctx.fillStyle = '#fff6dc'; ctx.fillText(lbl, 0, 34);
+      const lw = ctx.measureText(lbl).width + 14;
+      ctx.fillStyle = 'rgba(15,23,42,0.82)';
+      ctx.beginPath(); ctx.roundRect(-lw / 2, 20, lw, 20, 8); ctx.fill();
+      ctx.fillStyle = '#fff6dc'; ctx.fillText(lbl, 0, 34);
     } else {
       const ember = o.kind === 'ember_crystal';
       const c1 = ember ? '#fb923c' : '#38bdf8', c2 = ember ? '#7f1d1d' : '#1e3a8a';
@@ -6691,13 +6707,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12190')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12200')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v12190', '1');
+        sessionStorage.setItem('hw_reloaded_v12200', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=67').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=68').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

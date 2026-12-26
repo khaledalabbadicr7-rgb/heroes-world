@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.19.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.20.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -43,7 +43,8 @@
     #floatLayer { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
     .dmg-pop {
       position: absolute; font-weight: 900; font-size: 16px; transform: translate(-50%, -50%);
-      text-shadow: 0 2px 6px rgba(0,0,0,0.85); pointer-events: none; white-space: nowrap;
+      text-shadow: 0 2px 0 #020617, 0 -1px 0 #020617, 1px 0 0 #020617, -1px 0 0 #020617, 0 3px 8px rgba(0,0,0,0.9);
+      pointer-events: none; white-space: nowrap;
       will-change: transform, opacity;
     }
 
@@ -120,7 +121,7 @@
       position: absolute; top: calc(76px + var(--safe-top)); left: 50%; transform: translateX(-50%);
       width: min(360px, 84vw); display: flex; flex-direction: column; gap: 3px; align-items: center;
     }
-    .boss-name { font-size: 12.5px; font-weight: 900; color: #fca5a5; text-shadow: 0 2px 8px #000; }
+    .boss-name { font-size: 12.5px; font-weight: 900; color: #fef08a; background: rgba(15,23,42,0.86); border: 1px solid rgba(248,113,113,0.55); padding: 2px 12px; border-radius: 999px; text-shadow: 0 1px 4px #000; }
     .boss-track { width: 100%; height: 11px; border-radius: 999px; background: rgba(0,0,0,0.72); border: 1.5px solid #ef4444; overflow: hidden; }
     .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #dc2626, #f97316); transition: width 0.12s; }
 
@@ -130,7 +131,7 @@
       background: rgba(15,23,42,0.92); color: #fef08a; font-size: 13px; font-weight: 900; cursor: pointer;
     }
     #banner {
-      position: fixed; top: calc(114px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 30;
+      position: fixed; top: calc(134px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 30;
       background: rgba(15, 23, 42, 0.9); border: 1.5px solid var(--gold); color: var(--gold-bright);
       padding: 7px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 900;
       opacity: 0; pointer-events: none; transition: opacity 0.25s; white-space: nowrap;
@@ -199,7 +200,7 @@
     #btnSkill span { font-size: 9.5px; margin-top: -2px; color: #fef08a; }
     #btnHeal  { right: 164px; bottom: 20px;  width: 54px; height: 54px; font-size: 19px; background: radial-gradient(circle at 35% 30%, #34d399, #047857); }
     #btnHeal .qty { position: absolute; top: -4px; left: -4px; min-width: 19px; height: 19px; border-radius: 999px; background: #0f172a; border: 1.5px solid var(--gold); color: var(--gold-bright); font-size: 10.5px; display: flex; align-items: center; justify-content: center; }
-    #btnCam   { right: 164px; bottom: 86px;  width: 50px; height: 50px; font-size: 17px; background: radial-gradient(circle at 35% 30%, #475569, #1e293b); }
+    #btnCam   { right: 164px; bottom: 86px;  width: 50px; height: 50px; font-size: 17px; background: radial-gradient(circle at 35% 30%, #38bdf8, #1d4ed8); border-color: #bae6fd; }
     #btnCam span { font-size: 8.5px; margin-top: -1px; }
     #btnCheer { right: 164px; bottom: 144px; width: 46px; height: 46px; font-size: 16px; background: radial-gradient(circle at 35% 30%, #f472b6, #9d174d); }
     .cd { position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,0.62); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
@@ -234,13 +235,12 @@
       .act-pad { transform: scale(0.82); transform-origin: bottom right; right: calc(4px + var(--safe-right)); bottom: calc(8px + var(--safe-bottom)); }
     }
     @media (orientation: landscape) and (max-height: 540px) {
-      #minimap { width: 62px; height: 62px; }
-      .joy { transform: scale(0.76); transform-origin: bottom left; }
-      .pad { transform: scale(0.74); transform-origin: bottom right; }
-      .h-card { padding: 4px 8px; }
+      #joyZone { transform: scale(0.76); transform-origin: bottom left; left: calc(6px + var(--safe-left)); bottom: calc(6px + var(--safe-bottom)); }
+      .act-pad { transform: scale(0.74); transform-origin: bottom right; right: calc(4px + var(--safe-right)); bottom: calc(6px + var(--safe-bottom)); }
+      .hud-card { padding: 4px 9px; min-width: 148px; }
     }
   
-  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.19.0) ===== */
+  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.20.0) ===== */
   #skipAiSplash {
     position: fixed; inset: 0; z-index: 9999;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -398,7 +398,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.19.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.20.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -406,7 +406,7 @@
         <div class="pill">⚡ م<b id="menuLv">1</b></div>
         <button class="pill" id="menuSettingsBtn3D" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="pill" id="menuMuteBtn">🔊</button>
-        <a class="pill" href="./index.html?v=12190">← 2D</a>
+        <a class="pill" href="./index.html?v=12200">← 2D</a>
       </div>
     </div>
 
@@ -503,7 +503,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.19.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.20.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <div style="font-size:11px;font-weight:800;color:#fde68a;opacity:0.9;margin:2px 2px -4px;">🎮 التحكم والرسوم والصوت</div>
@@ -516,7 +516,7 @@
         <button class="btn btn-sec" id="btnPauseStages">🏆 قائمة المراحل</button>
         <button class="btn btn-sec" id="btnPauseOpenWorld">🗺️ العالم المفتوح</button>
         <button class="btn btn-sec" id="btnPauseMenu">👤 تغيير البطل / المظهر</button>
-        <a class="btn btn-sec" href="./index.html?v=12190" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
+        <a class="btn btn-sec" href="./index.html?v=12200" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
         <a class="btn btn-sec" href="./privacy.html" target="_blank" rel="noopener" style="text-decoration:none;font-size:12.5px;opacity:0.92;">📄 سياسة الخصوصية</a>
       </div>
     </div>
@@ -556,8 +556,7 @@
     import { GLTFLoader } from './js/vendor/GLTFLoader.js';
     import { clone as cloneSkinned } from './js/vendor/SkeletonUtils.js';
     import { MeshoptDecoder } from './js/vendor/meshopt_decoder.module.js';
-    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.19.0';
-    import { hasCustomEnemy3D, createEnemyCreature3D } from './js/enemy_looks_3d.js?v=12.19.0';
+    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.20.0';
 
     const $ = id => document.getElementById(id);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1061,15 +1060,15 @@
     // 5) Arena Cobblestone Tiles
     const cobbleTex = makeTexPair(256, 8, 8, (c, b, S) => {
       const rnd = seededNoise(505);
-      c.fillStyle = '#64748b'; c.fillRect(0, 0, S, S);
-      b.fillStyle = '#202020'; b.fillRect(0, 0, S, S);
+      c.fillStyle = '#9aa3ae'; c.fillRect(0, 0, S, S);
+      b.fillStyle = '#686868'; b.fillRect(0, 0, S, S);
       const n = 4, sz = S / n;
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
         const ox = (y % 2) * (sz * 0.5);
         for (const dx of [0, -S]) {
-          const px = x * sz + ox + dx + 3, py = y * sz + 3, w = sz - 6, h = sz - 6;
-          const v = 185 + Math.floor(rnd() * 44 - 22);
-          c.fillStyle = `rgb(${v},${v-2},${v-6})`; c.fillRect(px, py, w, h);
+          const px = x * sz + ox + dx + 2, py = y * sz + 2, w = sz - 4, h = sz - 4;
+          const v = 194 + Math.floor(rnd() * 26 - 13);
+          c.fillStyle = `rgb(${v+2},${v},${v-6})`; c.fillRect(px, py, w, h);
           c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(px, py, w, 3);
           c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(px, py + h - 4, w, 4);
           const bv = 180 + Math.floor(rnd() * 50);
@@ -1374,10 +1373,14 @@
           pp.position.set(7 + ox, 1.8, -5); pp.castShadow = true; pp.receiveShadow = true; villageGroup.add(pp);
           obstacles.push({ kind: 'pillar', x: 7 + ox, z: -5, r: 0.56, h: 3.6 });
         });
-        const portal = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.22, 12, 28), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+        const portal = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.20, 12, 32), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.35, metalness: 0.78, roughness: 0.26 }));
         portal.position.set(7, 1.9, -5); villageGroup.add(portal);
-        const core = new THREE.Mesh(new THREE.CircleGeometry(1.38, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.52, side: THREE.DoubleSide }));
+        const pInner = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.09, 8, 28), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
+        pInner.position.set(7, 1.9, -5); villageGroup.add(pInner);
+        const core = new THREE.Mesh(new THREE.CircleGeometry(1.32, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
         core.position.set(7, 1.9, -5); villageGroup.add(core);
+        const pCap = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.42, 0.85), copingMat);
+        pCap.position.set(7, 3.72, -5); villageGroup.add(pCap);
       }
     }
 
@@ -1678,32 +1681,170 @@
       knight: 'فارس مظلم', lava_beast: 'وحش الحمم', imp: 'عفريت النار',
       shadow: 'شبح الظلال', sandmage: 'ساحر الرمال', golem: 'غولم الحجر'
     };
-    function createCustomEnemyRig3D(key, isBoss, auraCol) {
-      const cr = createEnemyCreature3D(key, isBoss);
-      if (!cr) return null;
-      const sc = isBoss ? 1.48 : 1.04;
-      cr.model.scale.setScalar((cr.baseScale || 1.0) * sc);
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.68 * sc, 0.86 * sc, 32),
-        new THREE.MeshBasicMaterial({ color: auraCol, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; cr.root.add(ring);
-      let curK = 'idle', animT = Math.random() * 5, clipDur = 0.8;
-      const play = (k, _fade = 0.1, sp = 1, force = false) => {
-        if (!force && curK === k) return;
-        curK = k; animT = force ? 0 : animT;
-        clipDur = (k === 'death') ? 0.95 : (k === 'hit' ? 0.28 : (k === 'atk2' || k === 'atk3' ? 0.52 / Math.max(0.5, sp) : (k === 'run' ? 0.65 / Math.max(0.5, sp) : 1.35)));
+    const PAINTED_3D_MONSTERS = {
+      slime:      { url: './assets/sprites/monster_slime_walk.png?v=12.11.0',    h: 2.05, fps: 5.5, tint: 0xffffff },
+      boar:       { url: './assets/sprites/monster_boar_walk.png?v=12.11.0',     h: 2.15, fps: 6.0, tint: 0xffffff },
+      goblin:     { url: './assets/sprites/monster_goblin_walk.png?v=12.11.0',   h: 2.35, fps: 6.0, tint: 0xffffff },
+      crow:       { url: './assets/sprites/monster_crow_walk.png?v=12.11.0',     h: 2.25, fps: 7.5, tint: 0xffffff, flying: true },
+      bandit:     { url: './assets/sprites/monster_bandit_walk.png?v=12.11.0',   h: 2.55, fps: 5.5, tint: 0xffffff },
+      skeleton:   { url: './assets/sprites/monster_skeleton_walk.png?v=12.11.0', h: 2.55, fps: 5.5, tint: 0xffffff },
+      scorpion:   { url: './assets/sprites/monster_scorpion_walk.png?v=12.11.0', h: 2.20, fps: 6.5, tint: 0xffffff },
+      imp:        { url: './assets/sprites/monster_crow_walk.png?v=12.11.0',     h: 2.25, fps: 7.5, tint: 0xff6b6b, flying: true },
+      shadow:     { url: './assets/sprites/monster_crow_walk.png?v=12.11.0',     h: 2.45, fps: 6.5, tint: 0xc084fc, flying: true },
+      sandmage:   { url: './assets/sprites/monster_bandit_walk.png?v=12.11.0',   h: 2.60, fps: 5.2, tint: 0xfcd34d },
+      golem:      { url: './assets/sprites/boss_colossus_walk.png?v=12.11.0',    h: 3.10, fps: 4.5, tint: 0xbae6fd },
+      knight:     { url: './assets/sprites/boss_warlord_walk.png?v=12.11.0',     h: 3.15, fps: 5.0, tint: 0xfca5a5 },
+      lava_beast: { url: './assets/sprites/boss_ogre_walk.png?v=12.11.0',        h: 3.20, fps: 4.8, tint: 0xfdba74 }
+    };
+    const _spriteTexCache = new Map();
+    const _texLoader3D = new THREE.TextureLoader();
+    function getSpriteSheetTex3D(url) {
+      if (_spriteTexCache.has(url)) return _spriteTexCache.get(url);
+      const tex = _texLoader3D.load(url, t => {
+        t.needsUpdate = true;
+      });
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = isMobile3D ? 2 : 4;
+      _spriteTexCache.set(url, tex);
+      return tex;
+    }
+    function createSpriteEnemyRig3D(key, isBoss, auraCol) {
+      const def = isBoss
+        ? { url: `./assets/sprites/boss_${key}_walk.png?v=12.11.0`, atkUrl: `./assets/sprites/boss_${key}_attack.png?v=12.11.0`, h: key === 'dragon' ? 5.15 : 4.75, fps: 5.2, tint: 0xffffff, flying: key === 'dragon' }
+        : (PAINTED_3D_MONSTERS[key] || PAINTED_3D_MONSTERS.slime);
+
+      const root = new THREE.Group();
+      // Clone texture handle so each enemy animates its own frame cleanly!
+      const baseWalk = getSpriteSheetTex3D(def.url);
+      const walkTex = baseWalk.clone();
+      walkTex.repeat.set(0.25, 1);
+      walkTex.offset.set(0, 0);
+      walkTex.needsUpdate = true;
+      const baseAtk = def.atkUrl ? getSpriteSheetTex3D(def.atkUrl) : null;
+      const atkTex = baseAtk ? baseAtk.clone() : null;
+      if (atkTex) { atkTex.repeat.set(0.25, 1); atkTex.offset.set(0, 0); atkTex.needsUpdate = true; }
+
+      const mat = new THREE.MeshBasicMaterial({
+        map: walkTex,
+        color: def.tint || 0xffffff,
+        transparent: true,
+        alphaTest: 0.14,
+        side: THREE.DoubleSide
+      });
+      // Default square aspect updated automatically once PNG dimensions arrive!
+      const geo = new THREE.PlaneGeometry(def.h, def.h);
+      geo.translate(0, def.h * 0.5, 0);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = false;
+      const syncAspect = (img) => {
+        if (!img || !img.naturalWidth || !img.naturalHeight) return;
+        const fw = img.naturalWidth / 4, fh = img.naturalHeight;
+        mesh.scale.x = Math.abs(mesh.scale.x) / (mesh._baseAspect || 1) * (fw / fh);
+        mesh._baseAspect = fw / fh;
       };
+      mesh._baseAspect = 1;
+      if (baseWalk.image && baseWalk.image.naturalWidth) {
+        syncAspect(baseWalk.image);
+      } else {
+        const iv = setInterval(() => {
+          if (baseWalk.image && baseWalk.image.naturalWidth) {
+            walkTex.image = baseWalk.image; walkTex.needsUpdate = true;
+            syncAspect(baseWalk.image);
+            clearInterval(iv);
+          }
+        }, 80);
+        setTimeout(() => clearInterval(iv), 8000);
+      }
+      if (atkTex && baseAtk) {
+        const iv2 = setInterval(() => {
+          if (baseAtk.image && baseAtk.image.naturalWidth) {
+            atkTex.image = baseAtk.image; atkTex.needsUpdate = true;
+            clearInterval(iv2);
+          }
+        }, 80);
+        setTimeout(() => clearInterval(iv2), 8000);
+      }
+      root.add(mesh);
+
+      // Soft contact shadow + crisp colored aura ring
+      const sc = isBoss ? 1.55 : 0.92;
+      const shd = new THREE.Mesh(
+        new THREE.CircleGeometry(0.88 * sc, 24),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false })
+      );
+      shd.rotation.x = -Math.PI / 2; shd.position.y = 0.06; root.add(shd);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.76 * sc, 0.96 * sc, 32),
+        new THREE.MeshBasicMaterial({ color: auraCol, transparent: true, opacity: 0.80, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; root.add(ring);
+
+      let curK = 'idle', animT = Math.random() * 5, faceSign = 1, lastCamYaw = 0;
+      const play = (k, _fade = 0.1, _sp = 1, force = false) => {
+        if (!force && curK === k) return;
+        curK = k;
+        if (force) animT = 0;
+      };
+      const baseColor = new THREE.Color(def.tint || 0xffffff);
+      const flashColor = new THREE.Color(0xffffff);
       const mixer = {
         update(dt) {
           animT += dt;
-          const phase = (curK === 'death' || curK === 'hit' || curK === 'atk2' || curK === 'atk3')
-            ? Math.min(1, animT / Math.max(0.08, clipDur))
-            : ((animT / Math.max(0.2, clipDur)) % 1);
-          cr.pose(curK, phase, animT);
+          const useAtk = (curK === 'atk2' || curK === 'atk3') && atkTex;
+          const tex = useAtk ? atkTex : walkTex;
+          if (mat.map !== tex) { mat.map = tex; mat.needsUpdate = true; }
+          let frame = 0;
+          if (curK === 'death') {
+            frame = 3;
+            const p = Math.min(1, animT / 0.95);
+            mat.opacity = Math.max(0, 1 - p);
+            mesh.position.y = -0.3 * p;
+            mesh.rotation.z = 0.45 * p;
+          } else {
+            mat.opacity = 1;
+            mesh.rotation.z = 0;
+            if (curK === 'hit') {
+              frame = 0;
+              mat.color.copy(flashColor);
+              mesh.position.y = def.flying ? 0.45 : 0.04;
+            } else if (useAtk) {
+              frame = Math.min(3, Math.floor((animT / 0.52) * 4));
+              mat.color.copy(baseColor);
+              mesh.position.y = def.flying ? 0.52 : Math.sin(Math.min(1, animT / 0.52) * Math.PI) * 0.16;
+            } else if (curK === 'run' || def.flying) {
+              frame = Math.floor(animT * def.fps) % 4;
+              mat.color.copy(baseColor);
+              mesh.position.y = def.flying ? (0.45 + Math.sin(animT * 5.2) * 0.24) : (Math.abs(Math.sin(animT * def.fps * 1.1)) * 0.18);
+            } else {
+              frame = Math.sin(animT * 2.2) > 0.35 ? 1 : 0;
+              mat.color.copy(baseColor);
+              mesh.position.y = 0;
+            }
+          }
+          // Flip sprite UV cleanly left/right based on movement direction relative to camera!
+          const s = faceSign >= 0 ? 1 : -1;
+          tex.repeat.set(0.25 * s, 1);
+          tex.offset.set(frame * 0.25 + (s < 0 ? 0.25 : 0), 0);
         }
       };
-      return { root: cr.root, model: cr.model, ring, mixer, play, isProcedural: true };
+      const billboard = (cam, vx = 0, vz = 0) => {
+        // Compute camera-facing Y angle inside enemy root (cancelling root.rotation.y)
+        const dx = cam.position.x - root.position.x;
+        const dz = cam.position.z - root.position.z;
+        const worldAngle = Math.atan2(dx, dz);
+        mesh.rotation.y = worldAngle - root.rotation.y;
+        lastCamYaw = worldAngle;
+        if (Math.hypot(vx, vz) > 0.25) {
+          const camRightX = Math.cos(worldAngle), camRightZ = -Math.sin(worldAngle);
+          const dot = vx * camRightX + vz * camRightZ;
+          if (Math.abs(dot) > 0.25) faceSign = dot >= 0 ? 1 : -1;
+        }
+      };
+      return { root, model: mesh, ring, mixer, play, billboard, isSprite: true };
     }
     function spawnEnemy(isBoss, x, z, stageDef, explicitKey = null, explicitName = null) {
       const list = stageDef.enemyTypes || ['slime', 'boar', 'crow', 'scorpion'];
@@ -1711,11 +1852,7 @@
         ? (explicitKey || stageDef.bossKey || 'dragon')
         : (explicitKey || list[Math.floor(Math.random() * list.length)]);
       const auraCol = isBoss ? parseInt(stageDef.bossColor) : 0xa855f7;
-      let rig = hasCustomEnemy3D(creatureKey, isBoss) ? createCustomEnemyRig3D(creatureKey, isBoss, auraCol) : null;
-      if (!rig) {
-        const gltf = isBoss ? warriorGLTF : minionGLTF; if (!gltf) return;
-        rig = createRig(gltf, isBoss ? 1.56 : 0.90, auraCol);
-      }
+      const rig = createSpriteEnemyRig3D(creatureKey, isBoss, auraCol);
       rig.root.position.set(x, 0, z); scene.add(rig.root);
       const hp = isBoss ? stageDef.bossHp : (58 + stageDef.id * 18);
       const name = explicitName || (isBoss ? stageDef.bossName : (MONSTER_LABELS_3D[creatureKey] || 'وحش'));
@@ -2297,6 +2434,7 @@
           e.x += e.vx * dt; e.z += e.vz * dt;
           resolveEntityObstacles(e, e.isBoss ? 1.15 : 0.62, false);
           e.rig.root.position.set(e.x, 0, e.z); e.rig.root.rotation.y = e.yaw;
+          if (e.rig.billboard) e.rig.billboard(camera, e.vx, e.vz);
         }
         if (game.mode === 'stage' && alive === 0) {
           const st = STAGES.find(s => s.id === game.stageId) || STAGES[0];
