@@ -76,13 +76,20 @@ jobs:
       - name: Clean up temporary keystore file
         if: always()
         run: rm -f "${{ github.workspace }}/android/app/release.keystore"
-      - name: Publish APK & AAB to GitHub Release v12.5.1
+      - name: Publish APK & AAB to GitHub Release v12.5.2
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.5.1
-          name: "أرض الأبطال v12.5.1 — إصلاح جذري للاغ مع بقاء الموسيقى الأكشنية والكاميرا الواسعة!"
+          tag_name: v12.5.2
+          name: "أرض الأبطال v12.5.2 — سلاسة تلقائية (DRS) في كل الأوضاع: 60 FPS وHD وفائقة Ultra!"
           body: |
-            إصدار **v12.5.1** من لعبة **أرض الأبطال (Land of Heroes)**!
+            إصدار **v12.5.2** من لعبة **أرض الأبطال (Land of Heroes)**!
+            - **سلاسة تلقائية في جميع الأوضاع (60 FPS / HD / Ultra) بنظام التحجيم الديناميكي للدقة (DRS):**
+              - يراقب المحرك زمن كل إطار لحظياً في `2D/Hybrid` و`3D` و`hero_3d_bridge.js`: على الأجهزة القوية يعمل بكامل حدة `Ultra` و`HD`، وعلى الأجهزة المتوسطة/الضعيفة يخفض دقة العرض الداخلي برفق (`1.0 → 0.72`) لحظة الزحام للحفاظ على سلاسة عالية ثم يعيد رفعها تلقائياً!
+            - **إصلاح أسباب التقطيع المخفية على الجوال:**
+              - تبديل فلترة الرسم في وضع `HD` من `high` (التي تضغط المعالج) إلى `medium` السريعة بالعتاد في `index.html` و`hero_3d_bridge.js`.
+              - تعطيل `4× MSAA` في وضع `HD` على الجوال (`antialias: false`) لإزالة تقطيع معالجات Adreno/Mali في `2D/Hybrid` و`3D`.
+              - موازنة دقة `HD` على الجوال (`DPR 1.1` في `2D` و`1.08` في `3D`، وبُعد بطل 3D `208px` بدلاً من `256px` — لا يزال حاداً وأعلى دقة من حجم العرض!) وخرائط ظلال `512` مع `anisotropy: 2`.
+            - يشمل كل تحسينات `v12.5.1`:
             - **إصلاح جذري للاغ (انخفاض ~80% في حمل الصوت والرسوم):**
               - مشاركة قنوات الصوت (`WaveShaper` والفلاتر) مرة واحدة بدلاً من إنشائها مع كل نبضة موسيقى — مع **بقاء الموسيقى الأكشنية الصاخبة كاملة في المراحل والعالم المفتوح والزعماء!**
               - إخفاء مربعات العالم المفتوح الخارجة عن الكاميرا (`viewport culling`) لتقليل ضغط كرت الشاشة على الجوال.
@@ -90,8 +97,8 @@ jobs:
               - إلغاء `closures` المتكررة في `drawList` كل إطار، وتخفيف كثافة العناصر المحيطية في العالم المفتوح (`16` شجرة / `11` عمود / `15` وحش).
               - تخطي إعادة خبز صور الوحوش 3D مؤقتاً عند هبوط الإطارات (`hero_3d_bridge.js`).
             - **يشمل جميع ميزات v12.5.0:** الموسيقى الأكشنية، الكاميرا الواسعة، دعم اللعب بالعرض والطول، وملف `app-release.aab` الموقّع رسمياً (`API 36`).
-            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1251
-            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1251
+            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1252
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1252
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab

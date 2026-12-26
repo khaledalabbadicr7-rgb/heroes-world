@@ -998,7 +998,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.1</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.2</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1180,7 +1180,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.1</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.2</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -2086,12 +2086,20 @@ ${prod.title}
     const q = save.gfxQuality;
     return (q === 'ultra' || q === 'smooth' || q === 'hd') ? q : 'hd';
   }
-  function getDprCap() {
+  const _isPhoneHw = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) < 820;
+  // Dynamic Resolution Scaling (DRS) Governor — keeps Smooth / HD / Ultra ALL silky smooth on any phone!
+  let _dynScale = 1.0, _avgFrameMs = 16.6, _drsTimer = 0;
+  function getBaseDprCap() {
     const q = getGfxQuality();
+    if (_isPhoneHw) return q === 'ultra' ? 1.45 : (q === 'smooth' ? 1.0 : 1.15);
     return q === 'ultra' ? 1.85 : (q === 'smooth' ? 1.0 : 1.35);
+  }
+  function getDprCap() {
+    return Math.max(0.75, getBaseDprCap() * _dynScale);
   }
   function applyGfxQuality() {
     const q = getGfxQuality();
+    _dynScale = 1.0; _avgFrameMs = 16.6; _drsTimer = 0;
     if (window.Hero3DBridge && window.Hero3DBridge.setQuality) window.Hero3DBridge.setQuality(q);
     const qb = el('btnPauseQuality');
     if (qb) qb.textContent = q === 'ultra' ? '💎 جودة الرسوم: فائقة Ultra' : (q === 'smooth' ? '⚡ جودة الرسوم: سلسة 60 FPS' : '💎 جودة الرسوم: عالية HD');
@@ -2104,7 +2112,8 @@ ${prod.title}
     canvas.height = Math.floor(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = getGfxQuality() === 'smooth' ? 'medium' : 'high';
+    // Hardware bilinear ('medium') on phones avoids slow bicubic stalls in ALL modes including HD & Ultra!
+    ctx.imageSmoothingQuality = (!_isPhoneHw && getGfxQuality() === 'ultra') ? 'high' : 'medium';
     _cachedMistG = null; _cachedVg = null; _cachedGradW = 0; _cachedGradH = 0;
   }
   window.addEventListener('resize', resize);
@@ -5973,7 +5982,25 @@ ${prod.title}
 
   let lastTs = performance.now();
   function loop(ts) {
-    const dt = Math.min(CONFIG.dtMax, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts; state._lastDt = dt;
+    const rawMs = ts - lastTs;
+    const dt = Math.min(CONFIG.dtMax, Math.max(0, rawMs / 1000)); lastTs = ts; state._lastDt = dt;
+    if (state.mode !== 'menu' && !state.paused && rawMs > 0 && rawMs < 120) {
+      _avgFrameMs = _avgFrameMs * 0.88 + rawMs * 0.12;
+      _drsTimer += dt;
+      if (_drsTimer >= 1.1) {
+        _drsTimer = 0;
+        const q = getGfxQuality();
+        const minSc = q === 'ultra' ? 0.72 : (q === 'hd' ? 0.75 : 0.80);
+        let next = _dynScale;
+        if (_avgFrameMs > 21.5 && _dynScale > minSc) next = Math.max(minSc, _dynScale - 0.10);
+        else if (_avgFrameMs < 15.8 && _dynScale < 1.0) next = Math.min(1.0, _dynScale + 0.06);
+        if (Math.abs(next - _dynScale) >= 0.04) {
+          _dynScale = next;
+          resize();
+          if (window.Hero3DBridge && window.Hero3DBridge.setDynScale) window.Hero3DBridge.setDynScale(_dynScale);
+        }
+      }
+    }
     update(dt); render();
     requestAnimationFrame(loop);
   }
@@ -5991,13 +6018,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1251')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1252')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1251', '1');
+        sessionStorage.setItem('hw_reloaded_v1252', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=47').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=48').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

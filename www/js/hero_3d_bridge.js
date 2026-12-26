@@ -45,9 +45,12 @@ function lerpAngle(a, b, t) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 }
 
-let heroSize = 256;
-let bossCacheSize = 208;
-let minionCacheSize = 152;
+const isMobileBridge = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) < 820;
+let baseHeroSize = 208;
+let heroSize = 208;
+let bossCacheSize = 176;
+let minionCacheSize = 128;
+let bridgeDynScale = 1.0;
 let renderer = null, scene = null, camera = null, rimLight = null;
 let ready = false, failed = false;
 const loader = new GLTFLoader();
@@ -71,9 +74,18 @@ let minionRig = null, bossRig = null;
 function initGL() {
   if (ready || failed) return ready;
   try {
+    try {
+      const rawQ = localStorage.getItem('heroes_world_save_v1');
+      if (rawQ) {
+        const q0 = JSON.parse(rawQ).gfxQuality;
+        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 264 : 304; bossCacheSize = isMobileBridge ? 208 : 240; minionCacheSize = isMobileBridge ? 152 : 176; }
+        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 176; bossCacheSize = 144; minionCacheSize = 104; }
+      }
+    } catch (_) {}
     const off = document.createElement('canvas');
     off.width = heroSize; off.height = heroSize;
-    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: true, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    // Disable offscreen 4x MSAA on phones (eliminates brutal Adreno/Mali resolve stalls in HD mode!)
+    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: !isMobileBridge, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     renderer.setPixelRatio(1);
     renderer.setSize(heroSize, heroSize, false);
     renderer.setClearColor(0x000000, 0);
@@ -464,15 +476,26 @@ window.Hero3DBridge = {
     const m = (mode === 'ultra' || mode === 'smooth' || mode === 'hd') ? mode : 'hd';
     if (m === qualityMode && ready) return;
     qualityMode = m;
-    if (m === 'ultra') { heroSize = 320; bossCacheSize = 248; minionCacheSize = 192; }
-    else if (m === 'smooth') { heroSize = 192; bossCacheSize = 156; minionCacheSize = 112; }
-    else { heroSize = 256; bossCacheSize = 208; minionCacheSize = 152; }
+    bridgeDynScale = 1.0;
+    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 264 : 304; bossCacheSize = isMobileBridge ? 208 : 240; minionCacheSize = isMobileBridge ? 152 : 176; }
+    else if (m === 'smooth') { baseHeroSize = heroSize = 176; bossCacheSize = 144; minionCacheSize = 104; }
+    else { baseHeroSize = heroSize = 208; bossCacheSize = 176; minionCacheSize = 128; }
     enemyPoseCache.clear();
     enemyFallbackByClip.clear();
     enemyFallbackByRig.B = null;
     enemyFallbackByRig.M = null;
     if (renderer) {
       renderer.setSize(heroSize, heroSize, false);
+    }
+  },
+  setDynScale(sc) {
+    const next = Math.max(0.72, Math.min(1.0, sc || 1.0));
+    if (Math.abs(next - bridgeDynScale) < 0.04) return;
+    bridgeDynScale = next;
+    const targetHero = Math.max(144, Math.round((baseHeroSize * bridgeDynScale) / 8) * 8);
+    if (targetHero !== heroSize) {
+      heroSize = targetHero;
+      if (renderer) renderer.setSize(heroSize, heroSize, false);
     }
   },
   getQuality() { return qualityMode; },
@@ -579,7 +602,7 @@ window.Hero3DBridge = {
       sprite.width = cs; sprite.height = cs;
       const sg = sprite.getContext('2d');
       sg.imageSmoothingEnabled = true;
-      sg.imageSmoothingQuality = 'high';
+      sg.imageSmoothingQuality = (!isMobileBridge && qualityMode === 'ultra') ? 'high' : 'medium';
       sg.drawImage(renderer.domElement, 0, 0, cs, cs);
       if (enemyPoseCache.size >= MAX_POSE_CACHE) {
         const oldestKey = enemyPoseCache.keys().next().value;
