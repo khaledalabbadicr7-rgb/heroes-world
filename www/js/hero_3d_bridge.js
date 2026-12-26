@@ -14,7 +14,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
-import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.18.0';
+import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './hero_looks_3d.js?v=12.19.0';
+import { hasCustomEnemy3D, createEnemyCreature3D } from './enemy_looks_3d.js?v=12.19.0';
 
 const HERO_MODELS = {
   lucy:     { url: './assets/models/Knight.glb',       scale: 1.00, tint: 0x34d399, atk3: '2H_Melee_Attack_Spin' },
@@ -74,8 +75,9 @@ const loadingSet = new Set();
 // Zero-thrash LRU pose-cache for 3D enemy/boss frames (guarantees <= 2 WebGL calls/frame!)
 const enemyPoseCache = new Map();
 const enemyFallbackByClip = new Map();
-const enemyFallbackByRig = { B: null, M: null };
-const MAX_POSE_CACHE = 380;
+const enemyFallbackByRig = {};
+const customEnemyRigs = new Map();
+const MAX_POSE_CACHE = 520;
 let cacheFillsThisFrame = 0;
 let lastHeroFrameTag = -1;
 let qualityMode = 'hd';
@@ -276,6 +278,7 @@ function playClip(r, key, fade = 0.12, speed = 1.0, once = false, token = null) 
 }
 
 function getClipDur(r, key, fallback = 0.75) {
+  if (!r || r.isProcedural || !r.actions) return fallback;
   const a = r.actions[key];
   return (a && a.getClip && a.getClip().duration) ? Math.max(0.18, a.getClip().duration) : fallback;
 }
@@ -387,10 +390,24 @@ function ensureEnemyRigs() {
   if (!bossRig) loadOne('__boss', './assets/models/Skeleton_Warrior.glb', 1.24, r => { bossRig = r; });
 }
 
+function getCustomEnemyRig(key, isBoss) {
+  const tag = (isBoss ? 'B_' : 'M_') + key;
+  if (customEnemyRigs.has(tag)) return customEnemyRigs.get(tag);
+  const cr = createEnemyCreature3D(key, isBoss);
+  if (!cr) return null;
+  cr.root.visible = false;
+  scene.add(cr.root);
+  customEnemyRigs.set(tag, cr);
+  return cr;
+}
+
 function showOnlyRig(target) {
   if (rig) rig.root.visible = (rig === target);
   if (minionRig) minionRig.root.visible = (minionRig === target);
   if (bossRig) bossRig.root.visible = (bossRig === target);
+  for (const cr of customEnemyRigs.values()) {
+    cr.root.visible = (cr === target);
+  }
 }
 
 function poseClipAt(r, key, timeSec) {
@@ -431,8 +448,7 @@ window.Hero3DBridge = {
     else { baseHeroSize = heroSize = 416; bossCacheSize = 328; minionCacheSize = 240; }
     enemyPoseCache.clear();
     enemyFallbackByClip.clear();
-    enemyFallbackByRig.B = null;
-    enemyFallbackByRig.M = null;
+    for (const k in enemyFallbackByRig) delete enemyFallbackByRig[k];
     if (renderer) {
       renderer.setSize(heroSize, heroSize, false);
     }
@@ -457,12 +473,20 @@ window.Hero3DBridge = {
   },
   drawEnemy(g, e, t, opts = {}) {
     if (!initGL()) return false;
-    ensureEnemyRigs();
     const isBoss = !!e.isBoss;
-    const r = isBoss ? bossRig : minionRig;
+    const creatureKey = isBoss ? (e.bossKey || 'dragon') : (e.type || 'skeleton');
+    let r = null, rigTag = isBoss ? 'B' : 'M';
+    if (hasCustomEnemy3D(creatureKey, isBoss)) {
+      r = getCustomEnemyRig(creatureKey, isBoss);
+      rigTag = (isBoss ? 'B_' : 'M_') + creatureKey;
+    }
+    if (!r) {
+      ensureEnemyRigs();
+      r = isBoss ? bossRig : minionRig;
+      rigTag = isBoss ? 'B' : 'M';
+    }
     if (!r) return false;
 
-    const rigTag = isBoss ? 'B' : 'M';
     const eSpd = Math.hypot(e.vx || 0, e.vy || 0);
     const heading = typeof e.heading === 'number'
       ? e.heading
@@ -480,15 +504,16 @@ window.Hero3DBridge = {
     const st = ENEMY_STYLES[e.type] || { scale: 0.96, tint: 0xa855f7 };
     const colStr = isBoss ? (e.aura || '#ef4444') : (e.rim || e.color || '#a855f7');
 
-    // Pick exact 3D skeletal clip & quantized phase using REAL clip durations (weapon raise -> strike -> follow-through!)
+    // Pick exact 3D clip & quantized phase using real clip durations (weapon/wing/tail windup -> strike -> follow-through!)
     const phase = (e.seed || 0) * 0.7;
-    let clipKey = 'idle', poseT = t * 0.95 + phase, pBin = 0, enemySlashP = -1;
+    let clipKey = 'idle', poseT = t * 0.95 + phase, posePhase = 0, pBin = 0, enemySlashP = -1;
     const strideBins = 6;
     const atkBins = isBoss ? 8 : 6;
     if (e.hitFlash > 0) {
       clipKey = 'hit';
       const hDur = getClipDur(r, 'hit', 0.45);
       pBin = Math.min(1, Math.floor((1 - Math.min(1, e.hitFlash / 0.14)) * 2));
+      posePhase = pBin === 0 ? 0.35 : 0.75;
       poseT = (pBin === 0 ? 0.14 : 0.34) * hDur;
     } else if (e.attackAnimTimer > 0) {
       clipKey = isBoss ? 'bStrike' : 'eStrike';
@@ -496,38 +521,44 @@ window.Hero3DBridge = {
       const pAtk = Math.min(0.98, Math.max(0, 1 - e.attackAnimTimer / (e.attackAnimDur || 0.46)));
       enemySlashP = pAtk;
       pBin = Math.min(atkBins - 1, Math.floor(pAtk * atkBins));
+      posePhase = pBin / Math.max(1, atkBins - 1);
       // Play full swing smoothly from raised weapon down through follow-through!
       poseT = (0.18 + (pBin / (atkBins - 1)) * 0.74) * cDur;
     } else if (e.telegraph === 'slam' || e.telegraph === 'charge' || e.aiState === 'windup') {
-      // REAL overhead weapon-raise windup anticipation!
+      // REAL overhead weapon-raise / wing-flare windup anticipation!
       clipKey = 'eWindup';
       const cDur = getClipDur(r, clipKey, 0.8);
       pBin = Math.min(2, Math.floor((Math.sin(t * 7 + phase) * 0.5 + 0.5) * 3));
+      posePhase = pBin / 3;
       poseT = (0.10 + pBin * 0.085) * cDur;
     } else if (e.chargeTimer > 0) {
       clipKey = 'run';
       const cDur = getClipDur(r, clipKey, 0.7);
       pBin = Math.floor((t * 8 + phase) % strideBins);
-      poseT = (pBin / strideBins) * cDur;
+      posePhase = pBin / strideBins;
+      poseT = posePhase * cDur;
     } else if (eSpd > 10) {
       clipKey = (eSpd > (isBoss ? 105 : 82)) ? 'run' : 'walk';
       const cDur = getClipDur(r, clipKey, 0.8);
       pBin = Math.floor((Math.abs(e.walkCycle || t * 2) * 1.45 + phase) % strideBins);
-      poseT = (pBin / strideBins) * cDur;
+      posePhase = pBin / strideBins;
+      poseT = posePhase * cDur;
     } else {
       clipKey = 'idle';
       const cDur = getClipDur(r, clipKey, 1.2);
-      pBin = Math.floor((t * 2.0 + phase) % 3);
-      poseT = (pBin / 3) * cDur;
+      const idleBins = r.isProcedural ? 4 : 3;
+      pBin = Math.floor((t * 2.2 + phase) % idleBins);
+      posePhase = pBin / idleBins;
+      poseT = posePhase * cDur;
     }
 
     const leanFlag = eSpd > 25 ? 1 : 0;
-    const eColorGrp = isBoss
+    const eColorGrp = r.isProcedural ? 'P' : (isBoss
       ? (e.bossKey === 'ogre' ? 'G' : (e.bossKey === 'colossus' ? 'C' : (e.bossKey === 'scorpion' ? 'Y' : 'R')))
       : ((e.type === 'slime' || e.type === 'goblin') ? 'G'
         : (e.type === 'imp' || e.type === 'lava_beast') ? 'R'
         : (e.type === 'shadow' || e.type === 'crow') ? 'V'
-        : (e.type === 'bandit' || e.type === 'boar' || e.type === 'scorpion' || e.type === 'sandmage') ? 'Y' : 'C');
+        : (e.type === 'bandit' || e.type === 'boar' || e.type === 'scorpion' || e.type === 'sandmage') ? 'Y' : 'C'));
     const cacheKey = `${rigTag}_${eColorGrp}_${clipKey}_${qYawBin}_${pBin}_${leanFlag}`;
     const clipFallbackKey = `${rigTag}_${eColorGrp}_${clipKey}`;
     let sprite = enemyPoseCache.get(cacheKey);
@@ -540,25 +571,39 @@ window.Hero3DBridge = {
         enemyPoseCache.set(cacheKey, sprite);
       }
     } else if ((cacheFillsThisFrame < 1 && !slowFrame) || !enemyFallbackByRig[rigTag]) {
-      // Max 1 WebGL enemy bake per frame (except very first frame for this rig!)
+      // Max 1 WebGL enemy bake per frame (except very first frame for this creature rig!)
       cacheFillsThisFrame++;
-      const E_PAL = {
-        G: { eye: 0x4ade80, cloak: 0x15803d, rim: 0x86efac },
-        R: { eye: 0xfde047, cloak: 0x991b1b, rim: 0xfb923c },
-        V: { eye: 0xe879f9, cloak: 0x5b21b6, rim: 0xc084fc },
-        Y: { eye: 0xfef08a, cloak: 0xb45309, rim: 0xfbbf24 },
-        C: { eye: 0x38bdf8, cloak: 0x0369a1, rim: 0x7dd3fc }
-      }[eColorGrp];
-      if (r.enemyEyeMats) r.enemyEyeMats.forEach(m => m.color.setHex(E_PAL.eye));
-      if (r.enemyCloakMats) r.enemyCloakMats.forEach(m => m.color.setHex(E_PAL.cloak));
-      r.root.rotation.y = qYaw;
-      rimLight.color.setHex(E_PAL.rim);
-      rimLight.intensity = isBoss ? 1.65 : 1.38;
-      r.model.scale.setScalar(isBoss ? 1.30 : 1.00);
-      r.model.position.y = 0;
-      r.model.rotation.x = leanFlag ? 0.08 : 0;
-      setWideCam(false);
-      poseClipAt(r, clipKey, poseT);
+      if (r.isProcedural) {
+        const rimCol = isBoss
+          ? (creatureKey === 'dragon' ? 0xfb923c : (creatureKey === 'ogre' ? 0x86efac : (creatureKey === 'colossus' ? 0x38bdf8 : 0xfacc15)))
+          : parseHexColor(colStr, 0x7dd3fc);
+        r.root.rotation.y = qYaw;
+        rimLight.color.setHex(rimCol);
+        rimLight.intensity = isBoss ? 1.72 : 1.44;
+        r.model.scale.setScalar(r.baseScale || (isBoss ? 1.12 : 0.96));
+        r.model.position.y = 0;
+        r.model.rotation.x = 0;
+        setWideCam(false);
+        r.pose(clipKey, posePhase, t);
+      } else {
+        const E_PAL = {
+          G: { eye: 0x4ade80, cloak: 0x15803d, rim: 0x86efac },
+          R: { eye: 0xfde047, cloak: 0x991b1b, rim: 0xfb923c },
+          V: { eye: 0xe879f9, cloak: 0x5b21b6, rim: 0xc084fc },
+          Y: { eye: 0xfef08a, cloak: 0xb45309, rim: 0xfbbf24 },
+          C: { eye: 0x38bdf8, cloak: 0x0369a1, rim: 0x7dd3fc }
+        }[eColorGrp];
+        if (r.enemyEyeMats) r.enemyEyeMats.forEach(m => m.color.setHex(E_PAL.eye));
+        if (r.enemyCloakMats) r.enemyCloakMats.forEach(m => m.color.setHex(E_PAL.cloak));
+        r.root.rotation.y = qYaw;
+        rimLight.color.setHex(E_PAL.rim);
+        rimLight.intensity = isBoss ? 1.65 : 1.38;
+        r.model.scale.setScalar(isBoss ? 1.30 : 1.00);
+        r.model.position.y = 0;
+        r.model.rotation.x = leanFlag ? 0.08 : 0;
+        setWideCam(false);
+        poseClipAt(r, clipKey, poseT);
+      }
       showOnlyRig(r);
       renderer.render(scene, camera);
 
@@ -581,8 +626,8 @@ window.Hero3DBridge = {
       sprite = enemyFallbackByClip.get(clipFallbackKey) || enemyFallbackByRig[rigTag];
     }
 
-    const hopZ = isBoss ? Math.max(0, e.z || 0) : ((e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
-    const drawH = isBoss ? 204 : (122 * (st.scale / 0.96));
+    const hopZ = isBoss ? Math.max(0, e.z || 0) : (!r.isProcedural && (e.type === 'crow' || e.type === 'imp' || e.type === 'shadow' || e.type === 'sandmage') ? 10 + Math.sin(t * 5 + (e.seed || 0)) * 5 : 0);
+    const drawH = isBoss ? (creatureKey === 'dragon' ? 232 : 206) : (124 * (st.scale / 0.96));
     const footOff = isBoss ? Math.round(drawH * 0.19) : Math.round(drawH * 0.22);
     const groundY = isBoss ? 24 : (e.radius * 0.78);
 

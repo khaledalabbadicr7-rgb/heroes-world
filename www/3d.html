@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.18.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.19.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -240,7 +240,7 @@
       .h-card { padding: 4px 8px; }
     }
   
-  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.18.0) ===== */
+  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.19.0) ===== */
   #skipAiSplash {
     position: fixed; inset: 0; z-index: 9999;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -398,7 +398,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.18.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.19.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -406,7 +406,7 @@
         <div class="pill">⚡ م<b id="menuLv">1</b></div>
         <button class="pill" id="menuSettingsBtn3D" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="pill" id="menuMuteBtn">🔊</button>
-        <a class="pill" href="./index.html?v=12180">← 2D</a>
+        <a class="pill" href="./index.html?v=12190">← 2D</a>
       </div>
     </div>
 
@@ -503,7 +503,7 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.18.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.19.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
         <div style="font-size:11px;font-weight:800;color:#fde68a;opacity:0.9;margin:2px 2px -4px;">🎮 التحكم والرسوم والصوت</div>
@@ -516,7 +516,7 @@
         <button class="btn btn-sec" id="btnPauseStages">🏆 قائمة المراحل</button>
         <button class="btn btn-sec" id="btnPauseOpenWorld">🗺️ العالم المفتوح</button>
         <button class="btn btn-sec" id="btnPauseMenu">👤 تغيير البطل / المظهر</button>
-        <a class="btn btn-sec" href="./index.html?v=12180" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
+        <a class="btn btn-sec" href="./index.html?v=12190" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
         <a class="btn btn-sec" href="./privacy.html" target="_blank" rel="noopener" style="text-decoration:none;font-size:12.5px;opacity:0.92;">📄 سياسة الخصوصية</a>
       </div>
     </div>
@@ -556,7 +556,8 @@
     import { GLTFLoader } from './js/vendor/GLTFLoader.js';
     import { clone as cloneSkinned } from './js/vendor/SkeletonUtils.js';
     import { MeshoptDecoder } from './js/vendor/meshopt_decoder.module.js';
-    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.18.0';
+    import { HERO_MODEL_MAP, applyUniqueHeroLook3D } from './js/hero_looks_3d.js?v=12.19.0';
+    import { hasCustomEnemy3D, createEnemyCreature3D } from './js/enemy_looks_3d.js?v=12.19.0';
 
     const $ = id => document.getElementById(id);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -615,11 +616,11 @@
       { id: 'vip_no_ads', icon: '💎', title: 'VIP — إزالة الإعلانات', desc: 'إزالة الإعلانات للأبد + 800 عملة', price: '15 ر.س ($3.99)', coins: 800, potions: 2, isVip: true, vip: true }
     ];
     const STAGES = [
-      { id: 1, icon: '🌿', name: 'وادي السهول الخضراء',  sky: 0x93c5fd, fog: 0xc7dff7, ground: 0x4d7c3f, ring: 0xcbd5e1, bossName: 'غول الغابة الأكبر',    bossColor: 0x4ade80, bossHp: 460, bossDmg: 16, reward: 180, waves: [3, 4, 5] },
-      { id: 2, icon: '🏚️', name: 'القرية المهجورة',       sky: 0x64748b, fog: 0x94a3b8, ground: 0x57534e, ring: 0xa8a29e, bossName: 'قائد قطاع الطرق',      bossColor: 0xf59e0b, bossHp: 680, bossDmg: 20, reward: 290, waves: [4, 5, 5] },
-      { id: 3, icon: '🏜️', name: 'كثبان الصحراء الذهبية', sky: 0xfbbf24, fog: 0xfde68a, ground: 0xc29248, ring: 0xe7d3a8, bossName: 'عقرب الرمال العملاق',  bossColor: 0xfacc15, bossHp: 920, bossDmg: 24, reward: 430, waves: [4, 5, 6] },
-      { id: 4, icon: '🏛️', name: 'أطلال المدينة القديمة', sky: 0x1e3a5f, fog: 0x334155, ground: 0x334155, ring: 0x94a3b8, bossName: 'حارس الحجر الأسطوري',  bossColor: 0x38bdf8, bossHp: 1200, bossDmg: 28, reward: 620, waves: [5, 5, 6] },
-      { id: 5, icon: '🌋', name: 'قلعة البركان القرمزية', sky: 0x450a0a, fog: 0x7f1d1d, ground: 0x292524, ring: 0x78716c, bossName: 'ملك التنانين القرمزي', bossColor: 0xef4444, bossHp: 1600, bossDmg: 34, reward: 950, waves: [5, 6, 7] }
+      { id: 1, icon: '🌿', name: 'وادي السهول الخضراء',  sky: 0x93c5fd, fog: 0xc7dff7, ground: 0x4d7c3f, ring: 0xcbd5e1, bossKey: 'ogre',     enemyTypes: ['slime', 'boar', 'goblin'],       bossName: 'غول الغابة الأكبر',    bossColor: 0x4ade80, bossHp: 460, bossDmg: 16, reward: 180, waves: [3, 4, 5] },
+      { id: 2, icon: '🏚️', name: 'القرية المهجورة',       sky: 0x64748b, fog: 0x94a3b8, ground: 0x57534e, ring: 0xa8a29e, bossKey: 'warlord',  enemyTypes: ['bandit', 'crow', 'skeleton'],    bossName: 'قائد قطاع الطرق',      bossColor: 0xf59e0b, bossHp: 680, bossDmg: 20, reward: 290, waves: [4, 5, 5] },
+      { id: 3, icon: '🏜️', name: 'كثبان الصحراء الذهبية', sky: 0xfbbf24, fog: 0xfde68a, ground: 0xc29248, ring: 0xe7d3a8, bossKey: 'scorpion', enemyTypes: ['scorpion', 'sandmage', 'bandit'],bossName: 'عقرب الرمال العملاق',  bossColor: 0xfacc15, bossHp: 920, bossDmg: 24, reward: 430, waves: [4, 5, 6] },
+      { id: 4, icon: '🏛️', name: 'أطلال المدينة القديمة', sky: 0x1e3a5f, fog: 0x334155, ground: 0x334155, ring: 0x94a3b8, bossKey: 'colossus', enemyTypes: ['golem', 'shadow', 'crow'],       bossName: 'حارس الحجر الأسطوري',  bossColor: 0x38bdf8, bossHp: 1200, bossDmg: 28, reward: 620, waves: [5, 5, 6] },
+      { id: 5, icon: '🌋', name: 'قلعة البركان القرمزية', sky: 0x450a0a, fog: 0x7f1d1d, ground: 0x292524, ring: 0x78716c, bossKey: 'dragon',   enemyTypes: ['imp', 'lava_beast', 'knight'],   bossName: 'ملك التنانين القرمزي', bossColor: 0xef4444, bossHp: 1600, bossDmg: 34, reward: 950, waves: [5, 6, 7] }
     ];
 
     const getHero = id => HEROES.find(h => h.id === id) || HEROES[0];
@@ -1671,21 +1672,63 @@
       bolts.forEach(b => scene.remove(b.m)); bolts.length = 0;
     }
 
-    function spawnEnemy(isBoss, x, z, stageDef) {
-      const gltf = isBoss ? warriorGLTF : minionGLTF; if (!gltf) return;
+    const MONSTER_LABELS_3D = {
+      slime: 'ذئب الكريستال', boar: 'خنزير الغابة', goblin: 'غوبلن', crow: 'خفاش الظل',
+      bandit: 'قاطع طرق', skeleton: 'هيكل عظمي', scorpion: 'عقرب الصحراء',
+      knight: 'فارس مظلم', lava_beast: 'وحش الحمم', imp: 'عفريت النار',
+      shadow: 'شبح الظلال', sandmage: 'ساحر الرمال', golem: 'غولم الحجر'
+    };
+    function createCustomEnemyRig3D(key, isBoss, auraCol) {
+      const cr = createEnemyCreature3D(key, isBoss);
+      if (!cr) return null;
+      const sc = isBoss ? 1.48 : 1.04;
+      cr.model.scale.setScalar((cr.baseScale || 1.0) * sc);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.68 * sc, 0.86 * sc, 32),
+        new THREE.MeshBasicMaterial({ color: auraCol, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; cr.root.add(ring);
+      let curK = 'idle', animT = Math.random() * 5, clipDur = 0.8;
+      const play = (k, _fade = 0.1, sp = 1, force = false) => {
+        if (!force && curK === k) return;
+        curK = k; animT = force ? 0 : animT;
+        clipDur = (k === 'death') ? 0.95 : (k === 'hit' ? 0.28 : (k === 'atk2' || k === 'atk3' ? 0.52 / Math.max(0.5, sp) : (k === 'run' ? 0.65 / Math.max(0.5, sp) : 1.35)));
+      };
+      const mixer = {
+        update(dt) {
+          animT += dt;
+          const phase = (curK === 'death' || curK === 'hit' || curK === 'atk2' || curK === 'atk3')
+            ? Math.min(1, animT / Math.max(0.08, clipDur))
+            : ((animT / Math.max(0.2, clipDur)) % 1);
+          cr.pose(curK, phase, animT);
+        }
+      };
+      return { root: cr.root, model: cr.model, ring, mixer, play, isProcedural: true };
+    }
+    function spawnEnemy(isBoss, x, z, stageDef, explicitKey = null, explicitName = null) {
+      const list = stageDef.enemyTypes || ['slime', 'boar', 'crow', 'scorpion'];
+      const creatureKey = isBoss
+        ? (explicitKey || stageDef.bossKey || 'dragon')
+        : (explicitKey || list[Math.floor(Math.random() * list.length)]);
       const auraCol = isBoss ? parseInt(stageDef.bossColor) : 0xa855f7;
-      const rig = createRig(gltf, isBoss ? 1.56 : 0.90, auraCol);
+      let rig = hasCustomEnemy3D(creatureKey, isBoss) ? createCustomEnemyRig3D(creatureKey, isBoss, auraCol) : null;
+      if (!rig) {
+        const gltf = isBoss ? warriorGLTF : minionGLTF; if (!gltf) return;
+        rig = createRig(gltf, isBoss ? 1.56 : 0.90, auraCol);
+      }
       rig.root.position.set(x, 0, z); scene.add(rig.root);
       const hp = isBoss ? stageDef.bossHp : (58 + stageDef.id * 18);
-      enemies.push({ isBoss, rig, x, z, vx: 0, vz: 0, yaw: 0, hp, maxHp: hp, spd: isBoss ? 4.0 : 3.3, dmg: isBoss ? stageDef.bossDmg : (8 + stageDef.id * 3), atkCd: 0.7, atkT: 0, hitT: 0, deadT: 0, name: isBoss ? stageDef.bossName : 'وحش' });
-      if (isBoss) { Audio.setMode('boss'); showBanner(`👑 ظهر الزعيم: ${stageDef.bossName}!`, 2.4); }
+      const name = explicitName || (isBoss ? stageDef.bossName : (MONSTER_LABELS_3D[creatureKey] || 'وحش'));
+      enemies.push({ isBoss, creatureKey, rig, x, z, vx: 0, vz: 0, yaw: 0, hp, maxHp: hp, spd: isBoss ? 4.0 : 3.3, dmg: isBoss ? stageDef.bossDmg : (8 + stageDef.id * 3), atkCd: 0.7, atkT: 0, hitT: 0, deadT: 0, name });
+      if (isBoss) { Audio.setMode('boss'); showBanner(`👑 ظهر الزعيم: ${name}!`, 2.4); }
     }
     function spawnStageWave() {
       const st = STAGES.find(s => s.id === game.stageId) || STAGES[0];
       const count = st.waves[game.wave] || 4;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2;
-        spawnEnemy(false, Math.cos(a) * 12, Math.sin(a) * 12, st);
+        const tKey = st.enemyTypes ? st.enemyTypes[i % st.enemyTypes.length] : null;
+        spawnEnemy(false, Math.cos(a) * 12, Math.sin(a) * 12, st, tKey);
       }
       showBanner(`${st.icon} ${st.name} — موجة ${game.wave + 1}/${st.waves.length}`, 1.9);
     }
@@ -1784,8 +1827,14 @@
       camYaw = 0; camPitch = camMode === 'tpp' ? 0.21 : 0.46;
       Object.assign(player, { x:0, y:0, z:6.2, vx:0, vy:0, vz:0, yaw:Math.PI, grounded:true, jumps:0, maxHp:stats.maxHp, hp:stats.maxHp, invuln:1 });
       const st = STAGES[0];
-      for (let i = 0; i < 6; i++) { const a = (i/6)*Math.PI*2; const [ex, ez] = findClearSpot(Math.cos(a)*15.5, Math.sin(a)*15.5, 1.3); spawnEnemy(false, ex, ez, st); }
-      const [bx, bz] = findClearSpot(-14, -14, 1.8); spawnEnemy(true, bx, bz, STAGES[0]);
+      const owRoster = ['slime', 'boar', 'crow', 'scorpion', 'imp', 'goblin'];
+      for (let i = 0; i < owRoster.length; i++) {
+        const a = (i / owRoster.length) * Math.PI * 2;
+        const [ex, ez] = findClearSpot(Math.cos(a) * 15.5, Math.sin(a) * 15.5, 1.3);
+        spawnEnemy(false, ex, ez, st, owRoster[i]);
+      }
+      const [bx, bz] = findClearSpot(-14, -14, 1.8);
+      spawnEnemy(true, bx, bz, STAGES[4], 'dragon', 'ملك التنانين المتجول');
       for (let i = 0; i < 12; i++) { const a = Math.random()*6.28, r = 6.5 + Math.random()*16; const [px, pz] = findClearSpot(Math.cos(a)*r, Math.sin(a)*r, 1.0); spawnPickup(px, pz, i%2?'coin':'power', i%2?20:24); }
       // 3 solid textured golden treasure chests
       for (let i = 0; i < 3; i++) {
@@ -2257,7 +2306,8 @@
         if (game.mode === 'openworld' && alive < 4) {
           const a = Math.random() * 6.28;
           const [sx, sz] = findClearSpot(Math.cos(a)*19, Math.sin(a)*19, 1.3);
-          spawnEnemy(false, sx, sz, STAGES[0]);
+          const pool = ['slime', 'boar', 'crow', 'scorpion', 'imp', 'goblin', 'shadow', 'lava_beast'];
+          spawnEnemy(false, sx, sz, STAGES[0], pool[Math.floor(Math.random() * pool.length)]);
         }
 
         // Projectiles & VFX (solid obstacles stop ranged shots!)
