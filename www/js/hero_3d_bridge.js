@@ -59,7 +59,7 @@ const loadingSet = new Set();
 const enemyPoseCache = new Map();
 const enemyFallbackByClip = new Map();
 const enemyFallbackByRig = { B: null, M: null };
-const MAX_POSE_CACHE = 220;
+const MAX_POSE_CACHE = 300;
 let cacheFillsThisFrame = 0;
 let lastHeroFrameTag = -1;
 let qualityMode = 'hd';
@@ -245,6 +245,9 @@ function buildRig(heroId, gltf) {
     atk1:   ['1H_Melee_Attack_Slice_Horizontal', 'Dualwield_Melee_Attack_Slice'],
     atk2:   ['1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal'],
     atk3:   [def.atk3 || '2H_Melee_Attack_Spin', '2H_Melee_Attack_Spin', '1H_Melee_Attack_Stab'],
+    eWindup:['2H_Melee_Attack_Chop', '1H_Melee_Attack_Jump_Chop', '1H_Melee_Attack_Chop'],
+    eStrike:['1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal'],
+    bStrike:['2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', '1H_Melee_Attack_Chop'],
     kick:   ['Unarmed_Melee_Attack_Kick', '1H_Melee_Attack_Stab'],
     crouch: ['Block', 'PickUp'],
     raise:  ['Spellcast_Raise', 'Spellcast_Long'],
@@ -265,25 +268,32 @@ function buildRig(heroId, gltf) {
     root, model, mixer, actions,
     activeKey: 'idle',
     activeAction: idleAct || null,
+    activeToken: null,
     yaw: 0,
+    bank: 0,
     lastTime: 0,
     hitFlashMatRestore: [],
-    hipsBone, spineBone, legL, legR, shinL, shinR,
+    hipsBone, spineBone, headBone, legL, legR, shinL, shinR,
     baseHipsY: hipsBone ? hipsBone.position.y : 0,
     hitAt: -10,
     crouchBlend: 0,
     bowBlend: 0,
+    strideBlend: 0,
+    attackLean: 0,
     lastSwingToken: 0,
     lastKickToken: 0,
     lastJumpState: true,
-    landTimer: 0
+    landTimer: 0,
+    landSeq: 0,
+    prevHitFlash: 0
   };
 }
 
-function playClip(r, key, fade = 0.12, speed = 1.0, once = false) {
+function playClip(r, key, fade = 0.12, speed = 1.0, once = false, token = null) {
   const next = r.actions[key] || r.actions.idle;
   if (!next) return;
-  if (r.activeKey === key && !once) {
+  // BUG FIX: keep playing one-shot attacks/kicks/dodges/landings until token changes instead of resetting every frame!
+  if (r.activeKey === key && (!once || (token !== null && r.activeToken === token))) {
     next.setEffectiveTimeScale(speed);
     return;
   }
@@ -301,6 +311,12 @@ function playClip(r, key, fade = 0.12, speed = 1.0, once = false) {
   next.fadeIn(fade).play();
   r.activeKey = key;
   r.activeAction = next;
+  r.activeToken = token;
+}
+
+function getClipDur(r, key, fallback = 0.75) {
+  const a = r.actions[key];
+  return (a && a.getClip && a.getClip().duration) ? Math.max(0.18, a.getClip().duration) : fallback;
 }
 
 function ensureHero(heroId) {
@@ -491,27 +507,45 @@ window.Hero3DBridge = {
     const st = ENEMY_STYLES[e.type] || { scale: 0.96, tint: 0xa855f7 };
     const colStr = isBoss ? (e.aura || '#ef4444') : (e.rim || e.color || '#a855f7');
 
-    // Pick exact 3D skeletal clip & quantized phase (zero colHex multiplication in cache key!)
+    // Pick exact 3D skeletal clip & quantized phase using REAL clip durations (weapon raise -> strike -> follow-through!)
     const phase = (e.seed || 0) * 0.7;
-    let clipKey = 'idle', poseT = t * 0.95 + phase, pBin = 0;
-    const pBins = isBoss ? 6 : 4;
+    let clipKey = 'idle', poseT = t * 0.95 + phase, pBin = 0, enemySlashP = -1;
+    const strideBins = 6;
+    const atkBins = isBoss ? 8 : 6;
     if (e.hitFlash > 0) {
-      clipKey = 'hit'; poseT = 0.14; pBin = 0;
+      clipKey = 'hit';
+      const hDur = getClipDur(r, 'hit', 0.45);
+      pBin = Math.min(1, Math.floor((1 - Math.min(1, e.hitFlash / 0.14)) * 2));
+      poseT = (pBin === 0 ? 0.14 : 0.34) * hDur;
     } else if (e.attackAnimTimer > 0) {
-      clipKey = isBoss ? 'atk3' : 'atk1';
-      const pAtk = Math.min(0.95, Math.max(0, 1 - e.attackAnimTimer / (e.attackAnimDur || 0.52)));
-      pBin = Math.floor(pAtk * pBins);
-      poseT = (pBin / pBins) * 0.85;
+      clipKey = isBoss ? 'bStrike' : 'eStrike';
+      const cDur = getClipDur(r, clipKey, 0.72);
+      const pAtk = Math.min(0.98, Math.max(0, 1 - e.attackAnimTimer / (e.attackAnimDur || 0.46)));
+      enemySlashP = pAtk;
+      pBin = Math.min(atkBins - 1, Math.floor(pAtk * atkBins));
+      // Play full swing smoothly from raised weapon down through follow-through!
+      poseT = (0.18 + (pBin / (atkBins - 1)) * 0.74) * cDur;
     } else if (e.telegraph === 'slam' || e.telegraph === 'charge' || e.aiState === 'windup') {
-      clipKey = 'raise'; pBin = Math.floor((t * 4 + phase) % 4); poseT = (pBin / 4) * 0.75;
+      // REAL overhead weapon-raise windup anticipation!
+      clipKey = 'eWindup';
+      const cDur = getClipDur(r, clipKey, 0.8);
+      pBin = Math.min(2, Math.floor((Math.sin(t * 7 + phase) * 0.5 + 0.5) * 3));
+      poseT = (0.10 + pBin * 0.085) * cDur;
     } else if (e.chargeTimer > 0) {
-      clipKey = 'run'; pBin = Math.floor((t * 7 + phase) % pBins); poseT = (pBin / pBins) * 0.7;
-    } else if (eSpd > 12) {
-      clipKey = (eSpd > (isBoss ? 105 : 85)) ? 'run' : 'walk';
-      pBin = Math.floor((Math.abs(e.walkCycle || t * 2) * 1.25 + phase) % pBins);
-      poseT = (pBin / pBins) * 0.85;
+      clipKey = 'run';
+      const cDur = getClipDur(r, clipKey, 0.7);
+      pBin = Math.floor((t * 8 + phase) % strideBins);
+      poseT = (pBin / strideBins) * cDur;
+    } else if (eSpd > 10) {
+      clipKey = (eSpd > (isBoss ? 105 : 82)) ? 'run' : 'walk';
+      const cDur = getClipDur(r, clipKey, 0.8);
+      pBin = Math.floor((Math.abs(e.walkCycle || t * 2) * 1.45 + phase) % strideBins);
+      poseT = (pBin / strideBins) * cDur;
     } else {
-      clipKey = 'idle'; pBin = Math.floor((t * 2.2 + phase) % 3); poseT = (pBin / 3) * 1.0;
+      clipKey = 'idle';
+      const cDur = getClipDur(r, clipKey, 1.2);
+      pBin = Math.floor((t * 2.0 + phase) % 3);
+      poseT = (pBin / 3) * cDur;
     }
 
     const leanFlag = eSpd > 25 ? 1 : 0;
@@ -581,7 +615,31 @@ window.Hero3DBridge = {
       g.restore();
     }
 
-    g.drawImage(sprite, -drawH / 2, groundY + footOff - hopZ - drawH, drawH, drawH);
+    // Dynamic 2D squash/tilt recoil on hit, anticipation lean on windup, and explosive lunge on strike!
+    const eFaceSign = Math.cos(heading) >= 0 ? 1 : -1;
+    let eTilt = 0, eSx = 1, eSy = 1;
+    if (e.hitFlash > 0) {
+      eTilt = -eFaceSign * 0.14;
+      eSx = 1.07; eSy = 0.94;
+    } else if (e.aiState === 'windup' || e.telegraph === 'slam') {
+      eTilt = -eFaceSign * 0.08;
+      eSx = 1.05; eSy = 0.95;
+    } else if (enemySlashP >= 0.35 && enemySlashP <= 0.72) {
+      eTilt = eFaceSign * 0.10;
+      eSx = 1.04; eSy = 0.97;
+    }
+    g.save();
+    g.translate(0, groundY + footOff - hopZ);
+    g.rotate(eTilt);
+    g.scale(eSx, eSy);
+    g.drawImage(sprite, -drawH / 2, -drawH, drawH, drawH);
+    g.restore();
+
+    // Crisp enemy downward slash arc right as their weapon swings through impact!
+    if (enemySlashP >= 0.34 && enemySlashP <= 0.86) {
+      const sp = (enemySlashP - 0.34) / 0.52;
+      drawSlashRibbon(g, groundY, hopZ, heading, isBoss ? 2 : 1, sp, isBoss, isBoss ? (e.aura || '#ef4444') : '#fb7185', '#fef3c7');
+    }
     // Ultra-fast additive hit flash (zero CPU filter!)
     if (e.hitFlash > 0) {
       g.save();
@@ -613,67 +671,118 @@ window.Hero3DBridge = {
     const crouching = !!p.crouching && !p.charging && !(p.swingTimer > 0) && !(p.kickTimer > 0);
     const bowAmt = p.bowTimer > 0 ? Math.sin((1 - p.bowTimer / (p.bowDur || 1.25)) * Math.PI) : 0;
 
-    // 1) TRUE 360° THREE.JS ROTATION matching 2D heading!
+    // 1) TRUE 360° THREE.JS ROTATION matching 2D heading + smooth lateral turn banking!
     const heading = typeof p.heading === 'number'
       ? p.heading
       : (moving ? Math.atan2(p.moveDirY || 0, p.moveDirX || p.face || 1) : ((p.face || 1) < 0 ? Math.PI : 0));
     const targetYaw = Math.atan2(Math.cos(heading), Math.sin(heading));
-    rig.yaw = lerpAngle(rig.yaw, targetYaw, 1 - Math.exp(-15 * dt));
+    const yawDiff = Math.atan2(Math.sin(targetYaw - rig.yaw), Math.cos(targetYaw - rig.yaw));
+    rig.yaw = lerpAngle(rig.yaw, targetYaw, 1 - Math.exp(-16 * dt));
     rig.root.rotation.y = rig.yaw;
+    const targetBank = moving ? Math.max(-0.16, Math.min(0.16, yawDiff * 0.42 * speedRatio)) : 0;
+    rig.bank = (rig.bank || 0) + (targetBank - (rig.bank || 0)) * (1 - Math.exp(-12 * dt));
 
-    // Detect landing moment for real bent-knee Jump_Land absorb!
-    if (!rig.lastJumpState && p.grounded) rig.landTimer = 0.24;
+    // Detect landing moment & hit trigger for crisp token-locked animations!
+    if (!rig.lastJumpState && p.grounded) { rig.landTimer = 0.28; rig.landSeq = (rig.landSeq || 0) + 1; }
     rig.lastJumpState = !!p.grounded;
     rig.landTimer = Math.max(0, rig.landTimer - dt);
+    const hitStarted = (p.hitFlash > 0 && !(rig.prevHitFlash > 0));
+    rig.prevHitFlash = p.hitFlash || 0;
+    if (hitStarted) rig.hitAt = t;
 
-    // 2) PICK TRUE 3D SKELETAL ANIMATION CLIP!
+    // 2) PICK TRUE 3D SKELETAL ANIMATION CLIP (token-locked so attacks/kicks/dodges PLAY COMPLETELY!)
     let slashData = null;
     if (p.hp !== undefined && p.hp <= 0) {
-      playClip(rig, 'death', 0.12, 1.0, true);
+      playClip(rig, 'death', 0.12, 1.0, true, 'death');
     } else if (p.dashTimer > 0) {
-      playClip(rig, 'dodge', 0.06, 1.45, true);
+      const dSpd = Math.max(1.2, getClipDur(rig, 'dodge', 0.55) / Math.max(0.18, p.dashDur || 0.26));
+      playClip(rig, 'dodge', 0.05, dSpd, true, 'dash_' + (p.dashToken || 0));
     } else if (p.kickTimer > 0) {
-      playClip(rig, 'kick', 0.04, 1.75, true);
+      const kSpd = Math.max(1.05, getClipDur(rig, 'kick', 0.58) / Math.max(0.28, p.kickDur || 0.38));
+      playClip(rig, 'kick', 0.05, kSpd, true, 'kick_' + (p.kickToken || 0));
     } else if (p.charging || (p.specialAuraTimer > 0.45 && (p.specialKind === 'thunder_roar' || p.specialKind === 'holy_aegis' || p.specialKind === 'star_meteor'))) {
-      playClip(rig, 'raise', 0.08, 1.0, false);
+      playClip(rig, 'raise', 0.09, 1.05, false, null);
     } else if (p.specialAuraTimer > 0.72 && (p.specialKind === 'fire_arrows' || p.specialKind === 'arrow_rain' || p.specialKind === 'lightning_spears' || p.specialKind === 'dagger_storm')) {
-      playClip(rig, 'atk3', 0.06, 1.35, true);
+      playClip(rig, 'atk3', 0.06, 1.35, true, 'spec_' + p.specialKind);
     } else if (p.swingTimer > 0) {
       const combo = p.lastCombo || 1;
-      const key = p.isHeavySlam ? 'atk2' : (combo === 3 ? 'atk3' : (combo === 2 ? 'atk2' : 'atk1'));
-      const token = (p.lastCombo || 1) + '_' + Math.round((p.swingDur || 0.24) * 100);
-      playClip(rig, key, 0.04, 1.85, true);
-      const sp = 1 - p.swingTimer / (p.swingDur || 0.24);
+      const key = p.isHeavySlam ? 'bStrike' : (combo === 3 ? 'atk3' : (combo === 2 ? 'atk2' : 'atk1'));
+      const sDur = Math.max(0.24, p.swingDur || 0.30);
+      const aSpd = Math.max(1.0, Math.min(2.6, getClipDur(rig, key, 0.65) / sDur));
+      const token = 'sw_' + (p.swingToken || combo) + '_' + key;
+      playClip(rig, key, 0.045, aSpd, true, token);
+      const sp = 1 - p.swingTimer / sDur;
       slashData = { combo, sp, heavy: !!p.isHeavySlam };
       rig.lastSwingToken = token;
     } else if (p.bowTimer > 0) {
-      playClip(rig, 'bow', 0.12, 1.15, true);
+      playClip(rig, 'bow', 0.12, 1.15, true, 'bow_' + Math.round((p.bowDur || 1.25) * 100));
+    } else if (t - rig.hitAt < 0.22 && !moving) {
+      playClip(rig, 'hit', 0.04, 1.45, true, 'hit_' + Math.round(rig.hitAt * 100));
     } else if (airborne) {
-      playClip(rig, (p.vz || 0) > 0 ? 'jump' : 'fall', 0.10, 1.05, false);
+      playClip(rig, (p.vz || 0) > 0 ? 'jump' : 'fall', 0.10, 1.05, false, null);
     } else if (rig.landTimer > 0 && !moving) {
-      playClip(rig, 'land', 0.06, 1.25, true);
+      playClip(rig, 'land', 0.06, 1.35, true, 'land_' + rig.landSeq);
     } else if (crouching && !moving) {
-      playClip(rig, 'crouch', 0.12, 0.9, false);
+      playClip(rig, 'crouch', 0.12, 0.9, false, null);
     } else if (moving) {
-      if (crouching) playClip(rig, 'walk', 0.12, Math.max(0.75, speedRatio * 0.95), false);
-      else if (speedRatio > 0.52 || p.isSprinting) playClip(rig, 'run', 0.12, Math.max(0.88, speedRatio * 1.12), false);
-      else playClip(rig, 'walk', 0.14, Math.max(0.85, speedRatio * 1.35), false);
+      if (crouching) playClip(rig, 'walk', 0.12, Math.max(0.80, speedRatio * 1.05), false, null);
+      else if (speedRatio > 0.50 || p.isSprinting) playClip(rig, 'run', 0.12, Math.max(0.95, speedRatio * 1.22), false, null);
+      else playClip(rig, 'walk', 0.14, Math.max(0.88, speedRatio * 1.38), false, null);
     } else {
-      playClip(rig, 'idle', 0.18, 1.0, false);
+      playClip(rig, 'idle', 0.18, 1.0, false, null);
     }
 
     rig.mixer.update(dt);
 
+    // 3) ATHLETIC SECONDARY SKELETAL ARTICULATION (thigh / knee / shin / hips / spine / bank!)
     const tgtCrouch = crouching ? 1 : 0;
     rig.crouchBlend += (tgtCrouch - rig.crouchBlend) * (1 - Math.exp(-13 * dt));
     const tgtBow = bowAmt;
     rig.bowBlend += (tgtBow - rig.bowBlend) * (1 - Math.exp(-14 * dt));
+    const tgtStride = (moving && !airborne && !(p.swingTimer > 0) && !(p.kickTimer > 0) && !(p.dashTimer > 0)) ? Math.min(1, speedRatio) : 0;
+    rig.strideBlend += (tgtStride - rig.strideBlend) * (1 - Math.exp(-12 * dt));
+    const tgtAtkLean = slashData ? Math.sin(slashData.sp * Math.PI) * (slashData.heavy ? 0.24 : 0.14) : 0;
+    rig.attackLean += (tgtAtkLean - rig.attackLean) * (1 - Math.exp(-18 * dt));
 
-    const landDrop = rig.landTimer > 0 ? Math.sin((rig.landTimer / 0.24) * Math.PI) * 0.16 : 0;
-    rig.model.position.y = -(rig.crouchBlend * 0.20 + landDrop);
-    const roarLean = (p.specialAuraTimer > 0.55 && p.specialKind === 'thunder_roar') ? -0.18 : 0;
-    const sprintLean = (moving && !crouching) ? Math.min(0.16, speedRatio * 0.11) : 0;
-    rig.model.rotation.x = sprintLean + roarLean + rig.crouchBlend * 0.22 + rig.bowBlend * 0.42;
+    const wc = (typeof p.walkCycle === 'number' && p.walkCycle > 0) ? p.walkCycle * 1.15 : (t * 9.5);
+    const lPhase = Math.sin(wc);
+    const rPhase = -lPhase;
+    const landAmt = rig.landTimer > 0 ? Math.sin((rig.landTimer / 0.28) * Math.PI) : 0;
+    const kneeFlexAmt = Math.max(rig.crouchBlend * 0.55, landAmt * 0.65);
+
+    // Subtle real thigh lift + knee/shin flexion layered smoothly atop the baked KayKit stride!
+    if (rig.legL && rig.legR) {
+      rig.legL.rotation.x += (-lPhase * 0.18 * rig.strideBlend) - kneeFlexAmt * 0.36;
+      rig.legR.rotation.x += (-rPhase * 0.18 * rig.strideBlend) - kneeFlexAmt * 0.36;
+    }
+    if (rig.shinL && rig.shinR) {
+      // Natural hinge bend ONLY on recovery lift / crouch / landing absorb!
+      const bendL = Math.max(0, Math.sin(wc + 0.85)) * 0.34 * rig.strideBlend + kneeFlexAmt * 0.62;
+      const bendR = Math.max(0, Math.sin(wc + Math.PI + 0.85)) * 0.34 * rig.strideBlend + kneeFlexAmt * 0.62;
+      rig.shinL.rotation.x += bendL;
+      rig.shinR.rotation.x += bendR;
+    }
+    if (rig.hipsBone) {
+      const bounce = Math.abs(Math.sin(wc)) * 0.055 * rig.strideBlend;
+      rig.hipsBone.position.y = rig.baseHipsY + bounce - kneeFlexAmt * 0.09;
+    }
+    if (rig.spineBone) {
+      rig.spineBone.rotation.y += lPhase * 0.08 * rig.strideBlend;
+      if (slashData) {
+        // Dynamic anticipation pull-back -> explosive torso twist forward on strike!
+        const swTwist = (slashData.sp < 0.32 ? -0.22 * (slashData.sp / 0.32) : (-0.22 + (slashData.sp - 0.32) * 0.65));
+        rig.spineBone.rotation.y += (slashData.combo === 2 ? -swTwist : swTwist);
+      }
+      if (p.charging) rig.spineBone.rotation.x -= 0.14;
+    }
+
+    const landDrop = landAmt * 0.16;
+    const hitRecoil = p.hitFlash > 0 ? -0.14 : 0;
+    rig.model.position.y = -(rig.crouchBlend * 0.18 + landDrop);
+    const roarLean = (p.specialAuraTimer > 0.55 && p.specialKind === 'thunder_roar') ? -0.20 : 0;
+    const sprintLean = (moving && !crouching) ? Math.min(0.18, speedRatio * 0.13) : 0;
+    rig.model.rotation.x = sprintLean + roarLean + hitRecoil + rig.attackLean + rig.crouchBlend * 0.22 + rig.bowBlend * 0.42;
+    rig.model.rotation.z = rig.bank;
 
     if (p.specialAuraTimer > 0 && p.specialAuraColor) rimLight.color.setHex(parseHexColor(p.specialAuraColor, 0xfde047));
     else if (heroId === 'lucy') rimLight.color.setHex(0xfde68a);
