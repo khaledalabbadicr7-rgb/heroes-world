@@ -1066,7 +1066,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.1</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.2</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1136,7 +1136,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1291" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1292" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
         </div>
 
         <div class="mini-hint">
@@ -1266,7 +1266,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.1</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.2</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1318,8 +1318,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.5.1"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.5.1"></script>
+<script src="./js/anime_puppet.js?v=12.9.2"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.9.2"></script>
 <script>
 (() => {
   'use strict';
@@ -6462,13 +6462,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1291')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1292')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1291', '1');
+        sessionStorage.setItem('hw_reloaded_v1292', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=56').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=57').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();

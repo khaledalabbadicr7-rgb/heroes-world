@@ -46,10 +46,21 @@ function lerpAngle(a, b, t) {
 }
 
 const isMobileBridge = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) < 820;
-let baseHeroSize = 208;
-let heroSize = 208;
-let bossCacheSize = 176;
-let minionCacheSize = 128;
+// Camera pull-back padding factor so long weapons (2H_Sword, 2H_Axe, 2H_Staff, Boss swords) NEVER clip at canvas borders!
+const CAM_PAD_K = 1.62;
+const setWideCam = (isTpp = false) => {
+  if (isTpp) {
+    camera.position.set(0, 1.02 + (1.92 - 1.02) * CAM_PAD_K, 6.05 * CAM_PAD_K);
+    camera.lookAt(0, 1.02, 0);
+  } else {
+    camera.position.set(0, 0.98 + (3.05 - 0.98) * CAM_PAD_K, 6.2 * CAM_PAD_K);
+    camera.lookAt(0, 0.98, 0);
+  }
+};
+let baseHeroSize = 256;
+let heroSize = 256;
+let bossCacheSize = 200;
+let minionCacheSize = 148;
 let bridgeDynScale = 1.0;
 let heroBlitCanvas = null, heroBlitCtx = null, heroRenderTick = 0, heroLastAtkTok = '', heroAvgFrameMs = 16.6;
 let renderer = null, scene = null, camera = null, rimLight = null;
@@ -79,8 +90,8 @@ function initGL() {
       const rawQ = localStorage.getItem('heroes_world_save_v1');
       if (rawQ) {
         const q0 = JSON.parse(rawQ).gfxQuality;
-        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 264 : 304; bossCacheSize = isMobileBridge ? 208 : 240; minionCacheSize = isMobileBridge ? 152 : 176; }
-        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 176; bossCacheSize = 144; minionCacheSize = 104; }
+        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 304 : 344; bossCacheSize = isMobileBridge ? 232 : 264; minionCacheSize = isMobileBridge ? 172 : 192; }
+        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 208; bossCacheSize = 160; minionCacheSize = 120; }
       }
     } catch (_) {}
     const off = document.createElement('canvas');
@@ -96,9 +107,8 @@ function initGL() {
 
     scene = new THREE.Scene();
     // 3/4 isometric camera matching the exact 2D painted arena angle!
-    camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
-    camera.position.set(0, 3.05, 6.2);
-    camera.lookAt(0, 0.98, 0);
+    camera = new THREE.PerspectiveCamera(30, 1, 0.1, 45);
+    setWideCam(false);
 
     // Lean 3-light rig (saves ~25% fragment shader math vs 4 lights on mobile GPUs!)
     const hemi = new THREE.HemisphereLight(0xf8fafc, 0x3f6212, 1.55);
@@ -478,9 +488,9 @@ window.Hero3DBridge = {
     if (m === qualityMode && ready) return;
     qualityMode = m;
     bridgeDynScale = 1.0;
-    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 264 : 304; bossCacheSize = isMobileBridge ? 208 : 240; minionCacheSize = isMobileBridge ? 152 : 176; }
-    else if (m === 'smooth') { baseHeroSize = heroSize = 176; bossCacheSize = 144; minionCacheSize = 104; }
-    else { baseHeroSize = heroSize = 208; bossCacheSize = 176; minionCacheSize = 128; }
+    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 304 : 344; bossCacheSize = isMobileBridge ? 232 : 264; minionCacheSize = isMobileBridge ? 172 : 192; }
+    else if (m === 'smooth') { baseHeroSize = heroSize = 208; bossCacheSize = 160; minionCacheSize = 120; }
+    else { baseHeroSize = heroSize = 256; bossCacheSize = 200; minionCacheSize = 148; }
     enemyPoseCache.clear();
     enemyFallbackByClip.clear();
     enemyFallbackByRig.B = null;
@@ -594,8 +604,7 @@ window.Hero3DBridge = {
       r.model.scale.setScalar(isBoss ? 1.24 : 0.96);
       r.model.position.y = 0;
       r.model.rotation.x = leanFlag ? 0.08 : 0;
-      camera.position.set(0, 3.05, 6.2);
-      camera.lookAt(0, 0.98, 0);
+      setWideCam(false);
       poseClipAt(r, clipKey, poseT);
       showOnlyRig(r);
       renderer.render(scene, camera);
@@ -662,7 +671,8 @@ window.Hero3DBridge = {
     g.translate(0, groundY + footOff - hopZ);
     g.rotate(eTilt);
     g.scale(eSx, eSy);
-    g.drawImage(sprite, -drawH / 2, -drawH, drawH, drawH);
+    const padEnemyH = drawH * CAM_PAD_K;
+    g.drawImage(sprite, -padEnemyH / 2, -0.5 * drawH - 0.5 * padEnemyH, padEnemyH, padEnemyH);
     g.restore();
 
     // Crisp enemy downward slash arc right as their weapon swings through impact!
@@ -828,13 +838,7 @@ window.Hero3DBridge = {
     heroRenderTick++;
     const skipHeroGL = isMobileBridge && !forceHeroRender && (heroAvgFrameMs > 20.5 || dt > 0.025) && (heroRenderTick % 2 === 1);
     if (!skipHeroGL) {
-      if (isTppHero) {
-        camera.position.set(0, 1.92, 6.05);
-        camera.lookAt(0, 1.02, 0);
-      } else {
-        camera.position.set(0, 3.05, 6.2);
-        camera.lookAt(0, 0.98, 0);
-      }
+      setWideCam(isTppHero);
       renderer.render(scene, camera);
       heroLastAtkTok = curTok;
       if (isMobileBridge) {
@@ -855,9 +859,10 @@ window.Hero3DBridge = {
     g.restore();
 
     const targetH = (opts.height || 152) * 1.24;
-    const drawW = targetH;
+    const padHeroH = targetH * CAM_PAD_K;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
-    g.drawImage((isMobileBridge && heroBlitCanvas) ? heroBlitCanvas : renderer.domElement, -drawW / 2, groundY + 38 - jumpZ - liftY - targetH, drawW, targetH);
+    const oldCenterY = (groundY + 38 - jumpZ - liftY) - 0.5 * targetH;
+    g.drawImage((isMobileBridge && heroBlitCanvas) ? heroBlitCanvas : renderer.domElement, -padHeroH / 2, oldCenterY - 0.5 * padHeroH, padHeroH, padHeroH);
     if (p.hitFlash > 0) {
       g.save();
       g.globalCompositeOperation = 'lighter';

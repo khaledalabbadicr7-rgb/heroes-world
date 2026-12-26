@@ -76,13 +76,13 @@ jobs:
       - name: Clean up temporary keystore file
         if: always()
         run: rm -f "${{ github.workspace }}/android/app/release.keystore"
-      - name: Publish APK & AAB to GitHub Release v12.9.1
+      - name: Publish APK & AAB to GitHub Release v12.9.2
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.9.1
-          name: "أرض الأبطال v12.9.1 — استعادة جمال رسوم v12.7.0 الطبيعية بالكامل + إصلاح تداخل شريط الجوال!"
+          tag_name: v12.9.2
+          name: "أرض الأبطال v12.9.2 — إصلاح قص وانقطاع السيوف والأسلحة عند المشي والركض والقتال!"
           body: |
-            إصدار **v12.9.1** من لعبة **أرض الأبطال (Land of Heroes)**!
+            إصدار **v12.9.2** من لعبة **أرض الأبطال (Land of Heroes)**!
             - **استعادة رسوم `v12.7.0` الطبيعية الصافية 100% كوضع افتراضي:** حذف شرائح `Mode-7` المخططة والسماء الكرتونية والمثلثات الرمادية، وإرجاع الخلفيات المرسومة والأفق والجبال والأشجار وأوراق الشجر الطبيعية بدقة HD كاملة بدون أي تمطيط!
             - **خيار `🎥 TPP` اختياري نظيف:** يقرّب الكاميرا قليلاً خلف البطل مع زاوية 3D منخفضة وعلامة تصويب وسط الشاشة **فوق نفس الرسوم الطبيعية الصافية تماماً** (بدون أي تشويه أو تخطيط!). *(ولمنظور ببجي الحقيقي الكامل بدوران `360°` استخدم زر **`🎮 3D (منظور ببجي TPP)`**.)*
             - **إصلاح تداخل واجهة الجوال العمودي:** منع تداخل شارة `👑` لنمو البطل مع شريط اسم المنطقة (`الغابة الخضراء`) على الشاشات العمودية.
@@ -117,8 +117,8 @@ jobs:
               - إلغاء `closures` المتكررة في `drawList` كل إطار، وتخفيف كثافة العناصر المحيطية في العالم المفتوح (`16` شجرة / `11` عمود / `15` وحش).
               - تخطي إعادة خبز صور الوحوش 3D مؤقتاً عند هبوط الإطارات (`hero_3d_bridge.js`).
             - **يشمل جميع ميزات v12.5.0:** الموسيقى الأكشنية، الكاميرا الواسعة، دعم اللعب بالعرض والطول، وملف `app-release.aab` الموقّع رسمياً (`API 36`).
-            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1291
-            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1291
+            - **العب فوراً (النسخة الرئيسية):** https://khaledalabbadicr7-rgb.github.io/heroes-world/?v=1292
+            - **العب الوضع الكامل 3D:** https://khaledalabbadicr7-rgb.github.io/heroes-world/3d.html?v=1292
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
