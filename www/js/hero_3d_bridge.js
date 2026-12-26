@@ -829,8 +829,8 @@ window.Hero3DBridge = {
     const skipHeroGL = isMobileBridge && !forceHeroRender && (heroAvgFrameMs > 20.5 || dt > 0.025) && (heroRenderTick % 2 === 1);
     if (!skipHeroGL) {
       if (isTppHero) {
-        camera.position.set(0, 1.78, 5.75);
-        camera.lookAt(0, 1.06, 0);
+        camera.position.set(0, 1.48, 5.15);
+        camera.lookAt(0, 1.08, 0);
       } else {
         camera.position.set(0, 3.05, 6.2);
         camera.lookAt(0, 0.98, 0);
