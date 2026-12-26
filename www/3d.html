@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.14.0)</title>
+  <title>أرض الأبطال — اللعبة الكاملة 3D (v12.15.0)</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="./icons/icon-192.png" />
   <style>
@@ -258,7 +258,7 @@
     <div class="menu-top">
       <div class="brand">
         <div>
-          <h1>أرض الأبطال <span class="v-badge">v12.14.0 3D</span></h1>
+          <h1>أرض الأبطال <span class="v-badge">v12.15.0 3D</span></h1>
         </div>
       </div>
       <div class="stat-row-top">
@@ -266,7 +266,7 @@
         <div class="pill">⚡ م<b id="menuLv">1</b></div>
         <button class="pill" id="menuSettingsBtn3D" title="الإعدادات" style="border-color:#facc15;background:rgba(15,23,42,0.88);">⚙️</button>
         <button class="pill" id="menuMuteBtn">🔊</button>
-        <a class="pill" href="./index.html?v=1000">← 2D</a>
+        <a class="pill" href="./index.html?v=12150">← 2D</a>
       </div>
     </div>
 
@@ -363,16 +363,21 @@
   <!-- PAUSE MODAL -->
   <div id="pauseModal" class="modal-bg hidden">
     <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.14.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
+      <div class="modal-head"><h2>⚙️ الإعدادات والقائمة <span class="v-badge">v12.15.0</span></h2><button class="pill" id="closePauseBtn">✕</button></div>
       <div class="modal-body">
         <button class="btn btn-gold" id="btnResume">▶️ متابعة اللعب</button>
+        <div style="font-size:11px;font-weight:800;color:#fde68a;opacity:0.9;margin:2px 2px -4px;">🎮 التحكم والرسوم والصوت</div>
+        <button class="btn btn-em" id="btnPauseCtrl3D">🎮 تخصيص أماكن وحجم الأزرار</button>
+        <button class="btn btn-sec" id="btnPauseCam3D">🎥 الكاميرا: منظور ثالث TPP</button>
+        <button class="btn btn-sec" id="btnPauseQuality3D">💎 جودة الرسوم: عالية HD</button>
+        <button class="btn btn-sec" id="btnPauseMute3D">🔊 الصوت والموسيقى: مفعّل</button>
+        <div style="font-size:11px;font-weight:800;color:#93c5fd;opacity:0.9;margin:4px 2px -4px;">🧭 التنقل والمتجر</div>
         <button class="btn btn-em" id="btnPauseShop">🛒 المتجر والشحن</button>
-        <button class="btn btn-sec" id="btnPauseCam3D">🎥 الكاميرا: منظور ببجي TPP</button>
-        <button class="btn btn-sec" id="btnPauseCtrl3D">🎮 تخصيص أماكن وحجم الأزرار</button>
         <button class="btn btn-sec" id="btnPauseStages">🏆 قائمة المراحل</button>
         <button class="btn btn-sec" id="btnPauseOpenWorld">🗺️ العالم المفتوح</button>
         <button class="btn btn-sec" id="btnPauseMenu">👤 تغيير البطل / المظهر</button>
-        <a class="btn btn-sec" href="./index.html?v=1000" style="text-decoration:none;">← الانتقال للنسخة 2D</a>
+        <a class="btn btn-sec" href="./index.html?v=12150" style="text-decoration:none;">← الانتقال للنسخة الرئيسية 2D</a>
+        <a class="btn btn-sec" href="./privacy.html" target="_blank" rel="noopener" style="text-decoration:none;font-size:12.5px;opacity:0.92;">📄 سياسة الخصوصية</a>
       </div>
     </div>
   </div>
@@ -673,6 +678,7 @@
         else { this.loopGen++; this.stopLoop(); this.playing = false; }
         $('menuMuteBtn').textContent = this.enabled ? '🔊' : '🔇';
         $('hudMuteBtn').textContent = this.enabled ? '🔊' : '🔇';
+        const pm = $('btnPauseMute3D'); if (pm) pm.textContent = this.enabled ? '🔊 الصوت والموسيقى: مفعّل' : '🔇 الصوت والموسيقى: مكتوم';
       }
     };
     ['pointerdown','touchstart','click'].forEach(ev => window.addEventListener(ev, () => Audio.unlock(), { once: true, passive: true }));
@@ -721,7 +727,7 @@
     let savedQ3D = 'hd';
     try { const rawQ = localStorage.getItem('heroes_world_save_v1'); if (rawQ) savedQ3D = JSON.parse(rawQ).gfxQuality || 'hd'; } catch (_) {}
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    const baseDprCap3D = savedQ3D === 'ultra' ? (isMobile3D ? 1.80 : 2.0) : (savedQ3D === 'smooth' ? 1.10 : (isMobile3D ? 1.45 : 1.75));
+    let baseDprCap3D = savedQ3D === 'ultra' ? (isMobile3D ? 1.80 : 2.0) : (savedQ3D === 'smooth' ? 1.10 : (isMobile3D ? 1.45 : 1.75));
     let dynScale3D = 1.0, avgFrameMs3D = 16.6, drsTimer3D = 0, lastTs3D = performance.now();
     const applyDpr3D = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Math.max(0.75, baseDprCap3D * dynScale3D)));
     applyDpr3D();
@@ -732,8 +738,8 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x93c5fd);
-    scene.fog = new THREE.FogExp2(0xc7dff7, 0.0082);
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 280);
+    scene.fog = new THREE.FogExp2(0xc7dff7, 0.0046);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 360);
 
     const hemi = new THREE.HemisphereLight(0xf8fafc, 0x567a29, 1.65); scene.add(hemi);
     const faceFill3D = new THREE.DirectionalLight(0xffffff, 1.25); faceFill3D.position.set(0, 8, 18); scene.add(faceFill3D);
@@ -766,7 +772,7 @@
     }
 
     // 1) Carved Stone Wall & Mortar
-    const stoneTex = makeTexPair(256, 2, 1, (c, b, S) => {
+    const stoneTex = makeTexPair(512, 2, 1, (c, b, S) => {
       const rnd = seededNoise(101);
       c.fillStyle = '#334155'; c.fillRect(0, 0, S, S);
       b.fillStyle = '#141414'; b.fillRect(0, 0, S, S);
@@ -858,8 +864,35 @@
       }
     });
 
+    // 3B) Real Individual Leaf Sprig Alpha Texture (swaying backlit foliage cards!)
+    const leafCardCanvas = document.createElement('canvas'); leafCardCanvas.width = leafCardCanvas.height = 128;
+    {
+      const lc = leafCardCanvas.getContext('2d'), rnd = seededNoise(333);
+      lc.clearRect(0, 0, 128, 128);
+      // Central thin twig
+      lc.strokeStyle = '#3f2e1c'; lc.lineWidth = 3; lc.lineCap = 'round';
+      lc.beginPath(); lc.moveTo(64, 122); lc.quadraticCurveTo(60, 74, 64, 24); lc.stroke();
+      const leaves = [[64,22,0,17,28],[40,42,-0.72,15,24],[88,42,0.72,15,24],[30,72,-1.0,16,25],[98,72,1.0,16,25],[48,92,-0.65,13,20],[80,92,0.65,13,20],[64,54,0.12,18,24]];
+      leaves.forEach(([lx, ly, ang, rx, ry], idx) => {
+        const g = 112 + Math.floor(rnd() * 68) + (idx < 3 ? 28 : 0);
+        const r = 34 + Math.floor(rnd() * 34) + (idx < 2 ? 22 : 0);
+        const bl = 26 + Math.floor(rnd() * 24);
+        lc.save(); lc.translate(lx, ly); lc.rotate(ang);
+        lc.fillStyle = `rgb(${r},${g},${bl})`;
+        lc.beginPath(); lc.moveTo(0, -ry); lc.quadraticCurveTo(rx, -ry * 0.1, 0, ry); lc.quadraticCurveTo(-rx, -ry * 0.1, 0, -ry); lc.closePath(); lc.fill();
+        lc.strokeStyle = 'rgba(220,255,180,0.42)'; lc.lineWidth = 1.4;
+        lc.beginPath(); lc.moveTo(0, ry * 0.8); lc.lineTo(0, -ry * 0.75); lc.stroke();
+        lc.restore();
+      });
+    }
+    const leafCardTex = new THREE.CanvasTexture(leafCardCanvas);
+    leafCardTex.colorSpace = THREE.SRGBColorSpace;
+    const leafCardMat = new THREE.MeshStandardMaterial({ map: leafCardTex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.72, metalness: 0.0 });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b7a38, map: leafTex.map, bumpMap: leafTex.bumpMap, bumpScale: 0.24, roughness: 0.86 });
+    const leafSunMat  = new THREE.MeshStandardMaterial({ color: 0xbef264, map: leafTex.map, bumpMap: leafTex.bumpMap, bumpScale: 0.22, roughness: 0.74 });
+
     // 4) Ground Grass / Soil / Biome Detail (grayscale-friendly warm tint)
-    const groundTex = makeTexPair(512, 10, 10, (c, b, S) => {
+    const groundTex = makeTexPair(512, 18, 18, (c, b, S) => {
       const rnd = seededNoise(404);
       c.fillStyle = '#c8cfc0'; c.fillRect(0, 0, S, S);
       b.fillStyle = '#7c7c7c'; b.fillRect(0, 0, S, S);
@@ -939,7 +972,7 @@
     });
 
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x4d7c3f, map: groundTex.map, bumpMap: groundTex.bumpMap, bumpScale: 0.14, roughness: 0.94 });
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(48, 52, 2, 48), groundMat);
+    const ground = new THREE.Mesh(new THREE.CylinderGeometry(96, 104, 2, 64), groundMat);
     ground.position.y = -1; ground.receiveShadow = true; scene.add(ground);
 
     const ringMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, map: cobbleTex.map, bumpMap: cobbleTex.bumpMap, bumpScale: 0.16, roughness: 0.86 });
@@ -950,7 +983,7 @@
 
     const envGroup = new THREE.Group(); scene.add(envGroup);
     const villageGroup = new THREE.Group(); scene.add(villageGroup);
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, map: stoneTex.map, bumpMap: stoneTex.bumpMap, bumpScale: 0.22, roughness: 0.9, metalness: 0.05 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, map: stoneTex.map, bumpMap: stoneTex.bumpMap, bumpScale: 0.36, roughness: 0.88, metalness: 0.06 });
     const copingMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, map: stoneTex.map, bumpMap: stoneTex.bumpMap, bumpScale: 0.14, roughness: 0.84 });
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0xb8906e, map: barkTex.map, bumpMap: barkTex.bumpMap, bumpScale: 0.26, roughness: 0.96 });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0xa7f3d0, map: leafTex.map, bumpMap: leafTex.bumpMap, bumpScale: 0.18, roughness: 0.8 });
@@ -979,14 +1012,46 @@
       // Textured thick trunk
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.34 * sc, 0.56 * sc, 2.75 * sc, 10), trunkMat);
       tr.position.y = 1.35 * sc; tr.castShadow = true; tr.receiveShadow = true; grp.add(tr);
-      // Swayable multi-tier foliage crown
-      const crown = new THREE.Group(); crown.position.y = 2.4 * sc;
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2 * sc, 2.9 * sc, 9), leafMat);
-      c1.position.y = 0.9 * sc; c1.castShadow = true; c1.receiveShadow = true; crown.add(c1);
-      const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.68 * sc, 2.6 * sc, 9), leafMat);
-      c2.position.y = 2.3 * sc; c2.castShadow = true; c2.receiveShadow = true; crown.add(c2);
-      const c3 = new THREE.Mesh(new THREE.ConeGeometry(1.08 * sc, 2.1 * sc, 8), leafMat);
-      c3.position.y = 3.55 * sc; c3.castShadow = true; crown.add(c3);
+      // Real spreading wooden branches
+      for (let b = 0; b < 4; b++) {
+        const ba = b * (Math.PI / 2) + 0.55;
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * sc, 0.20 * sc, 1.9 * sc, 7), trunkMat);
+        br.position.set(Math.cos(ba) * 0.65 * sc, 2.75 * sc, Math.sin(ba) * 0.65 * sc);
+        br.rotation.z = -Math.cos(ba) * 0.62; br.rotation.x = Math.sin(ba) * 0.62;
+        br.castShadow = true; grp.add(br);
+      }
+      // Swayable lush broadleaf canopy (shadowed lower boughs + rich mid-crown + sunlit top + real leaf sprig cards!)
+      const crown = new THREE.Group(); crown.position.y = 2.65 * sc;
+      const lobes = [
+        [0, 1.55, 0, 1.55, leafMat],
+        [-1.15, 0.62, 0.45, 1.18, leafDarkMat],
+        [1.12, 0.58, -0.40, 1.16, leafDarkMat],
+        [0.42, 0.68, 1.10, 1.12, leafMat],
+        [-0.38, 0.65, -1.08, 1.10, leafDarkMat],
+        [-0.55, 1.95, 0.45, 1.02, leafSunMat],
+        [0.58, 1.88, -0.35, 0.98, leafSunMat],
+        [0.05, 2.48, 0.12, 0.88, leafSunMat]
+      ];
+      lobes.forEach(([lx, ly, lz, lr, lmat]) => {
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(lr * sc, 1), lmat);
+        m.scale.set(1.06, 0.82, 1.02);
+        m.position.set(lx * sc, ly * sc, lz * sc);
+        m.rotation.set(lx * 0.4, lz * 0.6, ly * 0.2);
+        m.castShadow = true; m.receiveShadow = true;
+        crown.add(m);
+      });
+      // Outer crisp individual-leaf sprig cards catching the sun!
+      const cardGeo = new THREE.PlaneGeometry(1.55 * sc, 1.55 * sc);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const r = (1.42 + (i % 2) * 0.36) * sc;
+        const ly = (0.65 + (i % 3) * 0.72) * sc;
+        const card = new THREE.Mesh(cardGeo, leafCardMat);
+        card.position.set(Math.cos(a) * r, ly, Math.sin(a) * r);
+        card.lookAt(Math.cos(a) * (r + 5), ly + 1.2, Math.sin(a) * (r + 5));
+        card.rotateZ((i % 2 === 0 ? 1 : -1) * 0.35);
+        crown.add(card);
+      }
       grp.add(crown);
       grp.position.set(x, 0, z);
       envGroup.add(grp);
@@ -1011,15 +1076,18 @@
       wallMat.color.setHex(isDesert ? 0xe7c995 : (isVolcano ? 0x645b58 : (isVillage ? 0xb5b0a8 : 0xcbd5e1)));
       copingMat.color.setHex(isDesert ? 0xc29d63 : (isVolcano ? 0x4b4340 : 0x94a3b8));
       leafMat.color.setHex(isDesert ? 0x97a86b : (isVolcano ? 0x7a4a3a : 0x86efac));
-      stoneRing.scale.setScalar(isOpen ? 1.55 : 1.0);
-      goldArc.scale.setScalar(isOpen ? 1.55 : 1.0);
+      leafDarkMat.color.setHex(isDesert ? 0x6f7f4f : (isVolcano ? 0x4f2e24 : 0x3b7a38));
+      leafSunMat.color.setHex(isDesert ? 0xcbd58e : (isVolcano ? 0xa36446 : 0xbef264));
+      leafCardMat.color.setHex(isDesert ? 0xd9e0a6 : (isVolcano ? 0xb57555 : 0xffffff));
+      stoneRing.scale.setScalar(isOpen ? 1.85 : 1.18);
+      goldArc.scale.setScalar(isOpen ? 1.85 : 1.18);
       envGroup.clear(); villageGroup.clear();
       obstacles.length = 0; swayTrees.length = 0;
 
-      const arenaR = isOpen ? 27.6 : 18.2;
-      const wallSegs = isOpen ? 24 : 16;
+      const arenaR = isOpen ? 36.0 : 23.0;
+      const wallSegs = isOpen ? 28 : 20;
       const chordLen = 2 * arenaR * Math.sin(Math.PI / wallSegs) + 0.55;
-      const wallH = 2.9, wallT = 1.35;
+      const wallH = 3.6, wallT = 1.65;
 
       // 1) CONTINUOUS SOLID TEXTURED STONE FORTRESS WALL
       for (let i = 0; i < wallSegs; i++) {
@@ -1083,17 +1151,56 @@
         [1.18, 2.74, 4.32, 5.88].forEach(a => makeBoulder(Math.cos(a) * (arenaR - 2.35), Math.sin(a) * (arenaR - 2.35), 0.9));
       }
 
-      // 4) Scenic outer forest ring outside the fortress wall
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2 + 0.14, r = arenaR + 4.8 + (i % 3) * 4.2;
-        makeTexturedTree(Math.cos(a) * r, Math.sin(a) * r, 1.1 + (i % 3) * 0.22, false);
+      // 4) Scenic outer lush forest ring outside the fortress wall
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2 + 0.12, r = arenaR + 5.8 + (i % 3) * 5.2;
+        makeTexturedTree(Math.cos(a) * r, Math.sin(a) * r, 1.2 + (i % 3) * 0.28, false);
+      }
+      // 4B) Fast InstancedMesh living grass tufts & wildflowers inside the arena!
+      {
+        const gRnd = seededNoise(isOpen ? 808 : 909);
+        const tuftCount = isOpen ? 120 : 64;
+        const tuftGeo = new THREE.ConeGeometry(0.16, 0.58, 4);
+        const tuftMat = new THREE.MeshStandardMaterial({ color: isDesert ? 0x9ca36b : (isVolcano ? 0x574841 : 0x4ade80), roughness: 0.9 });
+        const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
+        const dm = new THREE.Object3D();
+        for (let i = 0; i < tuftCount; i++) {
+          const ang = gRnd() * Math.PI * 2;
+          const rad = (isOpen ? 23.5 : 19.2) + gRnd() * Math.max(2, arenaR - (isOpen ? 25.0 : 20.5));
+          dm.position.set(Math.cos(ang) * rad, 0.24, Math.sin(ang) * rad);
+          dm.rotation.set((gRnd() - 0.5) * 0.28, gRnd() * 6.28, (gRnd() - 0.5) * 0.28);
+          const sc = 0.75 + gRnd() * 0.85;
+          dm.scale.set(sc, sc * (0.85 + gRnd() * 0.5), sc);
+          dm.updateMatrix();
+          tufts.setMatrixAt(i, dm.matrix);
+        }
+        tufts.instanceMatrix.needsUpdate = true;
+        envGroup.add(tufts);
+        if (!isVolcano && !isDesert) {
+          const flCount = isOpen ? 48 : 24;
+          const flGeo = new THREE.DodecahedronGeometry(0.14, 0);
+          const flMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+          const fls = new THREE.InstancedMesh(flGeo, flMat, flCount);
+          for (let i = 0; i < flCount; i++) {
+            const ang = gRnd() * Math.PI * 2;
+            const rad = 24.0 + gRnd() * Math.max(2, arenaR - 25.5);
+            dm.position.set(Math.cos(ang) * rad, 0.28, Math.sin(ang) * rad);
+            dm.rotation.set(0, gRnd() * 6.28, 0);
+            dm.scale.setScalar(0.8 + gRnd() * 0.7);
+            dm.updateMatrix();
+            fls.setMatrixAt(i, dm.matrix);
+          }
+          fls.instanceMatrix.needsUpdate = true;
+          envGroup.add(fls);
+        }
       }
 
-      const mtnMat = new THREE.MeshStandardMaterial({ color: fog, map: rockTex.map, bumpMap: rockTex.bumpMap, bumpScale: 0.1, roughness: 0.96, flatShading: true });
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2, h = 16 + (i%4)*6;
-        const m = new THREE.Mesh(new THREE.ConeGeometry(13 + (i%3)*3, h, 7), mtnMat);
-        m.position.set(Math.cos(a) * 62, h * 0.45 - 2, Math.sin(a) * 62); envGroup.add(m);
+      const mtnMat = new THREE.MeshStandardMaterial({ color: isDesert ? 0xc2a376 : (isVolcano ? 0x4b3f3d : 0x6b8e9b), roughness: 0.98, flatShading: true });
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2, h = 20 + (i%4)*7;
+        const m = new THREE.Mesh(new THREE.ConeGeometry(28 + (i%3)*6, h, 9), mtnMat);
+        m.scale.set(1.45, 0.85, 1.15);
+        m.position.set(Math.cos(a) * 102, h * 0.34 - 2, Math.sin(a) * 102); envGroup.add(m);
       }
 
       if (isOpen) {
@@ -1145,12 +1252,13 @@
     }
     const pickClip = (clips, names) => { for (const n of names) { const c = clips.find(k => k.name === n); if (c) return c; } return clips[0] || null; };
 
-    function createRig(gltf, scale = 1, auraCol = 0x34d399) {
+    function createRig(gltf, scale = 1, auraCol = 0x34d399, hideHelm = false) {
       const root = new THREE.Group();
       const model = cloneSkinned(gltf.scene);
       model.scale.setScalar(scale);
       model.traverse(o => {
         if (!o.isMesh) return;
+        if (hideHelm && (o.name === 'Knight_Helmet' || (o.parent && o.parent.name === 'Knight_Helmet'))) { o.visible = false; return; }
         o.castShadow = true; o.receiveShadow = true;
         if (o.material && (o.material.name === 'Glow' || (o.parent && /Eyes/i.test(o.parent.name)) || /Eyes/i.test(o.name))) {
           o.material = new THREE.MeshBasicMaterial({ color: scale > 1.3 ? 0xfde047 : 0x38bdf8 });
@@ -1213,9 +1321,9 @@
     let camYaw = 0, camPitch = camMode === 'tpp' ? 0.22 : 0.46, camDist = camMode === 'tpp' ? 7.4 : 13.6, shake = 0, interactFn = null;
     function syncCamUi() {
       const isTpp = camMode === 'tpp';
-      const b = $('btnPauseCam3D'); if (b) b.textContent = isTpp ? '🎥 الكاميرا: منظور ببجي TPP' : '🎥 الكاميرا: واسعة Wide';
+      const b = $('btnPauseCam3D'); if (b) b.textContent = isTpp ? '🎥 الكاميرا: منظور ثالث TPP' : '🎥 الكاميرا: واسعة Wide';
       const l = $('btnCamLbl'); if (l) l.textContent = isTpp ? 'TPP' : 'واسعة';
-      const rt = $('tppReticle'); if (rt) rt.classList.toggle('hidden', !isTpp || game.mode === 'menu');
+      const rt = $('tppReticle'); if (rt) rt.classList.add('hidden');
     }
     function toggleCamMode() {
       camMode = camMode === 'tpp' ? 'wide' : 'tpp';
@@ -1223,7 +1331,7 @@
       camPitch = camMode === 'tpp' ? 0.22 : 0.46;
       camDist = camMode === 'tpp' ? 7.4 : 13.6;
       persistSave(); syncCamUi();
-      showToast(camMode === 'tpp' ? '🎥 منظور الشخص الثالث (ببجي TPP)' : '🎥 كاميرا واسعة بانورامية');
+      showToast(camMode === 'tpp' ? '🎥 منظور الشخص الثالث (TPP)' : '🎥 كاميرا واسعة بانورامية');
     }
 
     function addFloat(wx, wy, wz, text, color = '#fde047') {
@@ -1434,7 +1542,7 @@
       const h = getHero(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
       const g = await loadGLB(h.model);
       if (playerRig) scene.remove(playerRig.root);
-      playerRig = createRig(g, 0.94, stObj.color || h.color);
+      playerRig = createRig(g, 0.94, stObj.color || h.color, (h.id === 'teoman' || h.id === 'lucy' || h.id === 'misa'));
       playerRig.root.scale.setScalar(getHeroScale3D(h.id));
       playerRig.root.position.set(player.x, player.y, player.z);
       playerRig.root.rotation.y = player.yaw;
@@ -1751,10 +1859,33 @@
     $('btnMenuShop').onclick = openShop; $('hudShopBtn').onclick = openShop;
     $('closeShopBtn').onclick = () => { $('shopModal').classList.add('hidden'); if (game.mode !== 'menu') game.paused = false; updateUI(); };
     $('closeStageBtn').onclick = () => { $('stageModal').classList.add('hidden'); if (game.mode !== 'menu') game.paused = false; };
-    const openSettings3D = () => { Audio.unlock(); Audio.play('click'); const m = game.mode === 'menu'; if (!m) game.paused = true; $('btnResume').textContent = m ? '✓ إغلاق الإعدادات' : '▶️ متابعة اللعب'; $('btnPauseStages').classList.toggle('hidden', m); $('btnPauseOpenWorld').classList.toggle('hidden', m); $('btnPauseMenu').classList.toggle('hidden', m); $('pauseModal').classList.remove('hidden'); };
+    const syncQuality3D = () => {
+      const q = save.gfxQuality === 'ultra' ? 'ultra' : (save.gfxQuality === 'smooth' ? 'smooth' : 'hd');
+      const qb = $('btnPauseQuality3D');
+      if (qb) qb.textContent = q === 'ultra' ? '💎 جودة الرسوم: فائقة Ultra' : (q === 'smooth' ? '⚡ جودة الرسوم: سلسة 60 FPS' : '💎 جودة الرسوم: عالية HD');
+    };
+    const syncMute3D = () => {
+      const on = !!Audio.enabled;
+      const pm = $('btnPauseMute3D'); if (pm) pm.textContent = on ? '🔊 الصوت والموسيقى: مفعّل' : '🔇 الصوت والموسيقى: مكتوم';
+    };
+    const cycleQuality3D = () => {
+      const order = ['hd', 'ultra', 'smooth'];
+      const cur = (save.gfxQuality === 'ultra' || save.gfxQuality === 'smooth') ? save.gfxQuality : 'hd';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      save.gfxQuality = next; savedQ3D = next; persistSave();
+      baseDprCap3D = next === 'ultra' ? (isMobile3D ? 1.80 : 2.0) : (next === 'smooth' ? 1.10 : (isMobile3D ? 1.45 : 1.75));
+      dynScale3D = 1.0; applyDpr3D(); syncQuality3D();
+      showToast(next === 'ultra' ? '💎 الجودة: فائقة Ultra' : (next === 'smooth' ? '⚡ الجودة: سلسة 60 FPS' : '💎 الجودة: عالية HD'));
+    };
+    const closeSettings3D = () => { $('pauseModal').classList.add('hidden'); if (game.mode !== 'menu' && $('shopModal').classList.contains('hidden') && $('stageModal').classList.contains('hidden') && $('resultModal').classList.contains('hidden') && !ed3) game.paused = false; };
+    const openSettings3D = () => { Audio.unlock(); Audio.play('click'); const m = game.mode === 'menu'; if (!m) game.paused = true; $('btnResume').textContent = m ? '✓ إغلاق الإعدادات' : '▶️ متابعة اللعب'; $('btnPauseStages').classList.toggle('hidden', m); $('btnPauseOpenWorld').classList.toggle('hidden', m); $('btnPauseMenu').classList.toggle('hidden', m); syncCamUi(); syncQuality3D(); syncMute3D(); $('pauseModal').classList.remove('hidden'); };
+    $('btnPauseMute3D').onclick = () => Audio.toggleMute();
+    $('btnPauseQuality3D').onclick = () => { Audio.play('click'); cycleQuality3D(); };
+    $('pauseModal').addEventListener('click', e => { if (e.target === $('pauseModal')) closeSettings3D(); });
+    syncQuality3D(); syncMute3D();
     $('hudPauseBtn').onclick = openSettings3D;
     $('menuSettingsBtn3D').onclick = openSettings3D;
-    $('closePauseBtn').onclick = $('btnResume').onclick = () => { $('pauseModal').classList.add('hidden'); if (game.mode !== 'menu') game.paused = false; };
+    $('closePauseBtn').onclick = $('btnResume').onclick = closeSettings3D;
     $('btnPauseShop').onclick = () => { $('pauseModal').classList.add('hidden'); openShop(); };
     $('btnPauseStages').onclick = () => { $('pauseModal').classList.add('hidden'); openStages(); };
     $('btnPauseOpenWorld').onclick = enterOpenWorld;
@@ -1793,7 +1924,7 @@
       dom.addEventListener('pointermove', e => { if (!ed3 || !dg || e.pointerId !== pid) return; e.preventDefault(); e.stopPropagation(); const c = cfg3(k); c.dx = Math.round(clamp(bx + e.clientX - sx, -innerWidth*0.72, innerWidth*0.72)); c.dy = Math.round(clamp(by + e.clientY - sy, -innerHeight*0.72, innerHeight*0.25)); applyL3(); }, true);
       const st = e => { if (e.pointerId === pid) { dg = false; pid = null; } }; dom.addEventListener('pointerup', st, true); dom.addEventListener('pointercancel', st, true);
     };
-    $('btnPauseCtrl3D').onclick = () => { Audio.play('click'); ed3 = true; game.paused = true; $('pauseModal').classList.add('hidden'); $('joyZone').classList.remove('hidden'); $('actPad').classList.remove('hidden'); document.body.classList.add('editing-controls'); $('ctrlEditor3D').classList.remove('hidden'); applyL3(); selT3('joy'); };
+    $('btnPauseCtrl3D').onclick = () => { Audio.play('click'); ed3 = true; if (game.mode !== 'menu') game.paused = true; $('pauseModal').classList.add('hidden'); $('joyZone').classList.remove('hidden'); $('actPad').classList.remove('hidden'); document.body.classList.add('editing-controls'); $('ctrlEditor3D').classList.remove('hidden'); applyL3(); selT3('joy'); };
     $('ce3Slider').oninput = e => { const c = cfg3(sel3); c.scale = clamp(Number(e.target.value)/100, 0.6, 1.55); $('ce3Pct').textContent = Math.round(c.scale*100)+'%'; applyL3(); };
     $('ce3Minus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)-0.05, 0.6, 1.55); selT3(sel3); applyL3(); };
     $('ce3Plus').onclick = () => { cfg3(sel3).scale = clamp((cfg3(sel3).scale||1)+0.05, 0.6, 1.55); selT3(sel3); applyL3(); };

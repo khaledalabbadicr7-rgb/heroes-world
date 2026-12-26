@@ -1066,7 +1066,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.14.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.15.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1136,7 +1136,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12140" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12150" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 وضع 3D (منظور ثالث)</a>
         </div>
 
         <div class="mini-hint">
@@ -1266,20 +1266,23 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.14.0</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.15.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
       <button class="btn-primary" id="btnResume">▶️ متابعة اللعب</button>
+      <div style="font-size:11px;font-weight:800;color:#fde68a;opacity:0.9;margin:2px 2px -4px;">🎮 التحكم والرسوم والصوت</div>
+      <button class="btn-emerald" id="btnPauseControls">🎮 تخصيص أماكن وحجم الأزرار</button>
+      <button class="btn-secondary" id="btnPauseCharStyle">🎨 الشخصيات: مجسمات 3D واضحة</button>
+      <button class="btn-secondary" id="btnPauseCam">🎥 المنظور: كاميرا واسعة</button>
+      <button class="btn-secondary" id="btnPauseQuality">💎 جودة الرسوم: عالية HD</button>
+      <button class="btn-secondary" id="btnPauseMute">🔊 الصوت والموسيقى: مفعّل</button>
+      <div style="font-size:11px;font-weight:800;color:#93c5fd;opacity:0.9;margin:4px 2px -4px;">🧭 التنقل والمتجر</div>
       <button class="btn-emerald" id="btnPauseShop">🛒 فتح متجر الأسلحة</button>
       <button class="btn-secondary" id="btnSwitchMode">🗺️ الانتقال للعالم المفتوح</button>
       <button class="btn-secondary" id="btnPauseStages">🏆 قائمة المراحل</button>
-      <button class="btn-emerald" id="btnPauseControls">🎮 تخصيص أماكن وحجم الأزرار</button>
-      <button class="btn-secondary" id="btnPauseCharStyle">🎨 الشخصيات: مجسمات 3D واضحة (مثل 12.7.0)</button>
-      <button class="btn-secondary" id="btnPauseCam">🎥 المنظور: كاميرا واسعة</button>
-      <button class="btn-secondary" id="btnPauseQuality">💎 جودة الرسوم: عالية HD</button>
-      <button class="btn-secondary" id="btnPauseMute">🔊 كتم / تشغيل الصوت</button>
       <button class="btn-secondary" id="btnBackHome">👤 تغيير البطل أو المظهر</button>
+      <a class="btn-secondary" href="./privacy.html" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;font-size:12.5px;opacity:0.92;">📄 سياسة الخصوصية</a>
     </div>
   </div>
 </div>
@@ -1319,8 +1322,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.14.0"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.14.0"></script>
+<script src="./js/anime_puppet.js?v=12.15.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.15.0"></script>
 <script>
 (() => {
   'use strict';
@@ -2400,7 +2403,7 @@ ${prod.title}
   function isChibi3D() { return save.charStyle === 'chibi3d'; }
   function syncCharStyleUI() {
     const b = el('btnPauseCharStyle');
-    if (b) b.textContent = isChibi3D() ? '🎨 الشخصيات: مجسمات 3D واضحة (مثل 12.7.0)' : '🎨 الشخصيات: أنمي 2D مرسوم';
+    if (b) b.textContent = isChibi3D() ? '🎨 الشخصيات: مجسمات 3D واضحة' : '🎨 الشخصيات: أنمي 2D مرسوم';
   }
   function toggleCharStyle() {
     save.charStyle = isChibi3D() ? 'anime' : 'chibi3d';
@@ -2409,14 +2412,14 @@ ${prod.title}
       window.Hero3DBridge.setQuality?.(getGfxQuality());
       window.Hero3DBridge.preload?.(save.selectedHeroId);
     }
-    showToast(isChibi3D() ? '✨ تم التفعيل: مجسمات 3D واضحة (مثل 12.7.0)!' : '🎨 تم التفعيل: شخصيات أنمي 2D مرسومة');
+    showToast(isChibi3D() ? '✨ تم التفعيل: مجسمات 3D واضحة' : '🎨 تم التفعيل: شخصيات أنمي 2D مرسومة');
   }
   function isTpp2D() { return save.camMode === 'tpp'; }
   function syncCamMode2D() {
     const tpp = isTpp2D();
     const hb = el('hudCamBtn'); if (hb) hb.textContent = tpp ? '🎥 TPP' : '🎥 واسعة';
-    const pb = el('btnPauseCam'); if (pb) pb.textContent = tpp ? '🎥 المنظور: منظور ثالث TPP (ببجي)' : '🎥 المنظور: كاميرا واسعة';
-    const rt = el('tppReticle2D'); if (rt) rt.classList.toggle('hidden', !tpp || state.mode === 'menu');
+    const pb = el('btnPauseCam'); if (pb) pb.textContent = tpp ? '🎥 المنظور: منظور ثالث (قريب TPP)' : '🎥 المنظور: كاميرا واسعة';
+    const rt = el('tppReticle2D'); if (rt) rt.classList.add('hidden');
     const hz = el('tppHorizonBand'); if (hz) hz.classList.toggle('hidden', !tpp || state.mode === 'menu');
   }
   function toggleCamMode2D() {
@@ -5046,7 +5049,7 @@ ${prod.title}
       for (let d = 0; d < len; d += step) {
         const bx = horiz ? x1 + d : x1, by = horiz ? y1 : y1 + d;
         if (bx + step < minX || bx > maxX || by + step < minY || by > maxY) continue;
-        const bw = horiz ? Math.min(step - 2, len - d) : 32, bh = horiz ? 32 : Math.min(step - 2, len - d);
+        const bw = horiz ? Math.min(step - 2, len - d) : 40, bh = horiz ? 40 : Math.min(step - 2, len - d);
         ctx.fillStyle = stonePat || ((Math.floor(d / step) % 2 === 0) ? '#556275' : '#465366');
         ctx.fillRect(bx, by, bw, bh);
         ctx.fillStyle = wallTint; ctx.fillRect(bx, by, bw, bh);
@@ -5060,9 +5063,9 @@ ${prod.title}
       ctx.restore();
     };
     drawStoneEdge(0, 0, state.worldW, 0);
-    drawStoneEdge(0, state.worldH - 32, state.worldW, state.worldH - 32);
+    drawStoneEdge(0, state.worldH - 40, state.worldW, state.worldH - 40);
     drawStoneEdge(0, 0, 0, state.worldH);
-    drawStoneEdge(state.worldW - 32, 0, state.worldW - 32, state.worldH);
+    drawStoneEdge(state.worldW - 40, 0, state.worldW - 40, state.worldH);
     // Corner carved fortress towers + cached warm brazier glow
     if (!window.__hwBrazierGlow) {
       const bc = document.createElement('canvas'); bc.width = bc.height = 48;
@@ -5085,22 +5088,31 @@ ${prod.title}
   let _stonePatCache2D = null, _barkPatCache2D = null;
   function getStonePat2D() {
     if (_stonePatCache2D) return _stonePatCache2D;
-    const oc = document.createElement('canvas'); oc.width = oc.height = 96;
+    const oc = document.createElement('canvas'); oc.width = oc.height = 192;
     const g = oc.getContext('2d');
-    g.fillStyle = '#536073'; g.fillRect(0, 0, 96, 96);
+    g.fillStyle = '#2d3748'; g.fillRect(0, 0, 192, 192);
     let s = 4219; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    for (let r = 0; r < 4; r++) {
-      const off = (r % 2) * 24;
-      for (let k = -1; k < 3; k++) {
-        const x = k * 48 + off + 2, y = r * 24 + 2, v = 86 + Math.floor(rnd() * 34);
-        g.fillStyle = `rgb(${v},${v+7},${v+16})`; g.fillRect(x, y, 44, 20);
-        g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(x, y, 44, 2);
-        g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x, y + 18, 44, 2);
+    for (let r = 0; r < 6; r++) {
+      const rh = 32, off = (r % 2) * 32;
+      for (let k = -1; k < 4; k++) {
+        const x = k * 64 + off + 2.5, y = r * rh + 2.5, w = 59, h = rh - 5;
+        const v = 94 + Math.floor(rnd() * 40), warm = Math.floor(rnd() * 12 - 3);
+        g.fillStyle = `rgb(${v + warm},${v + 5},${v + 12})`; g.beginPath(); g.roundRect(x, y, w, h, 3); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.20)'; g.fillRect(x + 2, y + 1, w - 4, 3);
+        g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(x + 2, y + h - 4, w - 4, 3.5);
+        if (rnd() > 0.62) {
+          g.strokeStyle = 'rgba(15,23,42,0.45)'; g.lineWidth = 1.2;
+          g.beginPath(); g.moveTo(x + 12 + rnd() * 24, y + 5); g.lineTo(x + 18 + rnd() * 26, y + h - 6); g.stroke();
+        }
       }
     }
-    for (let i = 0; i < 240; i++) {
-      g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.11)' : 'rgba(0,0,0,0.17)';
-      g.fillRect(rnd() * 96, rnd() * 96, 1.5 + rnd() * 2.5, 1.5 + rnd() * 2);
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.16)';
+      g.fillRect(rnd() * 192, rnd() * 192, 1.5 + rnd() * 2.5, 1.5 + rnd() * 2);
+    }
+    for (let i = 0; i < 24; i++) {
+      g.fillStyle = `rgba(42,102,52,${0.18 + rnd() * 0.16})`;
+      g.beginPath(); g.arc(rnd() * 192, 140 + rnd() * 52, 4 + rnd() * 7, 0, 6.28); g.fill();
     }
     _stonePatCache2D = ctx.createPattern(oc, 'repeat');
     return _stonePatCache2D;
@@ -6101,7 +6113,7 @@ ${prod.title}
   function updateMenuStats() {
     el('menuCoins').textContent = save.coins;
     el('menuLevel').textContent = save.level;
-    el('menuMuteBtn').textContent = AudioFX.enabled ? '🔊' : '🔇';
+    if (typeof syncMuteUI === 'function') syncMuteUI(); else el('menuMuteBtn').textContent = AudioFX.enabled ? '🔊' : '🔇';
     const hero = getHeroById(save.selectedHeroId), style = STYLES[save.selectedStyleId] || STYLES.rural;
     const weapon = getWeaponById(save.equippedWeapon), st = getComputedStats(hero.id);
     const imgEl = el('previewHeroImg');
@@ -6263,6 +6275,22 @@ ${prod.title}
   el('closeShopBtn').addEventListener('click', closeShopModal);
   el('closeStageBtn').addEventListener('click', () => { el('stageModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
   el('hudShopBtn').addEventListener('click', openShopModal);
+  function syncMuteUI() {
+    const on = !!AudioFX.enabled;
+    const mb = el('menuMuteBtn'); if (mb) mb.textContent = on ? '🔊' : '🔇';
+    const pb = el('btnPauseMute'); if (pb) pb.textContent = on ? '🔊 الصوت والموسيقى: مفعّل' : '🔇 الصوت والموسيقى: مكتوم';
+  }
+  function syncQualityUI() {
+    const q = getGfxQuality();
+    const qb = el('btnPauseQuality');
+    if (qb) qb.textContent = q === 'ultra' ? '💎 جودة الرسوم: فائقة Ultra' : (q === 'smooth' ? '⚡ جودة الرسوم: سلسة 60 FPS' : '💎 جودة الرسوم: عالية HD');
+  }
+  function closeSettingsModal() {
+    el('pauseModal').classList.add('hidden');
+    if (state.mode !== 'menu' && el('shopModal').classList.contains('hidden') && el('stageModal').classList.contains('hidden') && el('resultModal').classList.contains('hidden') && !editingControls) {
+      state.paused = false;
+    }
+  }
   function openSettingsModal() {
     AudioFX.unlock(); AudioFX.play('click');
     const isMenu = state.mode === 'menu';
@@ -6272,12 +6300,14 @@ ${prod.title}
     el('btnPauseStages').classList.toggle('hidden', isMenu || state.mode === 'openworld');
     el('btnBackHome').classList.toggle('hidden', isMenu);
     el('btnSwitchMode').textContent = state.mode === 'openworld' ? '🏆 اختيار مرحلة' : '🗺️ الانتقال للعالم المفتوح';
+    syncCharStyleUI(); syncCamMode2D(); syncQualityUI(); syncMuteUI();
     el('pauseModal').classList.remove('hidden');
   }
   el('hudMenuBtn').addEventListener('click', openSettingsModal);
   el('menuSettingsBtn')?.addEventListener('click', openSettingsModal);
-  el('closePauseBtn').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
-  el('btnResume').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode !== 'menu') state.paused = false; });
+  el('closePauseBtn').addEventListener('click', closeSettingsModal);
+  el('btnResume').addEventListener('click', closeSettingsModal);
+  el('pauseModal').addEventListener('click', e => { if (e.target === el('pauseModal')) closeSettingsModal(); });
   el('btnPauseShop').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); openShopModal(); });
   el('btnPauseStages').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); openStageModal(); });
   el('btnSwitchMode').addEventListener('click', () => { el('pauseModal').classList.add('hidden'); if (state.mode === 'openworld') openStageModal(); else enterOpenWorld(); });
@@ -6286,7 +6316,7 @@ ${prod.title}
   el('btnResultHome').addEventListener('click', goToMenu);
   el('interactPrompt').addEventListener('click', () => { if (state.interactTarget) state.interactTarget.action(); });
 
-  function toggleMute() { AudioFX.unlock(); AudioFX.enabled = !AudioFX.enabled; AudioFX.syncMute(); save.muted = !AudioFX.enabled; persistSave(); updateMenuStats(); showToast(AudioFX.enabled ? '🔊 تم تشغيل الموسيقى والصوت' : '🔇 تم كتم الموسيقى والصوت'); }
+  function toggleMute() { AudioFX.unlock(); AudioFX.enabled = !AudioFX.enabled; AudioFX.syncMute(); save.muted = !AudioFX.enabled; persistSave(); updateMenuStats(); syncMuteUI(); showToast(AudioFX.enabled ? '🔊 تم تشغيل الموسيقى والصوت' : '🔇 تم كتم الموسيقى والصوت'); }
   el('menuMuteBtn').addEventListener('click', toggleMute);
   el('btnPauseMute').addEventListener('click', toggleMute);
   function cycleGfxQuality() {
@@ -6301,6 +6331,8 @@ ${prod.title}
   el('hudCamBtn')?.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); toggleCamMode2D(); });
   syncCharStyleUI();
   syncCamMode2D();
+  syncQualityUI();
+  syncMuteUI();
 
   // ===== CUSTOM TOUCH CONTROLS LAYOUT EDITOR (Position & Size — 0 JS per frame in gameplay!) =====
   let editingControls = false;
@@ -6519,13 +6551,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12140')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12150')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v12140', '1');
+        sessionStorage.setItem('hw_reloaded_v12150', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=62').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=63').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
