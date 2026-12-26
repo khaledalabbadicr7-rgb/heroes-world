@@ -46,8 +46,8 @@ function lerpAngle(a, b, t) {
 }
 
 const isMobileBridge = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) < 820;
-// Camera pull-back padding factor so long weapons (2H_Sword, 2H_Axe, 2H_Staff, Boss swords) NEVER clip at canvas borders!
-const CAM_PAD_K = 1.62;
+// Tight balanced padding so long weapons NEVER clip AND faces get maximum sharp pixels!
+const CAM_PAD_K = 1.42;
 const setWideCam = (isTpp = false) => {
   if (isTpp) {
     camera.position.set(0, 1.02 + (1.92 - 1.02) * CAM_PAD_K, 6.05 * CAM_PAD_K);
@@ -57,10 +57,10 @@ const setWideCam = (isTpp = false) => {
     camera.lookAt(0, 0.98, 0);
   }
 };
-let baseHeroSize = 256;
-let heroSize = 256;
-let bossCacheSize = 200;
-let minionCacheSize = 148;
+let baseHeroSize = 384;
+let heroSize = 384;
+let bossCacheSize = 304;
+let minionCacheSize = 224;
 let bridgeDynScale = 1.0;
 let heroBlitCanvas = null, heroBlitCtx = null, heroRenderTick = 0, heroLastAtkTok = '', heroAvgFrameMs = 16.6;
 let renderer = null, scene = null, camera = null, rimLight = null;
@@ -90,14 +90,14 @@ function initGL() {
       const rawQ = localStorage.getItem('heroes_world_save_v1');
       if (rawQ) {
         const q0 = JSON.parse(rawQ).gfxQuality;
-        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 304 : 344; bossCacheSize = isMobileBridge ? 232 : 264; minionCacheSize = isMobileBridge ? 172 : 192; }
-        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 208; bossCacheSize = 160; minionCacheSize = 120; }
+        if (q0 === 'ultra') { qualityMode = 'ultra'; baseHeroSize = heroSize = isMobileBridge ? 416 : 448; bossCacheSize = isMobileBridge ? 320 : 352; minionCacheSize = isMobileBridge ? 240 : 256; }
+        else if (q0 === 'smooth') { qualityMode = 'smooth'; baseHeroSize = heroSize = 288; bossCacheSize = 240; minionCacheSize = 176; }
       }
     } catch (_) {}
     const off = document.createElement('canvas');
     off.width = heroSize; off.height = heroSize;
     // Disable offscreen 4x MSAA on phones (eliminates brutal Adreno/Mali resolve stalls in HD mode!)
-    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: !isMobileBridge, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    renderer = new THREE.WebGLRenderer({ canvas: off, alpha: true, antialias: true, stencil: false, precision: 'mediump', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     renderer.setPixelRatio(1);
     renderer.setSize(heroSize, heroSize, false);
     renderer.setClearColor(0x000000, 0);
@@ -110,13 +110,16 @@ function initGL() {
     camera = new THREE.PerspectiveCamera(30, 1, 0.1, 45);
     setWideCam(false);
 
-    // Lean 3-light rig (saves ~25% fragment shader math vs 4 lights on mobile GPUs!)
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x3f6212, 1.55);
+    // Crisp bright studio 4-light rig so EVERY hero's eyes/face (even under hoods!) & monster skulls shine clearly!
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x4b6e22, 1.78);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff7dc, 2.45);
-    sun.position.set(4, 8, 5);
+    const sun = new THREE.DirectionalLight(0xfff8e1, 2.25);
+    sun.position.set(4, 8, 6);
     scene.add(sun);
-    rimLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
+    const faceFill = new THREE.DirectionalLight(0xfffdf6, 1.15);
+    faceFill.position.set(0, 1.8, 8);
+    scene.add(faceFill);
+    rimLight = new THREE.DirectionalLight(0x38bdf8, 1.28);
     rimLight.position.set(-5, 4, -5);
     scene.add(rimLight);
 
@@ -145,7 +148,7 @@ function buildRig(heroId, gltf) {
   const KEEP_GEAR = {
     lucy:     new Set(['1H_Sword', 'Round_Shield']),
     misa:     new Set(['1H_Sword', 'Badge_Shield']),
-    teoman:   new Set(['2H_Sword', 'Knight_Helmet']),
+    teoman:   new Set(['2H_Sword']),
     bedromen: new Set(['2H_Axe']),
     lolita:   new Set(['2H_Staff']),
     bousy:    new Set(['2H_Crossbow']),
@@ -184,10 +187,51 @@ function buildRig(heroId, gltf) {
         o.material = o.material.clone();
         o.material.color.setHex(0xca8a04);
         o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
+      } else if (heroId === 'teoman' && o.name === 'Knight_Cape' && o.material.color) {
+        o.material = o.material.clone();
+        o.material.color.setHex(0xb91c1c);
+        o.material.roughness = Math.min(0.82, o.material.roughness || 0.72);
       }
     }
   });
 
+  // Sculpted 3D anime hair + crimson-gold headband for Teoman (face 100% visible, no bulky gray helmet!)
+  if (headBone && heroId === 'teoman') {
+    const tHair = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.48, metalness: 0.08 });
+    const tHair2 = new THREE.MeshStandardMaterial({ color: 0x12151f, roughness: 0.56, metalness: 0.05 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.15 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85, emissive: 0x78350f, emissiveIntensity: 0.25 });
+    const tGrp = new THREE.Group();
+    const tCap = new THREE.Mesh(new THREE.SphereGeometry(0.60, 18, 14), tHair);
+    tCap.scale.set(1.04, 0.82, 1.03);
+    tCap.position.set(0, 0.72, -0.05);
+    tGrp.add(tCap);
+    // Clean spiky bangs above eyes (leaves eyes, brows, nose & mouth 100% exposed!)
+    [[-0.24, 0.83, 0.44, 0.28], [0.0, 0.87, 0.46, 0.0], [0.24, 0.83, 0.44, -0.28]].forEach(([x, y, z, rz]) => {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 10), tHair);
+      sp.position.set(x, y, z);
+      sp.rotation.x = 0.55;
+      sp.rotation.z = rz;
+      tGrp.add(sp);
+    });
+    // Back layered spikes
+    [[-0.28, 0.52, -0.46], [0.0, 0.56, -0.52], [0.28, 0.52, -0.46]].forEach(([x, y, z]) => {
+      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.50, 10), tHair2);
+      bk.position.set(x, y, z);
+      bk.rotation.x = -2.25;
+      tGrp.add(bk);
+    });
+    // Crimson warrior headband + small gold crest
+    const hBand = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.048, 10, 28), bandMat);
+    hBand.rotation.x = Math.PI / 2 - 0.10;
+    hBand.position.set(0, 0.84, 0.01);
+    tGrp.add(hBand);
+    const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), goldMat);
+    crest.scale.set(0.95, 1.15, 0.65);
+    crest.position.set(0, 0.87, 0.56);
+    tGrp.add(crest);
+    headBone.add(tGrp);
+  }
   // Sculpted 3D anime hair + ponytail + tiara for Lucy & Misa (moves 100% locked with head bone in 360°!)
   if (headBone && (heroId === 'lucy' || heroId === 'misa')) {
     const isLucy = heroId === 'lucy';
@@ -488,9 +532,9 @@ window.Hero3DBridge = {
     if (m === qualityMode && ready) return;
     qualityMode = m;
     bridgeDynScale = 1.0;
-    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 304 : 344; bossCacheSize = isMobileBridge ? 232 : 264; minionCacheSize = isMobileBridge ? 172 : 192; }
-    else if (m === 'smooth') { baseHeroSize = heroSize = 208; bossCacheSize = 160; minionCacheSize = 120; }
-    else { baseHeroSize = heroSize = 256; bossCacheSize = 200; minionCacheSize = 148; }
+    if (m === 'ultra') { baseHeroSize = heroSize = isMobileBridge ? 416 : 448; bossCacheSize = isMobileBridge ? 320 : 352; minionCacheSize = isMobileBridge ? 240 : 256; }
+    else if (m === 'smooth') { baseHeroSize = heroSize = 288; bossCacheSize = 240; minionCacheSize = 176; }
+    else { baseHeroSize = heroSize = 384; bossCacheSize = 304; minionCacheSize = 224; }
     enemyPoseCache.clear();
     enemyFallbackByClip.clear();
     enemyFallbackByRig.B = null;
@@ -503,7 +547,7 @@ window.Hero3DBridge = {
     const next = Math.max(0.72, Math.min(1.0, sc || 1.0));
     if (Math.abs(next - bridgeDynScale) < 0.04) return;
     bridgeDynScale = next;
-    const targetHero = Math.max(144, Math.round((baseHeroSize * bridgeDynScale) / 8) * 8);
+    const targetHero = Math.max(240, Math.round((baseHeroSize * bridgeDynScale) / 8) * 8);
     if (targetHero !== heroSize) {
       heroSize = targetHero;
       if (renderer) renderer.setSize(heroSize, heroSize, false);
@@ -614,7 +658,7 @@ window.Hero3DBridge = {
       sprite.width = cs; sprite.height = cs;
       const sg = sprite.getContext('2d');
       sg.imageSmoothingEnabled = true;
-      sg.imageSmoothingQuality = (!isMobileBridge && qualityMode === 'ultra') ? 'high' : 'medium';
+      sg.imageSmoothingQuality = 'high';
       sg.drawImage(renderer.domElement, 0, 0, cs, cs);
       if (enemyPoseCache.size >= MAX_POSE_CACHE) {
         const oldestKey = enemyPoseCache.keys().next().value;
@@ -842,7 +886,7 @@ window.Hero3DBridge = {
       renderer.render(scene, camera);
       heroLastAtkTok = curTok;
       if (isMobileBridge) {
-        if (!heroBlitCanvas) { heroBlitCanvas = document.createElement('canvas'); heroBlitCtx = heroBlitCanvas.getContext('2d'); }
+        if (!heroBlitCanvas) { heroBlitCanvas = document.createElement('canvas'); heroBlitCtx = heroBlitCanvas.getContext('2d'); heroBlitCtx.imageSmoothingEnabled = true; heroBlitCtx.imageSmoothingQuality = 'high'; }
         if (heroBlitCanvas.width !== heroSize || heroBlitCanvas.height !== heroSize) { heroBlitCanvas.width = heroSize; heroBlitCanvas.height = heroSize; }
         heroBlitCtx.clearRect(0, 0, heroSize, heroSize);
         heroBlitCtx.drawImage(renderer.domElement, 0, 0, heroSize, heroSize);
@@ -858,7 +902,7 @@ window.Hero3DBridge = {
     drawCompass360(g, groundY, heading, glowCol, '#fff7d6', moving || p.dashTimer > 0 || !!slashData, 37);
     g.restore();
 
-    const targetH = (opts.height || 152) * 1.24;
+    const targetH = (opts.height || 152) * 1.28;
     const padHeroH = targetH * CAM_PAD_K;
     const liftY = (p.raiseLift || 0) * (p.charging ? 0.85 : 0.4);
     const oldCenterY = (groundY + 38 - jumpZ - liftY) - 0.5 * targetH;
