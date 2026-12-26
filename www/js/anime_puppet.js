@@ -103,7 +103,7 @@
     ['misa',     'run',    './assets/sprites/misa_run.png?v=8.0.0',        { scale: 1.18, idleFrame: 0 }],
     ['misa',     'attack', './assets/sprites/misa_attack.png?v=10.0.0',    { scale: 1.24, idleFrame: 3 }],
     ['bedromen', 'run',    './assets/sprites/bedromen_run.png?v=10.0.0',   { scale: 1.20, idleFrame: 0 }],
-    ['bedromen', 'attack', './assets/sprites/bedromen_attack.png?v=10.0.0',{ scale: 1.28, idleFrame: 3 }],
+    ['bedromen', 'attack', './assets/sprites/bedromen_attack.png?v=10.0.0',{ scale: 1.34, idleFrame: 3 }],
     ['noyan',    'run',    './assets/sprites/noyan_run.png?v=10.0.0',      { scale: 1.20, idleFrame: 0 }],
     ['noyan',    'attack', './assets/sprites/noyan_attack.png?v=10.0.0',   { scale: 1.28, idleFrame: 3 }],
     ['sezen',    'run',    './assets/sprites/sezen_run.png?v=10.0.0',      { scale: 1.18, idleFrame: 0 }],
@@ -386,8 +386,6 @@
     if (isRaiseHold) {
       g.translate(Math.sin(t * 36) * 0.9, 0);
     }
-    g.filter = p.hitFlash > 0 ? 'brightness(2.6) saturate(0.2)' : ((styleObj && styleObj.filter) || 'none');
-
     if (bowAmt > 0.02) {
       // REAL SAMURAI BOW: legs/boots anchored straight on ground, ONLY waist->chest->head bends forward!
       const hipFrac = 0.58;
@@ -429,7 +427,15 @@
       }
       g.drawImage(img, colIdx * fw, rowIdx * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
     }
-    g.filter = 'none';
+    if (p.hitFlash > 0) {
+      // Zero-stall additive hit flash (replaces slow CPU/GPU g.filter on Android!)
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.56;
+      g.fillStyle = '#fffbeb';
+      g.beginPath(); g.ellipse(0, -drawH * 0.48, drawW * 0.28, drawH * 0.40, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
     g.restore();
 
     // 5. 3D-Style Elemental Crescent Slash Ribbon aimed at exact 360° heading!
@@ -546,10 +552,6 @@
     g.save();
     g.translate(hx, hy);
     g.rotate(angle);
-    if (glowBoost > 0.1) {
-      g.shadowColor = col;
-      g.shadowBlur = 10 + glowBoost * 16;
-    }
 
     if (pal.wType === 'axe') {
       // Sharp forged steel double war-axe with blazing runic edge!
@@ -661,7 +663,6 @@
       g.beginPath(); g.arc(tipLocalX, tipLocalY, 20 + Math.sin(t * 22) * 4, 0, Math.PI * 2); g.fill();
       g.restore();
     }
-    g.shadowBlur = 0;
     g.restore();
 
     // Return world-relative tip coordinates inside hero space (before face flip)
@@ -1037,7 +1038,14 @@
           g.drawImage(portrait, -drawW / 2, -drawH, drawW, drawH);
         }
       }
-      g.filter = 'none';
+      if (p.hitFlash > 0) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.56;
+        g.fillStyle = '#fffbeb';
+        g.beginPath(); g.ellipse(0, -drawH * 0.48, drawW * 0.28, drawH * 0.40, 0, 0, Math.PI * 2); g.fill();
+        g.restore();
+      }
       g.restore();
 
       // 5) Elemental Crescent Slash Ribbon (follows 360° attack heading!)

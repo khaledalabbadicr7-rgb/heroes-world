@@ -1066,7 +1066,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.2</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.10.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1136,7 +1136,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1292" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12100" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
         </div>
 
         <div class="mini-hint">
@@ -1266,7 +1266,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.2</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.10.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1275,6 +1275,7 @@
       <button class="btn-secondary" id="btnSwitchMode">🗺️ الانتقال للعالم المفتوح</button>
       <button class="btn-secondary" id="btnPauseStages">🏆 قائمة المراحل</button>
       <button class="btn-emerald" id="btnPauseControls">🎮 تخصيص أماكن وحجم الأزرار</button>
+      <button class="btn-secondary" id="btnPauseCharStyle">🎨 الشخصيات: أنمي HD واضح</button>
       <button class="btn-secondary" id="btnPauseCam">🎥 المنظور: كاميرا واسعة</button>
       <button class="btn-secondary" id="btnPauseQuality">💎 جودة الرسوم: عالية HD</button>
       <button class="btn-secondary" id="btnPauseMute">🔊 كتم / تشغيل الصوت</button>
@@ -1318,8 +1319,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.9.2"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.9.2"></script>
+<script src="./js/anime_puppet.js?v=12.10.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.10.0"></script>
 <script>
 (() => {
   'use strict';
@@ -2118,15 +2119,41 @@
     preloadImage(`./assets/sprites/boss_${s.boss.key}_attack.png?v=9.0.0`);
   });
   const PAINTED_MONSTERS = {
-    slime:    { url: './assets/sprites/monster_slime_walk.png?v=10.0.0',    h: 72,  fps: 0.90 },
-    boar:     { url: './assets/sprites/monster_boar_walk.png?v=10.0.0',     h: 76,  fps: 0.90 },
-    goblin:   { url: './assets/sprites/monster_goblin_walk.png?v=10.0.0',   h: 88,  fps: 0.85 },
-    crow:     { url: './assets/sprites/monster_crow_walk.png?v=10.0.0',     h: 78,  fps: 1.05, flying: true },
-    bandit:   { url: './assets/sprites/monster_bandit_walk.png?v=10.0.0',   h: 96,  fps: 0.85 },
-    skeleton: { url: './assets/sprites/monster_skeleton_walk.png?v=10.0.0', h: 96,  fps: 0.82 },
-    scorpion: { url: './assets/sprites/monster_scorpion_walk.png?v=10.0.0', h: 80,  fps: 0.95 }
+    slime:      { url: './assets/sprites/monster_slime_walk.png?v=10.0.0',    h: 74,  fps: 0.90 },
+    boar:       { url: './assets/sprites/monster_boar_walk.png?v=10.0.0',     h: 78,  fps: 0.90 },
+    goblin:     { url: './assets/sprites/monster_goblin_walk.png?v=10.0.0',   h: 90,  fps: 0.85 },
+    crow:       { url: './assets/sprites/monster_crow_walk.png?v=10.0.0',     h: 80,  fps: 1.05, flying: true },
+    bandit:     { url: './assets/sprites/monster_bandit_walk.png?v=10.0.0',   h: 98,  fps: 0.85 },
+    skeleton:   { url: './assets/sprites/monster_skeleton_walk.png?v=10.0.0', h: 98,  fps: 0.82 },
+    scorpion:   { url: './assets/sprites/monster_scorpion_walk.png?v=10.0.0', h: 82,  fps: 0.95 },
+    imp:        { url: './assets/sprites/monster_crow_walk.png?v=10.0.0',     h: 84,  fps: 1.12, flying: true, tint: 'rgba(239,68,68,0.48)' },
+    shadow:     { url: './assets/sprites/monster_crow_walk.png?v=10.0.0',     h: 90,  fps: 0.96, flying: true, tint: 'rgba(139,92,246,0.52)' },
+    sandmage:   { url: './assets/sprites/monster_bandit_walk.png?v=10.0.0',   h: 100, fps: 0.82, tint: 'rgba(245,158,11,0.42)' },
+    golem:      { url: './assets/sprites/boss_colossus_walk.png?v=9.0.0',     h: 118, fps: 0.72, tint: 'rgba(56,189,248,0.28)' },
+    knight:     { url: './assets/sprites/boss_warlord_walk.png?v=9.0.0',      h: 120, fps: 0.78, tint: 'rgba(220,38,38,0.26)' },
+    lava_beast: { url: './assets/sprites/boss_ogre_walk.png?v=9.0.0',         h: 122, fps: 0.76, tint: 'rgba(249,115,22,0.38)' }
   };
   Object.values(PAINTED_MONSTERS).forEach(m => preloadImage(m.url));
+  const _tintedMonsterCache = {};
+  function getPaintedMonsterImg(type, pm, baseImg) {
+    if (!pm || !pm.tint || !baseImg || !baseImg.complete || baseImg.naturalWidth === 0) return baseImg;
+    if (_tintedMonsterCache[type]) return _tintedMonsterCache[type];
+    try {
+      const c = document.createElement('canvas');
+      c.width = baseImg.naturalWidth;
+      c.height = baseImg.naturalHeight;
+      const cg = c.getContext('2d');
+      cg.drawImage(baseImg, 0, 0);
+      cg.globalCompositeOperation = 'source-atop';
+      cg.fillStyle = pm.tint;
+      cg.fillRect(0, 0, c.width, c.height);
+      cg.globalCompositeOperation = 'source-over';
+      _tintedMonsterCache[type] = c;
+      return c;
+    } catch (_) {
+      return baseImg;
+    }
+  }
   preloadImage('./assets/bg_menu.jpg');
 
   // =========================================================
@@ -2138,12 +2165,12 @@
     ownedWeapons: ['wood_blade', 'steel_sword'], equippedWeapon: 'steel_sword',
     potions: 2, armor: 0, boots: 0, charm: 0, unlockedStage: 1, muted: false,
     noAds: false, dailyAdDate: '', dailyAdCount: 0, lastAdTime: 0, totalAdsWatched: 0, stagesSinceAd: 0, purchases: [], gfxQuality: 'hd',
-    camMode: 'wide', tppCleanV1291: true, heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
+    camMode: 'wide', tppCleanV1291: true, charStyle: 'anime', animeDefaultV1210: true, heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
   };
   function loadSave() {
     try {
       const raw = localStorage.getItem('heroes_world_save_v1');
-      if (raw) { const parsed = JSON.parse(raw); const merged = { ...DEFAULT_SAVE, ...parsed }; if (!parsed.tppCleanV1291) { merged.camMode = 'wide'; merged.tppCleanV1291 = true; } return merged; }
+      if (raw) { const parsed = JSON.parse(raw); const merged = { ...DEFAULT_SAVE, ...parsed }; if (!parsed.tppCleanV1291) { merged.camMode = 'wide'; merged.tppCleanV1291 = true; } if (!parsed.animeDefaultV1210) { merged.charStyle = 'anime'; merged.animeDefaultV1210 = true; } return merged; }
     } catch (e) {}
     return { ...DEFAULT_SAVE };
   }
@@ -2357,6 +2384,20 @@ ${prod.title}
   function getDprCap() {
     return Math.max(0.75, getBaseDprCap() * _dynScale);
   }
+  function isChibi3D() { return save.charStyle === 'chibi3d'; }
+  function syncCharStyleUI() {
+    const b = el('btnPauseCharStyle');
+    if (b) b.textContent = isChibi3D() ? '🎨 الشخصيات: مجسمات 3D (Chibi)' : '🎨 الشخصيات: أنمي HD واضح (الافتراضي)';
+  }
+  function toggleCharStyle() {
+    save.charStyle = isChibi3D() ? 'anime' : 'chibi3d';
+    persistSave(); syncCharStyleUI();
+    if (isChibi3D() && window.Hero3DBridge) {
+      window.Hero3DBridge.setQuality?.(getGfxQuality());
+      window.Hero3DBridge.preload?.(save.selectedHeroId);
+    }
+    showToast(isChibi3D() ? '🧱 تم التفعيل: مجسمات 3D' : '✨ تم التفعيل: شخصيات أنمي HD واضحة وسلسة!');
+  }
   function isTpp2D() { return save.camMode === 'tpp'; }
   function syncCamMode2D() {
     const tpp = isTpp2D();
@@ -2373,7 +2414,7 @@ ${prod.title}
   function applyGfxQuality() {
     const q = getGfxQuality();
     _dynScale = 1.0; _avgFrameMs = 16.6; _drsTimer = 0;
-    if (window.Hero3DBridge && window.Hero3DBridge.setQuality) window.Hero3DBridge.setQuality(q);
+    if (isChibi3D() && window.Hero3DBridge && window.Hero3DBridge.setQuality) window.Hero3DBridge.setQuality(q);
     const qb = el('btnPauseQuality');
     if (qb) qb.textContent = q === 'ultra' ? '💎 جودة الرسوم: فائقة Ultra' : (q === 'smooth' ? '⚡ جودة الرسوم: سلسة 60 FPS' : '💎 جودة الرسوم: عالية HD');
     resize();
@@ -2675,7 +2716,7 @@ ${prod.title}
     g.restore();
 
     // True 360° rigged 3D skeletal Bosses & Small Monsters (Skeleton_Warrior / Skeleton_Minion)!
-    if (window.Hero3DBridge && window.Hero3DBridge.drawEnemy(g, e, t, { playerX: state.player.x, playerY: state.player.y, dt: state._lastDt || 0.016 })) {
+    if (isChibi3D() && window.Hero3DBridge && window.Hero3DBridge.drawEnemy(g, e, t, { playerX: state.player.x, playerY: state.player.y, dt: state._lastDt || 0.016 })) {
       g.restore();
       return;
     }
@@ -2851,9 +2892,10 @@ ${prod.title}
 
     // Use REAL painted 4-frame fantasy sprite sheet whenever generated (ZERO circles or blobs!)
     const pm = PAINTED_MONSTERS[e.type];
-    const pmImg = pm ? IMAGES[pm.url] : null;
-    if (pm && pmImg && pmImg.complete && pmImg.naturalWidth > 0) {
-      const fw = pmImg.naturalWidth / 4, fh = pmImg.naturalHeight;
+    const pmRaw = pm ? IMAGES[pm.url] : null;
+    const pmImg = (pm && pmRaw && pmRaw.complete && pmRaw.naturalWidth > 0) ? getPaintedMonsterImg(e.type, pm, pmRaw) : null;
+    if (pm && pmImg) {
+      const fw = (pmImg.naturalWidth || pmImg.width) / 4, fh = (pmImg.naturalHeight || pmImg.height);
       const fIdx = pm.flying
         ? (Math.floor(t * 7 + (e.seed || 0)) % 4)
         : (walking ? (Math.floor(Math.abs(eWalk) * pm.fps) % 4) : (Math.sin(t * 2 + (e.seed || 0)) > 0.3 ? 1 : 0));
@@ -5664,7 +5706,7 @@ ${prod.title}
         // True 360° rigged 3D skeletal hero composited live onto the 2D painted world (falls back seamlessly to AnimePuppet while GLB loads!)
         let tip = null;
         const drawHeroH = Math.round(152 * getHeroSizeScale(hero.id));
-        if (window.Hero3DBridge) {
+        if (isChibi3D() && window.Hero3DBridge) {
           tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: drawHeroH, tpp: isTpp2D() });
         }
         if (!tip && window.AnimePuppet) {
@@ -6090,7 +6132,7 @@ ${prod.title}
       card.addEventListener('click', () => {
         AudioFX.unlock(); AudioFX.play('click');
         save.selectedHeroId = h.id; persistSave(); updateMenuStats(); renderHeroGrid();
-        window.Hero3DBridge?.preload(h.id);
+        if (isChibi3D()) window.Hero3DBridge?.preload(h.id);
       });
       grid.appendChild(card);
     }
@@ -6241,8 +6283,10 @@ ${prod.title}
     showToast(next === 'ultra' ? '💎 الجودة: فائقة Ultra' : (next === 'smooth' ? '⚡ الجودة: سلسة 60 FPS' : '💎 الجودة: عالية HD'));
   }
   el('btnPauseQuality')?.addEventListener('click', cycleGfxQuality);
+  el('btnPauseCharStyle')?.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); toggleCharStyle(); });
   el('btnPauseCam')?.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); toggleCamMode2D(); });
   el('hudCamBtn')?.addEventListener('click', () => { AudioFX.unlock(); AudioFX.play('click'); toggleCamMode2D(); });
+  syncCharStyleUI();
   syncCamMode2D();
 
   // ===== CUSTOM TOUCH CONTROLS LAYOUT EDITOR (Position & Size — 0 JS per frame in gameplay!) =====
@@ -6441,7 +6485,7 @@ ${prod.title}
         if (Math.abs(next - _dynScale) >= 0.04) {
           _dynScale = next;
           resize();
-          if (window.Hero3DBridge && window.Hero3DBridge.setDynScale) window.Hero3DBridge.setDynScale(_dynScale);
+          if (isChibi3D() && window.Hero3DBridge && window.Hero3DBridge.setDynScale) window.Hero3DBridge.setDynScale(_dynScale);
         }
       }
     }
@@ -6462,13 +6506,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1292')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12100')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1292', '1');
+        sessionStorage.setItem('hw_reloaded_v12100', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=57').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=58').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
