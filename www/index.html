@@ -1053,9 +1053,149 @@
   .result-hero h3 { margin: 6px 0 4px; font-size: 22px; font-weight: 900; color: var(--gold-bright); }
   .result-rewards { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
   .reward-chip { background: rgba(255,255,255,0.08); border: 1px solid var(--gold-line); border-radius: 12px; padding: 8px 14px; font-size: 14px; font-weight: 800; }
+
+  /* ===== SKIP AI / LAND OF HEROES STUDIO SPLASH (v12.17.0) ===== */
+  #skipAiSplash {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, #162647 0%, #070d1a 56%, #02050a 100%);
+    opacity: 1; transition: opacity 0.55s ease, visibility 0.55s ease;
+    cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    padding: 20px; text-align: center; overflow: hidden;
+  }
+  #skipAiSplash.hw-splash-hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  #skipAiSplash .sp-aura {
+    position: absolute; width: min(76vw, 420px); height: min(76vw, 420px);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(251,191,36,0.12) 40%, rgba(0,0,0,0) 70%);
+    animation: spPulse 2.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  #skipAiSplash .sp-sparks {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 22% 28%, rgba(253,224,71,0.85), transparent 60%),
+      radial-gradient(2px 2px at 78% 22%, rgba(125,211,252,0.85), transparent 60%),
+      radial-gradient(1.8px 1.8px at 16% 72%, rgba(253,224,71,0.7), transparent 60%),
+      radial-gradient(2.2px 2.2px at 84% 68%, rgba(125,211,252,0.8), transparent 60%),
+      radial-gradient(1.5px 1.5px at 50% 16%, rgba(255,255,255,0.8), transparent 60%),
+      radial-gradient(1.8px 1.8px at 36% 80%, rgba(251,191,36,0.75), transparent 60%),
+      radial-gradient(1.6px 1.6px at 66% 82%, rgba(56,189,248,0.75), transparent 60%);
+    animation: spTwinkle 2.8s ease-in-out infinite alternate;
+  }
+  #skipAiSplash .sp-emblem-wrap {
+    position: relative; width: min(50vw, 220px); height: min(50vw, 220px);
+    display: flex; align-items: center; justify-content: center;
+    animation: spRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    overflow: visible;
+  }
+  #skipAiSplash .sp-emblem {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 10px 28px rgba(56,189,248,0.34)) drop-shadow(0 0 20px rgba(251,191,36,0.28));
+    animation: spFloat 3s ease-in-out infinite;
+  }
+  #skipAiSplash .sp-sheen {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+    -webkit-mask-image: url('./assets/skip_ai_emblem.png?v=12.17.0');
+    mask-image: url('./assets/skip_ai_emblem.png?v=12.17.0');
+    -webkit-mask-size: contain; mask-size: contain;
+    -webkit-mask-position: center; mask-position: center;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+  #skipAiSplash .sp-sheen::after {
+    content: ''; position: absolute; top: -20%; left: -90%; width: 55%; height: 140%;
+    background: linear-gradient(110deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+    transform: skewX(-20deg);
+    animation: spSweep 2.4s ease-in-out 0.45s both;
+  }
+  #skipAiSplash .sp-title-en {
+    position: relative; margin: 14px 0 0; direction: ltr;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: clamp(26px, 7.2vw, 46px); font-weight: 900; letter-spacing: 0.14em;
+    line-height: 1.08; text-transform: uppercase;
+    background: linear-gradient(180deg, #fffbeb 0%, #fde68a 42%, #f59e0b 78%, #b45309 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 16px rgba(245,158,11,0.42));
+    animation: spTextIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  }
+  #skipAiSplash .sp-title-ar {
+    position: relative; margin: 6px 0 0; direction: rtl;
+    font-size: clamp(16px, 4.1vw, 22px); font-weight: 800; letter-spacing: 0.04em;
+    color: #fef3c7; text-shadow: 0 2px 12px rgba(0,0,0,0.65);
+    animation: spTextIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.30s both;
+  }
+  #skipAiSplash .sp-divider {
+    position: relative; width: 92px; height: 2px; margin: 16px auto 12px; border-radius: 99px;
+    background: linear-gradient(90deg, transparent 0%, #facc15 35%, #7dd3fc 65%, transparent 100%);
+    animation: spTextIn 0.7s ease 0.42s both;
+  }
+  #skipAiSplash .sp-by {
+    position: relative; margin: 0; direction: ltr;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: clamp(13px, 3.2vw, 17px); font-weight: 600; letter-spacing: 0.16em;
+    color: #cbd5e1;
+    animation: spTextIn 0.75s ease 0.50s both;
+  }
+  #skipAiSplash .sp-by strong {
+    color: #7dd3fc; font-weight: 900; letter-spacing: 0.10em;
+    text-shadow: 0 0 14px rgba(56,189,248,0.65);
+  }
+  #skipAiSplash .sp-bar-wrap {
+    position: relative; width: min(56vw, 220px); height: 3px; margin-top: 26px;
+    background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden;
+  }
+  #skipAiSplash .sp-bar {
+    height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #fde047);
+    animation: spLoad 2.8s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+  }
+  #skipAiSplash .sp-hint {
+    position: relative; margin-top: 10px; font-size: 11px; font-weight: 600;
+    color: rgba(226,232,240,0.52); letter-spacing: 0.02em;
+  }
+  @keyframes spRise { from { opacity: 0; transform: scale(0.78) translateY(18px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  @keyframes spFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes spPulse { 0%, 100% { transform: scale(0.95); opacity: 0.78; } 50% { transform: scale(1.08); opacity: 1; } }
+  @keyframes spSweep { from { left: -90%; } to { left: 165%; } }
+  @keyframes spTextIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spTwinkle { from { opacity: 0.5; } to { opacity: 1; } }
+  @keyframes spLoad { from { width: 0%; } to { width: 100%; } }
 </style>
 </head>
 <body>
+<!-- ===== SKIP AI / LAND OF HEROES INTRO SPLASH ===== -->
+<div id="skipAiSplash" role="dialog" aria-label="Land of Heroes by Skip AI">
+  <div class="sp-aura"></div>
+  <div class="sp-sparks"></div>
+  <div class="sp-emblem-wrap">
+    <img class="sp-emblem" src="./assets/skip_ai_emblem.png?v=12.17.0" alt="Land of Heroes Emblem" />
+    <div class="sp-sheen"></div>
+  </div>
+  <h1 class="sp-title-en">LAND OF HEROES</h1>
+  <div class="sp-title-ar">أرض الأبطال</div>
+  <div class="sp-divider"></div>
+  <p class="sp-by">by <strong>Skip AI</strong></p>
+  <div class="sp-bar-wrap"><div class="sp-bar"></div></div>
+  <div class="sp-hint">اضغط في أي مكان للتخطي</div>
+</div>
+<script>
+(function(){
+  const sp = document.getElementById('skipAiSplash');
+  if (!sp) return;
+  const hide = () => {
+    if (sp.classList.contains('hw-splash-hide')) return;
+    sp.classList.add('hw-splash-hide');
+    try { sessionStorage.setItem('hw_splash_done', '1'); } catch (_) {}
+    setTimeout(() => { try { sp.remove(); } catch (_) {} }, 600);
+  };
+  let seen = false;
+  try { seen = sessionStorage.getItem('hw_splash_done') === '1'; } catch (_) {}
+  if (seen) { sp.remove(); return; }
+  sp.addEventListener('click', hide, { passive: true });
+  sp.addEventListener('pointerdown', hide, { passive: true });
+  setTimeout(hide, 3100);
+})();
+</script>
 
 <canvas id="gameCanvas"></canvas>
 
@@ -1066,7 +1206,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.16.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.17.0</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1136,7 +1276,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12160" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 وضع 3D (منظور ثالث)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=12170" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 وضع 3D (منظور ثالث)</a>
         </div>
 
         <div class="mini-hint">
@@ -1266,7 +1406,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.16.0</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.17.0</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1322,8 +1462,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.16.0"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.16.0"></script>
+<script src="./js/anime_puppet.js?v=12.17.0"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.17.0"></script>
 <script>
 (() => {
   'use strict';
@@ -6551,13 +6691,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12160')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v12170')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v12160', '1');
+        sessionStorage.setItem('hw_reloaded_v12170', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=64').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=65').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
