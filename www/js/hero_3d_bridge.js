@@ -45,9 +45,9 @@ function lerpAngle(a, b, t) {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 }
 
-let heroSize = 304;
-let bossCacheSize = 240;
-let minionCacheSize = 176;
+let heroSize = 256;
+let bossCacheSize = 208;
+let minionCacheSize = 152;
 let renderer = null, scene = null, camera = null, rimLight = null;
 let ready = false, failed = false;
 const loader = new GLTFLoader();
@@ -464,9 +464,9 @@ window.Hero3DBridge = {
     const m = (mode === 'ultra' || mode === 'smooth' || mode === 'hd') ? mode : 'hd';
     if (m === qualityMode && ready) return;
     qualityMode = m;
-    if (m === 'ultra') { heroSize = 360; bossCacheSize = 272; minionCacheSize = 208; }
-    else if (m === 'smooth') { heroSize = 224; bossCacheSize = 180; minionCacheSize = 128; }
-    else { heroSize = 304; bossCacheSize = 240; minionCacheSize = 176; }
+    if (m === 'ultra') { heroSize = 320; bossCacheSize = 248; minionCacheSize = 192; }
+    else if (m === 'smooth') { heroSize = 192; bossCacheSize = 156; minionCacheSize = 112; }
+    else { heroSize = 256; bossCacheSize = 208; minionCacheSize = 152; }
     enemyPoseCache.clear();
     enemyFallbackByClip.clear();
     enemyFallbackByRig.B = null;
@@ -496,7 +496,8 @@ window.Hero3DBridge = {
       ? e.heading
       : (eSpd > 4 ? Math.atan2(e.vy, e.vx) : Math.atan2((opts.playerY || e.y) - e.y, (opts.playerX || e.x) - e.x));
     // Reset per-frame enemy render budget whenever hero time ticks
-    if (Math.abs(t - lastHeroFrameTag) > 0.002) { lastHeroFrameTag = t; cacheFillsThisFrame = 0; }
+    const fDt = t - lastHeroFrameTag;
+    if (Math.abs(fDt) > 0.002) { lastHeroFrameTag = t; cacheFillsThisFrame = 0; }
 
     // True 360° Three.js rotation facing heading (clean angle bins — zero cache thrashing!)
     const yawBins = isBoss ? 16 : 12;
@@ -553,11 +554,14 @@ window.Hero3DBridge = {
     const clipFallbackKey = `${rigTag}_${clipKey}`;
     let sprite = enemyPoseCache.get(cacheKey);
 
+    const slowFrame = (opts.dt || 0.016) > 0.032;
     if (sprite) {
-      // Refresh LRU order (O(1) Map move)
-      enemyPoseCache.delete(cacheKey);
-      enemyPoseCache.set(cacheKey, sprite);
-    } else if (cacheFillsThisFrame < 1 || !enemyFallbackByRig[rigTag]) {
+      // Only reorder LRU when cache is nearly full (avoids Map churn every enemy every frame!)
+      if (enemyPoseCache.size > MAX_POSE_CACHE * 0.85) {
+        enemyPoseCache.delete(cacheKey);
+        enemyPoseCache.set(cacheKey, sprite);
+      }
+    } else if ((cacheFillsThisFrame < 1 && !slowFrame) || !enemyFallbackByRig[rigTag]) {
       // Max 1 WebGL enemy bake per frame (except very first frame for this rig!)
       cacheFillsThisFrame++;
       r.root.rotation.y = qYaw;

@@ -998,7 +998,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.1</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1180,7 +1180,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.0</span></h2>
+      <h2>⏸️ القائمة السريعة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.5.1</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -1230,8 +1230,8 @@
   </div>
 </div>
 
-<script src="./js/anime_puppet.js?v=12.4.1"></script>
-<script type="module" src="./js/hero_3d_bridge.js?v=12.4.1"></script>
+<script src="./js/anime_puppet.js?v=12.5.1"></script>
+<script type="module" src="./js/hero_3d_bridge.js?v=12.5.1"></script>
 <script>
 (() => {
   'use strict';
@@ -1419,12 +1419,28 @@
           this.musicFilter.connect(this.musicGain);
           this.musicGain.connect(comp);
 
-          // Soft-clip overdrive curve for fierce epic power-chords & battle brass crunch!
+          // Soft-clip overdrive curve & SHARED DSP buses (created ONCE — zero per-note WaveShaper/BiquadFilter GC!)
           this.driveCurve = new Float32Array(256);
           for (let i = 0; i < 256; i++) {
             const x = (i / 128) - 1;
-            this.driveCurve[i] = Math.tanh(x * 3.4);
+            this.driveCurve[i] = Math.tanh(x * 3.1);
           }
+          const mkF = (type, freq, q = 0.9) => {
+            const f = this.ctx.createBiquadFilter();
+            f.type = type; f.frequency.value = freq; f.Q.value = q;
+            f.connect(this.musicFilter);
+            return f;
+          };
+          this.brassBus = mkF('lowpass', 4400, 1.15);
+          this.bassBus = mkF('lowpass', 1100, 0.85);
+          this.pluckBus = mkF('lowpass', 3000, 0.7);
+          this.snareBus = mkF('bandpass', 2600, 0.85);
+          this.hatBus = mkF('highpass', 6800, 0.7);
+          this.crashBus = mkF('highpass', 4400, 0.7);
+          this.chordFilter = mkF('lowpass', 1950, 0.9);
+          this.chordBus = this.ctx.createWaveShaper();
+          this.chordBus.curve = this.driveCurve;
+          this.chordBus.connect(this.chordFilter);
 
           // Pre-generated white noise buffer for snare / hi-hat / crash cymbals
           const sr = this.ctx.sampleRate;
@@ -1465,92 +1481,61 @@
     // ===== LOUD EPIC ACTION BATTLE SOUNDTRACK (Pirates × Elden Ring × High-Energy Orchestral Rock) =====
     midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); },
     playBrass(midi, dur, vol, bright = 3600, t0 = null) {
-      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      if (!this.ctx || !this.brassBus || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
-      const f = this.midiHz(midi);
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass';
-      flt.Q.value = 1.4;
-      flt.frequency.setValueAtTime(Math.min(6200, bright * 0.72), now);
-      flt.frequency.exponentialRampToValueAtTime(Math.min(6800, bright * 1.15), now + Math.min(0.04, dur * 0.25));
-      flt.frequency.exponentialRampToValueAtTime(Math.max(700, bright * 0.55), now + dur);
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.012);
-      g.gain.exponentialRampToValueAtTime(vol * 0.78, now + Math.min(0.08, dur * 0.45));
-      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      // 3-oscillator blazing horn/lead stack for maximum epic presence!
-      const specs = [[-10, 'sawtooth'], [0, 'square'], [10, 'sawtooth']];
-      for (const [det, tp] of specs) {
-        const o = this.ctx.createOscillator();
-        o.type = tp;
-        o.frequency.setValueAtTime(f, now);
-        o.detune.setValueAtTime(det, now);
-        o.connect(flt);
-        o.start(now); o.stop(now + dur + 0.03);
-      }
-      flt.connect(g); g.connect(this.musicFilter);
-    },
-    playPowerChord(rootMidi, dur, vol, t0 = null) {
-      if (!this.ctx || !this.musicFilter || !this.enabled) return;
-      const now = t0 != null ? t0 : this.ctx.currentTime;
-      const sh = this.ctx.createWaveShaper();
-      sh.curve = this.driveCurve || null;
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(2400, now);
-      flt.frequency.exponentialRampToValueAtTime(920, now + dur);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.007);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      // Heavy Root + Fifth + Octave power-chord chug!
-      for (const semi of [0, 7, 12]) {
-        const o = this.ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(this.midiHz(rootMidi + semi), now);
-        o.detune.setValueAtTime(semi === 7 ? 5 : -4, now);
-        o.connect(sh);
-        o.start(now); o.stop(now + dur + 0.02);
-      }
-      sh.connect(flt); flt.connect(g); g.connect(this.musicFilter);
-    },
-    playStringBass(midi, dur, vol, t0 = null) {
-      if (!this.ctx || !this.musicFilter || !this.enabled) return;
-      const now = t0 != null ? t0 : this.ctx.currentTime;
-      const f = this.midiHz(midi);
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass'; flt.frequency.setValueAtTime(1650, now);
-      flt.frequency.exponentialRampToValueAtTime(420, now + dur);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.008);
+      g.gain.linearRampToValueAtTime(vol * 1.18, now + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       const o = this.ctx.createOscillator();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now);
-      const oSub = this.ctx.createOscillator();
-      oSub.type = 'square'; oSub.frequency.setValueAtTime(f * 0.5, now);
-      const subG = this.ctx.createGain(); subG.gain.value = 0.45;
-      o.connect(flt); oSub.connect(subG); subG.connect(flt);
-      flt.connect(g); g.connect(this.musicFilter);
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(this.midiHz(midi), now);
+      o.connect(g); g.connect(this.brassBus);
       o.start(now); o.stop(now + dur + 0.02);
-      oSub.start(now); oSub.stop(now + dur + 0.02);
+    },
+    playPowerChord(rootMidi, dur, vol, t0 = null) {
+      if (!this.ctx || !this.chordBus || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const base = Math.max(36, rootMidi);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol * 0.92, now + 0.007);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      g.connect(this.chordBus);
+      // Punchy Root + Fifth power-chord chug through shared WaveShaper amp!
+      for (const semi of [0, 7]) {
+        const o = this.ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(this.midiHz(base + semi), now);
+        o.connect(g);
+        o.start(now); o.stop(now + dur + 0.02);
+      }
+    },
+    playStringBass(midi, dur, vol, t0 = null) {
+      if (!this.ctx || !this.bassBus || !this.enabled) return;
+      const now = t0 != null ? t0 : this.ctx.currentTime;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol * 1.15, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      const o = this.ctx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(this.midiHz(midi), now);
+      o.connect(g); g.connect(this.bassBus);
+      o.start(now); o.stop(now + dur + 0.02);
     },
     playPluck(midi, dur, vol, t0 = null) {
-      if (!this.ctx || !this.musicFilter || !this.enabled) return;
+      if (!this.ctx || !this.pluckBus || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(this.midiHz(midi), now);
-      const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.setValueAtTime(3200, now);
       g.gain.setValueAtTime(0.0001, now);
       g.gain.linearRampToValueAtTime(vol, now + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      o.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      o.connect(g); g.connect(this.pluckBus);
       o.start(now); o.stop(now + dur + 0.02);
     },
     playTimpani(midi, vol, t0 = null) {
-      // Punchy chest-thumping double-bass war kick!
       if (!this.ctx || !this.musicFilter || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const o = this.ctx.createOscillator();
@@ -1561,68 +1546,51 @@
       o.frequency.exponentialRampToValueAtTime(baseF * 0.62, now + 0.11);
       g.gain.setValueAtTime(0.0001, now);
       g.gain.linearRampToValueAtTime(vol, now + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.20);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
       o.connect(g); g.connect(this.musicFilter);
-      o.start(now); o.stop(now + 0.22);
+      o.start(now); o.stop(now + 0.21);
     },
-    playSnare(vol, t0 = null) {
-      // Hard-cracking epic battle snare (body punch + snappy bright crack!)
-      if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
+    playSnare(vol, withBody = false, t0 = null) {
+      if (!this.ctx || !this.noiseBuf || !this.snareBus || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 2650; flt.Q.value = 0.85;
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(vol, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-      src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
-      src.start(now); src.stop(now + 0.14);
-
-      const body = this.ctx.createOscillator();
-      const bg = this.ctx.createGain();
-      body.type = 'triangle';
-      body.frequency.setValueAtTime(220, now);
-      body.frequency.exponentialRampToValueAtTime(110, now + 0.08);
-      bg.gain.setValueAtTime(vol * 0.72, now);
-      bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-      body.connect(bg); bg.connect(this.musicFilter);
-      body.start(now); body.stop(now + 0.10);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      src.connect(g); g.connect(this.snareBus);
+      src.start(now); src.stop(now + 0.13);
+      if (withBody) {
+        const body = this.ctx.createOscillator();
+        const bg = this.ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(220, now);
+        body.frequency.exponentialRampToValueAtTime(110, now + 0.075);
+        bg.gain.setValueAtTime(vol * 0.68, now);
+        bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        body.connect(bg); bg.connect(this.musicFilter);
+        body.start(now); body.stop(now + 0.095);
+      }
     },
     playHat(vol, open = false, t0 = null) {
-      if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
+      if (!this.ctx || !this.noiseBuf || !this.hatBus || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
-      const dur = open ? 0.14 : 0.045;
+      const dur = open ? 0.12 : 0.04;
       const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 6800;
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
+      src.connect(g); g.connect(this.hatBus);
       src.start(now); src.stop(now + dur + 0.01);
     },
     playCrash(vol, t0 = null) {
-      if (!this.ctx || !this.noiseBuf || !this.musicFilter || !this.enabled) return;
+      if (!this.ctx || !this.noiseBuf || !this.crashBus || !this.enabled) return;
       const now = t0 != null ? t0 : this.ctx.currentTime;
       const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 4400;
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(vol, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-      src.connect(flt); flt.connect(g); g.connect(this.musicFilter);
-      src.start(now); src.stop(now + 0.50);
-    },
-    playPadChord(notes, dur, vol, t0 = null) {
-      if (!this.ctx || !this.musicFilter || !this.enabled) return;
-      const now = t0 != null ? t0 : this.ctx.currentTime;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + Math.min(0.05, dur * 0.2));
-      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      g.connect(this.musicFilter);
-      notes.forEach(m => {
-        const o = this.ctx.createOscillator();
-        o.type = 'sawtooth'; o.frequency.setValueAtTime(this.midiHz(m), now);
-        o.connect(g); o.start(now); o.stop(now + dur + 0.03);
-      });
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+      src.connect(g); g.connect(this.crashBus);
+      src.start(now); src.stop(now + 0.46);
     },
 
     // 48-step relentless high-energy action themes (8 bars × 6 galloping beats — ZERO sleepy gaps!)
@@ -1675,60 +1643,48 @@
       const dur = tr.stepMs / 1000;
       const now = this.ctx.currentTime + 0.015;
 
-      // Relentless double-bass galloping ostinato
+      // Relentless double-bass galloping ostinato (shared bassBus)
       const bNote = tr.bass[s];
-      if (bNote) this.playStringBass(bNote, dur * (beatInBar % 3 === 0 ? 1.02 : 0.72), tr.bassVol * (beatInBar % 3 === 0 ? 1.18 : 0.85), now);
+      if (bNote) this.playStringBass(bNote, dur * (beatInBar % 3 === 0 ? 1.0 : 0.72), tr.bassVol * (beatInBar % 3 === 0 ? 1.22 : 0.88), now);
 
-      // Distorted Power-Chord Chugs! (gives fierce modern action-game punch!)
-      if (beatInBar === 0 || beatInBar === 3 || (this.musicMode === 'boss' && beatInBar === 4)) {
-        this.playPowerChord(bNote || 38, dur * 1.45, tr.chordVol, now);
+      // Distorted Power-Chord Chugs through shared WaveShaper amp!
+      if (beatInBar === 0 || beatInBar === 3) {
+        this.playPowerChord(bNote || 38, dur * 1.4, tr.chordVol * 1.15, now);
       }
 
-      // Driving bar-long epic string/brass bed
-      if (beatInBar === 0) {
-        const root = (tr.bass[s] || 38) + 12;
-        const third = (s === 12 || s === 18 || s === 24 || s === 36) ? root + 4 : root + 3;
-        this.playPadChord([root, third, root + 7], dur * 5.6, tr.padVol, now);
-      }
-
-      // Screaming multi-oscillator heroic brass lead + octave roar!
+      // Loud heroic brass lead + octave roar on accents & boss showdown!
       const mNote = tr.mel[s];
       if (mNote > 0) {
         const isAccent = (beatInBar === 0 || beatInBar === 3);
-        this.playBrass(mNote, dur * (isAccent ? 1.05 : 0.84), tr.melVol * (isAccent ? 1.12 : 0.92), tr.bright, now);
-        if (isAccent || this.musicMode === 'boss') {
-          this.playBrass(mNote + 12, dur * 0.78, tr.melVol * 0.48, Math.min(6200, tr.bright + 600), now);
+        this.playBrass(mNote, dur * (isAccent ? 1.02 : 0.82), tr.melVol * (isAccent ? 1.16 : 0.94), tr.bright, now);
+        if (beatInBar === 0 || (this.musicMode === 'boss' && beatInBar === 3)) {
+          this.playBrass(mNote + 12, dur * 0.74, tr.melVol * 0.50, tr.bright, now);
         }
       }
 
-      // Fast racing string ostinato arp between main accents
-      if (tr.pluck && (beatInBar === 1 || beatInBar === 2 || beatInBar === 4 || beatInBar === 5)) {
-        const harp = (tr.bass[s] || 38) + (beatInBar % 3 === 1 ? 24 : 31);
-        this.playPluck(harp, dur * 0.72, 0.068, now);
+      // Racing string arp on off-beats
+      if (tr.pluck && (beatInBar === 2 || beatInBar === 5)) {
+        const harp = (tr.bass[s] || 38) + (beatInBar === 2 ? 24 : 31);
+        this.playPluck(harp, dur * 0.68, 0.072, now);
       }
 
-      // Thundering war drums: double-kick + cracking snare + relentless hi-hat + crash cymbals!
-      if (s === 0 || s === 24) this.playCrash(0.20 * Math.min(1.2, tr.heavy), now);
+      // Thundering war drums (shared snare/hat/crash buses!)
+      if (s === 0 || s === 24) this.playCrash(0.19 * Math.min(1.2, tr.heavy), now);
       if (beatInBar === 0) {
         this.playTimpani(38, tr.drumBase, now);
         this.playHat(0.085, true, now);
       } else if (beatInBar === 1) {
-        this.playHat(0.055, false, now);
-        if (this.musicMode === 'boss' || this.musicMode === 'stage' || this.musicMode === 'openworld') this.playTimpani(38, tr.drumBase * 0.58, now);
+        if (this.musicMode !== 'menu') this.playTimpani(38, tr.drumBase * 0.56, now);
       } else if (beatInBar === 2) {
-        this.playTimpani(40, tr.drumBase * 0.74, now);
-        this.playSnare(0.11 * tr.heavy, now);
+        this.playSnare(0.12 * tr.heavy, false, now);
       } else if (beatInBar === 3) {
         this.playTimpani(this.musicMode === 'boss' ? 33 : 43, tr.drumBase * 0.94, now);
-        this.playSnare(0.18 * tr.heavy, now);
-        this.playHat(0.075, false, now);
+        this.playSnare(0.19 * tr.heavy, true, now);
       } else if (beatInBar === 4) {
         this.playHat(0.06, false, now);
-        if (this.musicMode === 'boss' || this.musicMode === 'stage' || this.musicMode === 'openworld') this.playTimpani(38, tr.drumBase * 0.72, now);
       } else if (beatInBar === 5) {
-        this.playSnare(0.15 * tr.heavy, now);
+        this.playSnare(0.15 * tr.heavy, false, now);
         this.playTimpani(38, tr.drumBase * 0.65, now);
-        this.playHat(0.07, true, now);
       }
 
       this.musicStep++;
@@ -2132,7 +2088,7 @@ ${prod.title}
   }
   function getDprCap() {
     const q = getGfxQuality();
-    return q === 'ultra' ? 2.0 : (q === 'smooth' ? 1.25 : 1.75);
+    return q === 'ultra' ? 1.85 : (q === 'smooth' ? 1.0 : 1.35);
   }
   function applyGfxQuality() {
     const q = getGfxQuality();
@@ -2436,7 +2392,7 @@ ${prod.title}
     g.restore();
 
     // True 360° rigged 3D skeletal Bosses & Small Monsters (Skeleton_Warrior / Skeleton_Minion)!
-    if (window.Hero3DBridge && window.Hero3DBridge.drawEnemy(g, e, t, { playerX: state.player.x, playerY: state.player.y })) {
+    if (window.Hero3DBridge && window.Hero3DBridge.drawEnemy(g, e, t, { playerX: state.player.x, playerY: state.player.y, dt: state._lastDt || 0.016 })) {
       g.restore();
       return;
     }
@@ -3032,7 +2988,7 @@ ${prod.title}
       ];
       colTrios.forEach(([px, py, pr, pv], i) => state.obstacles.push({ x: px, y: py, r: pr, kind: 'column', variant: pv, seed: i * 1.3 }));
       // Solid textured real-leaf oak trees across the Open World
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 16; i++) {
         const x = rand(120, state.worldW - 120), y = rand(120, state.worldH - 120);
         if (dist(x, y, cx, cy) < 350) continue;
         if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 135)) continue;
@@ -3040,7 +2996,7 @@ ${prod.title}
         state.obstacles.push({ x, y, r: 24 * sc, kind: 'tree', scale: sc, variant: i % 3, phase: rand(0, 6.28), shake: 0 });
       }
       // Solid ancient carved stone columns across all Open World biomes
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 11; i++) {
         const x = rand(160, state.worldW - 160), y = rand(160, state.worldH - 160);
         if (dist(x, y, cx, cy) < 400) continue;
         if (state.obstacles.some(o => dist(x, y, o.x, o.y) < 115)) continue;
@@ -3146,7 +3102,7 @@ ${prod.title}
     for (let i = 0; i < 24; i++) { const p = findOpenSpawn(0, 0, true); state.pickups.push({ x: p.x, y: p.y, kind: 'coin', val: 15 + Math.floor(Math.random() * 18), bob: Math.random() * 6 }); }
     for (let i = 0; i < 10; i++) { const p = findOpenSpawn(0, 0, true); state.pickups.push({ x: p.x, y: p.y, kind: 'heart', val: 45, bob: Math.random() * 6 }); }
     for (let i = 0; i < 8; i++) { const p = findOpenSpawn(0, 0, true); state.chests.push({ x: p.x, y: p.y, opened: false, coins: (p.x > 1400 && p.y > 1000) ? 140 : 80, xp: (p.x > 1400 && p.y > 1000) ? 65 : 35 }); }
-    for (let i = 0; i < 22; i++) spawnOpenWorldMonster();
+    for (let i = 0; i < 15; i++) spawnOpenWorldMonster();
     spawnEnemy('ogre', 660, 460, true, { ...STAGES[0].boss, name: 'زعيم الغابة المتجول', hp: 700, rewardCoins: 240, rewardXp: 150 });
     spawnEnemy('dragon', 2160, 1540, true, { ...STAGES[4].boss, name: 'ملك التنانين المتجول', hp: 1600, rewardCoins: 580, rewardXp: 320 });
   }
@@ -4136,7 +4092,7 @@ ${prod.title}
       state.respawnTimer += dt;
       if (state.respawnTimer > 3.2) {
         state.respawnTimer = 0;
-        if (state.enemies.filter(e => !e.isBoss).length < 22) spawnOpenWorldMonster();
+        if (state.enemies.filter(e => !e.isBoss).length < 15) spawnOpenWorldMonster();
         if (state.pickups.length < 40) {
           const pos = findOpenSpawn(0, 0, true), r = Math.random();
           state.pickups.push({ x: pos.x, y: pos.y, kind: r < 0.48 ? 'coin' : (r < 0.84 ? 'power' : 'heart'), val: r < 0.48 ? 18 : (r < 0.84 ? 22 : 40), bob: Math.random() * 6 });
@@ -4602,13 +4558,13 @@ ${prod.title}
     return true;
   }
 
-  function renderWorldBackground() {
+  function renderWorldBackground(visL, visR, visT, visB) {
     if (state.mode === 'openworld') {
-      // 4 Seamless Painted Biome Quadrants!
-      drawArenaCover(IMAGES['./assets/arena_plains.jpg'], 0, 0, 1400, 1000);
-      drawArenaCover(IMAGES['./assets/arena_desert.jpg'], 1400, 0, 1400, 1000);
-      drawArenaCover(IMAGES['./assets/arena_ruins.jpg'], 0, 1000, 1400, 1000);
-      drawArenaCover(IMAGES['./assets/arena_volcano.jpg'], 1400, 1000, 1400, 1000);
+      // 4 Seamless Painted Biome Quadrants (viewport-culled to cut mobile GPU overdraw!)
+      if (visL < 1400 && visT < 1000) drawArenaCover(IMAGES['./assets/arena_plains.jpg'], 0, 0, 1400, 1000);
+      if (visR > 1400 && visT < 1000) drawArenaCover(IMAGES['./assets/arena_desert.jpg'], 1400, 0, 1400, 1000);
+      if (visL < 1400 && visB > 1000) drawArenaCover(IMAGES['./assets/arena_ruins.jpg'], 0, 1000, 1400, 1000);
+      if (visR > 1400 && visB > 1000) drawArenaCover(IMAGES['./assets/arena_volcano.jpg'], 1400, 1000, 1400, 1000);
 
       // Soft biome crossroads & central sanctuary ring
       const cx = 1400, cy = 1000;
@@ -5177,7 +5133,10 @@ ${prod.title}
     ctx.translate(viewW / 2, viewH / 2);
     ctx.scale(state.zoom, state.zoom);
     ctx.translate(-viewW / 2 - state.cam.x + sx, -viewH / 2 - state.cam.y + sy);
-    renderWorldBackground();
+    const zInv = 1 / Math.max(0.55, state.zoom || 0.80);
+    const camCx = state.cam.x + viewW / 2, camCy = state.cam.y + viewH / 2;
+    const halfVisW = viewW * 0.5 * zInv + 90, halfVisH = viewH * 0.5 * zInv + 90;
+    renderWorldBackground(camCx - halfVisW, camCx + halfVisW, camCy - halfVisH, camCy + halfVisH);
 
     // Treasure Chests
     for (const c of state.chests) {
@@ -5216,9 +5175,7 @@ ${prod.title}
       gg.fillStyle = rdg; gg.beginPath(); gg.arc(48, 48, 44, 0, Math.PI * 2); gg.fill();
       window.__hwCoinGlow = cgC;
     }
-    const zInv = 1 / Math.max(0.55, state.zoom || 0.80);
     const cullX = viewW * 0.56 * zInv + 220, cullY = viewH * 0.56 * zInv + 240;
-    const camCx = state.cam.x + viewW / 2, camCy = state.cam.y + viewH / 2;
 
     // Real Round 3D-Spinning Metallic Gold Coins + Pickups (ultra-fast pre-baked sprites!)
     for (const pk of state.pickups) {
@@ -5285,22 +5242,28 @@ ${prod.title}
       ctx.restore();
     }
 
-    // Depth-sorted entities (with viewport culling!)
+    // Depth-sorted entities (viewport-culled, zero per-frame closure allocations!)
     const drawList = [];
-    for (const o of state.obstacles) {
+    for (let i = 0; i < state.obstacles.length; i++) {
+      const o = state.obstacles[i];
       if (o.invisible) continue;
       if (Math.abs(o.x - camCx) > cullX + 120 || Math.abs(o.y - camCy) > cullY + 180) continue;
-      drawList.push({ y: o.y, draw: () => drawObstacle(o, state.time) });
+      drawList.push({ y: o.y, k: 0, obj: o });
     }
-    for (const e of state.enemies) {
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
       if (Math.abs(e.x - camCx) > cullX || Math.abs(e.y - camCy) > cullY) continue;
-      drawList.push({ y: e.y, draw: () => drawRichMonster(ctx, e, state.time) });
+      drawList.push({ y: e.y, k: 1, obj: e });
     }
 
     const p = state.player, hero = getHeroById(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
-    drawList.push({
-      y: p.y,
-      draw: () => {
+    drawList.push({ y: p.y, k: 2, obj: p });
+    drawList.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < drawList.length; i++) {
+      const item = drawList[i];
+      if (item.k === 0) { drawObstacle(item.obj, state.time); }
+      else if (item.k === 1) { drawRichMonster(ctx, item.obj, state.time); }
+      else {
         ctx.save(); ctx.translate(p.x + p.lungeX, p.y + p.lungeY);
         // Elemental style aura ring (stays on ground & shrinks as hero jumps on z!)
         const zScale = Math.max(0.45, 1 - (p.z || 0) / 190);
@@ -5393,10 +5356,7 @@ ${prod.title}
         }
         ctx.restore();
       }
-    });
-
-    drawList.sort((a, b) => a.y - b.y);
-    for (const item of drawList) item.draw();
+    }
 
     // Glowing Genshin-style weapon slash arcs!
     for (const sa of state.slashArcs) {
@@ -6013,7 +5973,7 @@ ${prod.title}
 
   let lastTs = performance.now();
   function loop(ts) {
-    const dt = Math.min(CONFIG.dtMax, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts;
+    const dt = Math.min(CONFIG.dtMax, Math.max(0, (ts - lastTs) / 1000)); lastTs = ts; state._lastDt = dt;
     update(dt); render();
     requestAnimationFrame(loop);
   }
@@ -6031,13 +5991,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1250')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1251')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1250', '1');
+        sessionStorage.setItem('hw_reloaded_v1251', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=46').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=47').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
