@@ -715,8 +715,8 @@
   #tppReticle2D .rt-l { top: 50%; left: 1px; height: 2px; width: 6px; transform: translateY(-50%); }
   #tppReticle2D .rt-r { top: 50%; right: 1px; height: 2px; width: 6px; transform: translateY(-50%); }
   #tppHorizonBand {
-    position: fixed; top: 0; left: 0; right: 0; height: 24vh; pointer-events: none; z-index: 1;
-    background: linear-gradient(180deg, rgba(125,211,252,0.52) 0%, rgba(186,230,253,0.22) 48%, rgba(186,230,253,0) 100%);
+    position: fixed; top: 0; left: 0; right: 0; height: 18vh; pointer-events: none; z-index: 2;
+    background: linear-gradient(180deg, rgba(15,23,42,0.34) 0%, rgba(15,23,42,0.10) 55%, rgba(15,23,42,0) 100%);
   }
   #ctrlEditorBar {
     position: fixed; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%);
@@ -742,7 +742,7 @@
   .hud-growth-badge {
     display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 999px;
     background: rgba(250, 204, 21, 0.22); border: 1px solid rgba(250, 204, 21, 0.65);
-    color: #fde047; font-size: 10px; font-weight: 900; margin-inline-start: 4px;
+    color: #fde047; font-size: 9px; font-weight: 900; margin-inline-start: 3px; white-space: nowrap; flex-shrink: 0;
   }
   .action-pad-handle {
     display: none; position: absolute; top: -22px; right: 6px; padding: 2px 8px; border-radius: 999px;
@@ -943,7 +943,7 @@
 
   
   @media (max-width: 560px) {
-    .hud-center { position: fixed; top: calc(74px + var(--safe-top)); left: 50%; transform: translateX(-50%); max-width: 82vw; }
+    .hud-center { position: fixed; top: calc(92px + var(--safe-top)); left: 50%; transform: translateX(-50%); max-width: 86vw; }
     .action-pad { right: calc(6px + var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); transform: scale(0.84); transform-origin: bottom right; }
     #joystickZone { left: calc(4px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); transform: scale(0.86); transform-origin: bottom left; }
     #comboBadge { bottom: calc(242px + var(--safe-bottom)); font-size: 11.5px; }
@@ -951,7 +951,7 @@
   /* Crisp wide-screen mobile LANDSCAPE layout (when rotating phone sideways!) */
   @media (orientation: landscape) and (max-height: 540px) {
     .hud-top { padding: calc(5px + var(--safe-top)) calc(10px + var(--safe-right)) 0 calc(10px + var(--safe-left)); gap: 6px; }
-    .hud-player { min-width: 158px; max-width: 215px; padding: 4px 7px; gap: 6px; }
+    .hud-player { min-width: 158px; max-width: 242px; padding: 4px 7px; gap: 6px; }
     .hud-avatar { width: 34px; height: 34px; }
     .hud-name-row { font-size: 11px; margin-bottom: 2px; }
     .hud-meta-row { font-size: 10px; margin-top: 2px; gap: 6px; }
@@ -1066,7 +1066,7 @@
       <div class="brand-title">
         <img class="brand-logo" src="./icons/icon-192.png" alt="أرض الأبطال" />
         <div>
-          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.0</span></h1>
+          <h1>أرض الأبطال <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.1</span></h1>
           <p>شخصيات أنمي حقيقية بحركة انسيابية، كومبو 3 ضربات، ركلة إعصارية، رفع السيف، وشرارات البرق!</p>
         </div>
       </div>
@@ -1136,7 +1136,7 @@
           <button class="btn-primary" id="btnStartStages">🏆 ابدأ المراحل</button>
           <button class="btn-emerald" id="btnStartOpenWorld">🗺️ العالم المفتوح</button>
           <button class="btn-secondary btn-shop-launch" id="btnMenuShop">🛒 المتجر</button>
-          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1290" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
+          <a class="btn-secondary" id="btnOpen3D" href="./3d.html?v=1291" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,rgba(14,165,233,0.92),rgba(79,70,229,0.92));border:1.5px solid #bae6fd;color:#fff;font-weight:900;">🎮 3D (منظور ببجي TPP)</a>
         </div>
 
         <div class="mini-hint">
@@ -1266,7 +1266,7 @@
 <div id="pauseModal" class="modal-backdrop hidden">
   <div class="modal-box" style="max-width:420px;">
     <div class="modal-head">
-      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.0</span></h2>
+      <h2>⚙️ الإعدادات والقائمة <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(251,191,36,0.55);color:#fde68a;vertical-align:middle;">v12.9.1</span></h2>
       <button class="icon-btn" id="closePauseBtn">✕</button>
     </div>
     <div class="modal-body">
@@ -2138,12 +2138,12 @@
     ownedWeapons: ['wood_blade', 'steel_sword'], equippedWeapon: 'steel_sword',
     potions: 2, armor: 0, boots: 0, charm: 0, unlockedStage: 1, muted: false,
     noAds: false, dailyAdDate: '', dailyAdCount: 0, lastAdTime: 0, totalAdsWatched: 0, stagesSinceAd: 0, purchases: [], gfxQuality: 'hd',
-    camMode: 'tpp', tppDefaultV129: true, heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
+    camMode: 'wide', tppCleanV1291: true, heroBossWins: {}, heroBossCoinBonus: {}, controlsLayout: { joy: { dx: 0, dy: 0, scale: 1 }, act: { dx: 0, dy: 0, scale: 1 }, btns: {} }
   };
   function loadSave() {
     try {
       const raw = localStorage.getItem('heroes_world_save_v1');
-      if (raw) { const parsed = JSON.parse(raw); const merged = { ...DEFAULT_SAVE, ...parsed }; if (!parsed.tppDefaultV129) { merged.camMode = 'tpp'; merged.tppDefaultV129 = true; } return merged; }
+      if (raw) { const parsed = JSON.parse(raw); const merged = { ...DEFAULT_SAVE, ...parsed }; if (!parsed.tppCleanV1291) { merged.camMode = 'wide'; merged.tppCleanV1291 = true; } return merged; }
     } catch (e) {}
     return { ...DEFAULT_SAVE };
   }
@@ -2363,7 +2363,7 @@ ${prod.title}
     const hb = el('hudCamBtn'); if (hb) hb.textContent = tpp ? '🎥 TPP' : '🎥 واسعة';
     const pb = el('btnPauseCam'); if (pb) pb.textContent = tpp ? '🎥 المنظور: منظور ثالث TPP (ببجي)' : '🎥 المنظور: كاميرا واسعة';
     const rt = el('tppReticle2D'); if (rt) rt.classList.toggle('hidden', !tpp || state.mode === 'menu');
-    const hz = el('tppHorizonBand'); if (hz) hz.classList.add('hidden');
+    const hz = el('tppHorizonBand'); if (hz) hz.classList.toggle('hidden', !tpp || state.mode === 'menu');
   }
   function toggleCamMode2D() {
     save.camMode = isTpp2D() ? 'wide' : 'tpp';
@@ -4131,7 +4131,7 @@ ${prod.title}
     if (state.hitstop > 0) { state.hitstop = Math.max(0, state.hitstop - dt); return; }
     const isPort = viewW < viewH;
     const tppOn = isTpp2D();
-    const zBase = tppOn ? (isPort ? 0.96 : 1.12) : (isPort ? CONFIG.camera.portraitZoom : CONFIG.camera.baseZoom);
+    const zBase = tppOn ? (isPort ? 0.96 : 1.16) : (isPort ? CONFIG.camera.portraitZoom : CONFIG.camera.baseZoom);
     const baseZoom = (state.player.dashTimer > 0) ? (zBase - 0.08) : (state.player.isSprinting ? (zBase - 0.05) : zBase);
     state.zoom = expLerp(state.zoom, baseZoom, CONFIG.camera.zoomLerp, dt);
     stepSquash(state.player, dt);
@@ -4372,9 +4372,11 @@ ${prod.title}
     resolveObstacles(p);
     if (input.attackHeld || input.keys['Space']) performAttack();
 
-    const lead = p.moving ? (p.isSprinting ? CONFIG.camera.sprintLookAhead : CONFIG.camera.lookAhead) : 0;
-    const camLeadX = (p.moveDirX || 0) * lead * Math.min(1.1, p.speedRatio);
-    const camLeadY = (p.moveDirY || 0) * lead * 0.72 * Math.min(1.1, p.speedRatio);
+    const tppLook = isTpp2D();
+    const lAng = typeof p.heading === 'number' ? p.heading : (p.aim || 0);
+    const lead = tppLook ? (p.moving ? 115 : 44) : (p.moving ? (p.isSprinting ? CONFIG.camera.sprintLookAhead : CONFIG.camera.lookAhead) : 0);
+    const camLeadX = tppLook ? (Math.cos(lAng) * lead * 0.75) : ((p.moveDirX || 0) * lead * Math.min(1.1, p.speedRatio));
+    const camLeadY = tppLook ? (Math.sin(lAng) * lead * 0.55 - 24) : ((p.moveDirY || 0) * lead * 0.72 * Math.min(1.1, p.speedRatio));
     const zSafe = Math.max(0.55, state.zoom || 0.80);
     const visW = viewW / zSafe, visH = viewH / zSafe;
     const padX = (visW - viewW) / 2, padY = (visH - viewH) / 2;
@@ -5432,350 +5434,27 @@ ${prod.title}
     ctx.restore();
   }
 
-  // ===== TRUE 2.5D MODE-7 PUBG THIRD-PERSON PERSPECTIVE (TPP) INSIDE THE MAIN GAME =====
-  // Receding 3D perspective ground strips + painted sky/sun/mountains horizon + pixel-locked upright heroes/enemies/trees/stones!
-  let _tppRefX = 1400, _tppRefY = 1000;
-  function getArenaImgAt(wx, wy) {
-    if (state.mode === 'openworld') {
-      if (wx < 1400) return wy < 1000 ? IMAGES['./assets/arena_plains.jpg'] : IMAGES['./assets/arena_ruins.jpg'];
-      return wy < 1000 ? IMAGES['./assets/arena_desert.jpg'] : IMAGES['./assets/arena_volcano.jpg'];
-    }
-    const st = STAGES.find(s => s.id === state.stageId) || STAGES[0];
-    return IMAGES[st.bgImg];
-  }
-  function getArenaLocalCoords(wx, wy) {
-    if (state.mode === 'openworld') {
-      const qx = wx < 1400 ? wx : (wx - 1400);
-      const qy = wy < 1000 ? wy : (wy - 1000);
-      return { qx, qy, qw: 1400, qh: 1000 };
-    }
-    return { qx: wx, qy: wy, qw: state.worldW, qh: state.worldH };
-  }
-  function drawTppStripSeg(wx0, wx1, wy0, wy1, sy, bh, anchorX, refX, ps, xGain) {
-    if (wx1 <= wx0 || wy1 <= wy0) return;
-    const midX = (wx0 + wx1) * 0.5;
-    const midY = (wy0 + wy1) * 0.5;
-    // Wrap out-of-bounds sky/horizon ground cleanly so terrain runs 100% seamlessly up to the mountain base (ZERO gray gap!)
-    const clX = clamp(midX, 0, state.worldW - 1);
-    const clY = clamp(midY, 0, state.worldH - 1);
-    const img = getArenaImgAt(clX, clY);
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    const isOW = state.mode === 'openworld';
-    const qBaseX = isOW ? (clX >= 1400 ? 1400 : 0) : 0;
-    const qBaseY = isOW ? (clY >= 1000 ? 1000 : 0) : 0;
-    const qw = isOW ? 1400 : state.worldW;
-    const qh = isOW ? 1000 : state.worldH;
-    // Edge-mirrored safe texture sampling keeps horizontal strips continuous past map borders
-    const sampleX = v => { const n = clamp(v - qBaseX, 0, qw); return (n / qw) * (iw - 1); };
-    const sampleY = v => {
-      let r = v - qBaseY;
-      if (v < 0) r = Math.abs(v) % qh;
-      else if (v > state.worldH) r = qh - ((v - state.worldH) % qh);
-      return (clamp(r, 0, qh) / qh) * (ih - 1);
-    };
-    const sx = Math.min(sampleX(wx0), sampleX(wx1));
-    const sx2 = Math.max(sx + 1, Math.max(sampleX(wx0), sampleX(wx1)));
-    const sry = Math.min(sampleY(wy0), sampleY(wy1));
-    const sry2 = Math.max(sry + 1, Math.max(sampleY(wy0), sampleY(wy1)));
-    const dx = anchorX + (wx0 - refX) * ps * xGain;
-    const dw = (wx1 - wx0) * ps * xGain;
-    if (dw > 0.5) ctx.drawImage(img, sx, sry, sx2 - sx, sry2 - sry, dx - 0.6, sy, dw + 2.0, bh);
-  }
-  function renderTPP() {
-    const p = state.player, hero = getHeroById(save.selectedHeroId), stObj = STYLES[save.selectedStyleId] || STYLES.rural;
-    const isPort = viewW < viewH;
-    const horizonY = Math.round(viewH * (isPort ? 0.30 : 0.27));
-    const anchorX = viewW * (isPort ? 0.46 : 0.43); // Over-the-right-shoulder PUBG framing!
-    const anchorY = viewH * (isPort ? 0.80 : 0.82);
-    const focal = Math.max(400, viewH * (isPort ? 0.72 : 0.78));
-    const xGain = isPort ? 0.84 : 1.06;
-    const leadAng = typeof p.heading === 'number' ? p.heading : (p.aim || 0);
-    const tRefX = p.x + (p.moving ? Math.cos(leadAng) * 32 : 0) + (isPort ? 16 : 42);
-    const tRefY = p.y - (isPort ? 6 : 12);
-    _tppRefX = expLerp(_tppRefX, tRefX, 11, state._lastDt || 0.016);
-    _tppRefY = expLerp(_tppRefY, tRefY, 11, state._lastDt || 0.016);
-    if (Math.hypot(_tppRefX - p.x, _tppRefY - p.y) > 420) { _tppRefX = tRefX; _tppRefY = tRefY; }
-    const sxShake = state.shake > 0 ? rand(-state.shake * 0.7, state.shake * 0.7) : 0;
-    const syShake = state.shake > 0 ? rand(-state.shake * 0.7, state.shake * 0.7) : 0;
-    const refX = _tppRefX + sxShake, refY = _tppRefY + syShake;
-    const skyBiome = state.mode === 'openworld'
-      ? (dist(p.x, p.y, 1400, 1000) < 320 ? 'plains' : (p.x > 1400 && p.y > 1000 ? 'volcano' : (p.x > 1400 ? 'desert' : (p.y > 1000 ? 'ruins' : 'plains'))))
-      : (state.stageId === 5 ? 'volcano' : (state.stageId === 3 ? 'desert' : (state.stageId === 4 ? 'ruins' : 'plains')));
-
-    // 1) CINEMATIC SKY, SUN, CLOUDS & DISTANT MOUNTAIN HORIZON (0 .. horizonY)
-    const skyPal = {
-      plains:  ['#0284c7', '#7dd3fc', '#e0f2fe', '#64748b', '#475569'],
-      desert:  ['#c2410c', '#f59e0b', '#fef3c7', '#92400e', '#78350f'],
-      ruins:   ['#0f172a', '#1e3a8a', '#94a3b8', '#334155', '#1e293b'],
-      volcano: ['#450a0a', '#991b1b', '#fb923c', '#3b0764', '#292524']
-    }[skyBiome] || ['#0284c7', '#7dd3fc', '#e0f2fe', '#64748b', '#475569'];
-
-    const skG = ctx.createLinearGradient(0, 0, 0, horizonY + 34);
-    skG.addColorStop(0, skyPal[0]); skG.addColorStop(0.55, skyPal[1]); skG.addColorStop(1, skyPal[2]);
-    ctx.fillStyle = skG; ctx.fillRect(0, 0, viewW, horizonY + 34);
-
-    // Radiant Sun / Moon disc on horizon
-    const sunX = viewW * 0.72 - (refX - state.worldW * 0.5) * 0.04;
-    const sunY = horizonY * 0.58;
-    const sunG = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 96);
-    sunG.addColorStop(0, 'rgba(255,255,240,0.95)');
-    sunG.addColorStop(0.32, skyBiome === 'ruins' ? 'rgba(186,230,253,0.45)' : 'rgba(254,240,138,0.52)');
-    sunG.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(sunX, sunY, 96, 0, Math.PI * 2); ctx.fill();
-
-    // Soft drifting clouds
-    ctx.fillStyle = skyBiome === 'volcano' ? 'rgba(251,146,60,0.20)' : 'rgba(255,255,255,0.42)';
-    for (let i = 0; i < 6; i++) {
-      const cx = ((i * 290 + state.time * (8 + i * 2) - refX * 0.06) % (viewW + 260) + (viewW + 260)) % (viewW + 260) - 130;
-      const cy = horizonY * (0.24 + (i % 3) * 0.17);
-      ctx.beginPath(); ctx.ellipse(cx, cy, 56 + (i % 2) * 26, 13 + (i % 3) * 4, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    // Layered distant mountain peaks (parallax to hero X!)
-    const drawMtns = (hMul, freq, ph, col) => {
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, horizonY + 18);
-      const step = Math.max(24, viewW / 28);
-      for (let x = 0; x <= viewW + step; x += step) {
-        const wx = x + refX * (0.05 + ph * 0.03);
-        const h = Math.abs(Math.sin(wx * freq + ph)) * horizonY * hMul + Math.abs(Math.cos(wx * freq * 1.9 + ph)) * horizonY * (hMul * 0.35);
-        ctx.lineTo(x, horizonY + 6 - h);
-      }
-      ctx.lineTo(viewW, horizonY + 18); ctx.closePath(); ctx.fill();
-    };
-    drawMtns(0.56, 0.0048, 1.1, skyPal[3]);
-    drawMtns(0.32, 0.0085, 2.7, skyPal[4]);
-
-    // Ground base fallback beneath perspective strips
-    ctx.fillStyle = skyBiome === 'desert' ? '#92400e' : (skyBiome === 'volcano' ? '#292524' : (skyBiome === 'ruins' ? '#334155' : '#365314'));
-    ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
-
-    // 2) REAL MODE-7 HORIZONTAL PERSPECTIVE GROUND STRIPS (64 thin GPU drawImage slices — zero stair-stepping!)
-    const N = 64;
-    const bandH = (viewH - horizonY) / N;
-    const groundSpan = anchorY - horizonY;
-    for (let i = 0; i < N; i++) {
-      const sy0 = horizonY + i * bandH;
-      const sy1 = sy0 + bandH + 1.4;
-      const ps0 = Math.max(0.06, (sy0 - horizonY) / groundSpan);
-      const ps1 = Math.max(0.06, (sy1 - horizonY) / groundSpan);
-      const wy0 = refY + focal * (1 - 1 / ps0);
-      const wy1 = refY + focal * (1 - 1 / ps1);
-      const psMid = (ps0 + ps1) * 0.5;
-      const wxL = refX + (0 - anchorX) / (psMid * xGain);
-      const wxR = refX + (viewW - anchorX) / (psMid * xGain);
-      if (state.mode === 'openworld') {
-        const ySplits = (wy0 < 1000 && wy1 > 1000) ? [[wy0, 1000], [1000, wy1]] : [[wy0, wy1]];
-        for (const [ya, yb] of ySplits) {
-          if (wxL < 1400 && wxR > 1400) {
-            drawTppStripSeg(wxL, 1400, ya, yb, sy0, bandH + 1.5, anchorX, refX, psMid, xGain);
-            drawTppStripSeg(1400, wxR, ya, yb, sy0, bandH + 1.5, anchorX, refX, psMid, xGain);
-          } else {
-            drawTppStripSeg(wxL, wxR, ya, yb, sy0, bandH + 1.5, anchorX, refX, psMid, xGain);
-          }
-        }
-      } else {
-        drawTppStripSeg(wxL, wxR, wy0, wy1, sy0, bandH + 1.5, anchorX, refX, psMid, xGain);
-      }
-    }
-
-    // Soft atmospheric horizon haze melting distant terrain smoothly into the mountain peaks!
-    const mistH = (viewH - horizonY) * 0.22;
-    const mistG = ctx.createLinearGradient(0, horizonY - 4, 0, horizonY + mistH);
-    mistG.addColorStop(0, skyBiome === 'volcano' ? 'rgba(251,146,60,0.68)' : (skyBiome === 'desert' ? 'rgba(254,243,199,0.70)' : 'rgba(224,242,254,0.68)'));
-    mistG.addColorStop(0.45, skyBiome === 'volcano' ? 'rgba(251,146,60,0.22)' : 'rgba(224,242,254,0.22)');
-    mistG.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = mistG; ctx.fillRect(0, horizonY - 4, viewW, mistH + 4);
-
-    // 3) PROJECT FUNCTION (100% pixel-locked to the exact Mode-7 perspective ground!)
-    const proj = (wx, wy) => {
-      const denom = 1 - (wy - refY) / focal;
-      if (denom <= 0.14) return null;
-      const ps = 1 / denom;
-      if (ps < 0.10 || ps > 2.35) return null;
-      const px = anchorX + (wx - refX) * ps * xGain;
-      const py = horizonY + groundSpan * ps;
-      if (px < -240 || px > viewW + 240 || py < horizonY - 40 || py > viewH + 220) return null;
-      return { x: px, y: py, s: ps };
-    };
-
-    // Subtle ground sanctuary ring in Open World
-    if (state.mode === 'openworld') {
-      const vC = proj(1400, 1000);
-      if (vC) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(250,204,21,0.55)'; ctx.lineWidth = Math.max(1.5, 3 * vC.s); ctx.setLineDash([10 * vC.s, 8 * vC.s]);
-        ctx.beginPath(); ctx.ellipse(vC.x, vC.y, 255 * vC.s * xGain, 76 * vC.s, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]); ctx.restore();
-      }
-    }
-
-    // Shockwave rings on ground
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const sr of state.shockRings) {
-      const pr = proj(sr.x, sr.y); if (!pr) continue;
-      const al = Math.max(0, sr.life / sr.maxLife);
-      ctx.strokeStyle = sr.color; ctx.globalAlpha = al * 0.9; ctx.lineWidth = (7 * al + 2) * pr.s;
-      ctx.beginPath(); ctx.ellipse(pr.x, pr.y, sr.r * pr.s * xGain, sr.r * pr.s * 0.30, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.restore();
-
-    // 4) DEPTH-SORTED UPRIGHT WORLD (Trees, Stone Columns, Chests, Gold Coins, Enemies, Bosses & Hero!)
-    const tppList = [];
-    const oldYTilt = state._yTilt; state._yTilt = 1.0;
-    for (let i = 0; i < state.obstacles.length; i++) {
-      const o = state.obstacles[i]; if (o.invisible) continue;
-      const pr = proj(o.x, o.y); if (pr) tppList.push({ y: o.y, k: 0, obj: o, pr });
-    }
-    for (let i = 0; i < state.chests.length; i++) {
-      const c = state.chests[i]; const pr = proj(c.x, c.y); if (pr) tppList.push({ y: c.y, k: 3, obj: c, pr });
-    }
-    for (let i = 0; i < state.pickups.length; i++) {
-      const pk = state.pickups[i]; const pr = proj(pk.x, pk.y); if (pr) tppList.push({ y: pk.y, k: 4, obj: pk, pr });
-    }
-    for (let i = 0; i < state.enemies.length; i++) {
-      const e = state.enemies[i]; const pr = proj(e.x, e.y); if (pr) tppList.push({ y: e.y, k: 1, obj: e, pr });
-    }
-    const pPr = proj(p.x + p.lungeX, p.y + p.lungeY);
-    if (pPr) tppList.push({ y: p.y, k: 2, obj: p, pr: pPr });
-
-    tppList.sort((a, b) => a.y - b.y);
-    for (let i = 0; i < tppList.length; i++) {
-      const it = tppList[i], pr = it.pr;
-      // Distant depth fade for atmospheric realism
-      const fogFade = clamp((pr.s - 0.14) / 0.28, 0.28, 1.0);
-      if (it.k === 0) {
-        const o = it.obj;
-        ctx.save(); ctx.globalAlpha = fogFade; ctx.translate(pr.x, pr.y); ctx.scale(pr.s, pr.s);
-        ctx.translate(-o.x, -o.y); drawObstacle(o, state.time); ctx.restore();
-      } else if (it.k === 1) {
-        const e = it.obj;
-        ctx.save(); ctx.globalAlpha = fogFade; ctx.translate(pr.x, pr.y); ctx.scale(pr.s * 1.12, pr.s * 1.12);
-        ctx.translate(-e.x, -e.y); drawRichMonster(ctx, e, state.time); ctx.restore();
-      } else if (it.k === 3) {
-        const c = it.obj;
-        ctx.save(); ctx.translate(pr.x, pr.y); ctx.scale(pr.s, pr.s);
-        ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 10, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = c.opened ? '#422006' : '#78350f'; ctx.fillRect(-16, -11, 32, 22);
-        ctx.strokeStyle = c.opened ? '#713f12' : '#fde047'; ctx.lineWidth = 2.5; ctx.strokeRect(-16, -11, 32, 22);
-        if (!c.opened) { ctx.fillStyle = '#ffe6a3'; ctx.fillRect(-4, -3, 8, 8); }
-        ctx.restore();
-      } else if (it.k === 4) {
-        const pk = it.obj;
-        const zOff = pk.z || 0;
-        const by = zOff > 0 ? -zOff : Math.sin(state.time * 4.5 + pk.bob) * 4;
-        ctx.save(); ctx.translate(pr.x, pr.y + by * pr.s); ctx.scale(pr.s, pr.s);
-        if (pk.kind === 'coin' && window.__hwCoinFace) {
-          const r = pk.isBossCoin ? 14.5 : 11.5;
-          const faceW = Math.max(0.16, Math.abs(Math.cos(state.time * (pk.spinSpd || 4.8) + pk.bob)));
-          if (window.__hwCoinGlow) ctx.drawImage(window.__hwCoinGlow, -22, -22, 44, 44);
-          ctx.drawImage(window.__hwCoinFace, -r * faceW, -r, r * 2 * faceW, r * 2);
-        } else if (pk.kind === 'power') {
-          ctx.fillStyle = '#56ccf2'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 12); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
-        } else {
-          ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('❤️', 0, 1);
-        }
-        ctx.restore();
-      } else if (it.k === 2) {
-        // HERO — Large, crisp, low PUBG over-the-shoulder 3D angle!
-        ctx.save(); ctx.translate(pr.x, pr.y);
-        const hDrawSc = pr.s * (isPort ? 1.16 : 1.28);
-        ctx.scale(hDrawSc, hDrawSc);
-        const zScale = Math.max(0.45, 1 - (p.z || 0) / 190);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = stObj.aura; ctx.globalAlpha = 0.65 * zScale; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.ellipse(0, 16, 30 * zScale, 10 * zScale, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-        const drawHeroH = Math.round(152 * getHeroSizeScale(hero.id));
-        let tip = null;
-        if (window.Hero3DBridge) tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: drawHeroH, tpp: true });
-        if (!tip && window.AnimePuppet) tip = window.AnimePuppet.draw(ctx, IMAGES[hero.img], p, hero, stObj, state.time, { height: drawHeroH });
-        if (tip) { p.swordTipX = tip.x; p.swordTipY = tip.y; }
-        ctx.restore();
-      }
-    }
-    state._yTilt = oldYTilt;
-
-    // 5) Combat FX projected cleanly into TPP space!
-    for (const sa of state.slashArcs) {
-      const pr = proj(sa.x, sa.y + 18); if (!pr) continue;
-      const al = sa.life / sa.maxLife;
-      ctx.save(); ctx.translate(pr.x, pr.y - 22 * pr.s); ctx.scale(pr.s * 1.1, pr.s * 0.85);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = sa.color; ctx.globalAlpha = al * 0.9; ctx.lineWidth = 16; ctx.lineCap = 'round';
-      ctx.beginPath();
-      if (sa.arc >= Math.PI * 1.9) ctx.arc(0, 0, sa.range * 0.85, 0, Math.PI * 2);
-      else ctx.arc(0, 0, sa.range * 0.85, sa.angle - sa.arc / 2, sa.angle + sa.arc / 2);
-      ctx.stroke(); ctx.restore();
-    }
-    for (const prj of state.projectiles) {
-      const pr = proj(prj.x, prj.y); if (!pr) continue;
-      ctx.save(); ctx.translate(pr.x, pr.y - 26 * pr.s); ctx.scale(pr.s * 1.1, pr.s * 1.1);
-      ctx.rotate(Math.atan2(prj.vy, prj.vx));
-      ctx.fillStyle = prj.color || '#fb923c';
-      if (prj.projType === 'fire_arrow') { ctx.fillRect(-18, -3, 34, 6); ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.moveTo(10, -7); ctx.lineTo(26, 0); ctx.lineTo(10, 7); ctx.closePath(); ctx.fill(); }
-      else { ctx.beginPath(); ctx.arc(0, 0, prj.radius, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-    }
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const m of state.meteors) {
-      const pr = proj(m.x, m.y); if (!pr) continue;
-      const mx = pr.x + m.h * (m.tilt || 0.28) * pr.s, my = pr.y - m.h * pr.s;
-      const sz = (m.size || 18) * pr.s;
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, 6 * pr.s); ctx.globalAlpha = 0.85;
-      ctx.beginPath(); ctx.moveTo(mx + 60 * pr.s, my - 90 * pr.s); ctx.lineTo(mx, my); ctx.stroke();
-      drawStarPoly(mx, my, 5, sz * 1.2, sz * 0.42, m.rot || 0);
-      ctx.fillStyle = m.color || '#fde047'; ctx.globalAlpha = 0.96; ctx.fill();
-    }
-    for (const pt of state.particles) {
-      const pr = proj(pt.x, pt.y); if (!pr) continue;
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y - 16 * pr.s, Math.max(1.2, pt.r * pr.s), 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-    for (const ft of state.floatTexts) {
-      const pr = proj(ft.x, ft.y + 42); if (!pr) continue;
-      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      ctx.font = `900 ${Math.max(11, Math.round(ft.size * clamp(pr.s, 0.72, 1.3)))}px sans-serif`; ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(0,0,0,0.88)'; ctx.lineWidth = 3.5; ctx.strokeText(ft.text, pr.x, pr.y - 36 * pr.s);
-      ctx.fillStyle = ft.color; ctx.fillText(ft.text, pr.x, pr.y - 36 * pr.s);
-    }
-    ctx.globalAlpha = 1;
-    if (_renderFrameCount % 3 === 0) renderMinimap();
-    _renderFrameCount++;
-  }
-
   function render() {
     ctx.clearRect(0, 0, viewW, viewH);
     if (state.mode === 'menu') return;
     syncCamMode2D();
-    if (!window.__hwCoinFace) {
-      const cf = document.createElement('canvas'); cf.width = 96; cf.height = 96;
-      const cc = cf.getContext('2d'); cc.scale(2, 2); const cx = 24, cy = 24, cr = 21;
-      const fg = cc.createLinearGradient(cx - cr, cy - cr, cx + cr, cy + cr);
-      fg.addColorStop(0, '#fff7cc'); fg.addColorStop(0.4, '#facc15'); fg.addColorStop(0.8, '#d97706'); fg.addColorStop(1, '#92400e');
-      cc.fillStyle = fg; cc.beginPath(); cc.arc(cx, cy, cr, 0, Math.PI * 2); cc.fill();
-      cc.strokeStyle = '#78350f'; cc.lineWidth = 2.6; cc.stroke();
-      window.__hwCoinFace = cf;
-      const cgC = document.createElement('canvas'); cgC.width = 96; cgC.height = 96;
-      const gg = cgC.getContext('2d');
-      const rdg = gg.createRadialGradient(48, 48, 5, 48, 48, 44);
-      rdg.addColorStop(0, 'rgba(254,240,138,0.56)'); rdg.addColorStop(1, 'rgba(245,158,11,0)');
-      gg.fillStyle = rdg; gg.beginPath(); gg.arc(48, 48, 44, 0, Math.PI * 2); gg.fill();
-      window.__hwCoinGlow = cgC;
-    }
-    if (isTpp2D()) { renderTPP(); return; }
+
 
     const sx = state.shake > 0 ? rand(-state.shake, state.shake) : 0;
     const sy = state.shake > 0 ? rand(-state.shake, state.shake) : 0;
 
+    const tppClean = isTpp2D();
     state._yTilt = 1.0;
     ctx.save();
-    ctx.translate(viewW / 2, viewH / 2);
+    // Exact crisp v12.7.1 painted world — in TPP, frame lower-left for wide forward sightline!
+    const anchorPxX = tppClean ? viewW * (viewW < viewH ? 0.48 : 0.45) : viewW * 0.5;
+    const anchorPxY = tppClean ? viewH * (viewW < viewH ? 0.62 : 0.64) : viewH * 0.5;
+    ctx.translate(anchorPxX, anchorPxY);
     ctx.scale(state.zoom, state.zoom);
     ctx.translate(-viewW / 2 - state.cam.x + sx, -viewH / 2 - state.cam.y + sy);
     const zInv = 1 / Math.max(0.55, state.zoom || 0.80);
     const camCx = state.cam.x + viewW / 2, camCy = state.cam.y + viewH / 2;
-    const halfVisW = viewW * 0.5 * zInv + 90, halfVisH = viewH * 0.5 * zInv + 90;
+    const halfVisW = viewW * 0.62 * zInv + 110, halfVisH = viewH * 0.72 * zInv + 110;
     renderWorldBackground(camCx - halfVisW, camCx + halfVisW, camCy - halfVisH, camCy + halfVisH);
 
     // Treasure Chests
@@ -5986,7 +5665,7 @@ ${prod.title}
         let tip = null;
         const drawHeroH = Math.round(152 * getHeroSizeScale(hero.id));
         if (window.Hero3DBridge) {
-          tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: drawHeroH, tpp: false });
+          tip = window.Hero3DBridge.draw(ctx, p, hero, stObj, state.time, { height: drawHeroH, tpp: isTpp2D() });
         }
         if (!tip && window.AnimePuppet) {
           const heroImg = IMAGES[hero.img];
@@ -6783,13 +6462,13 @@ ${prod.title}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     let swReloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1290')) {
+      if (!swReloading && !sessionStorage.getItem('hw_reloaded_v1291')) {
         swReloading = true;
-        sessionStorage.setItem('hw_reloaded_v1290', '1');
+        sessionStorage.setItem('hw_reloaded_v1291', '1');
         location.reload();
       }
     });
-    navigator.serviceWorker.register('./sw.js?v=55').then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=56').then(r => r.update()).catch(() => {});
   }
   requestAnimationFrame(loop);
 })();
